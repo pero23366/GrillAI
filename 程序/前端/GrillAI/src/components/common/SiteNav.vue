@@ -3,9 +3,9 @@
 <nav class="nav-inner">
     <div class="main">
        
-    <RouterLink to="/logo" class="logo">logo</RouterLink>
+    <div class="logo">logo</div>
 
-    <RouterLink :to="{ name: 'home' }" class="home">首页</RouterLink>
+    <RouterLink to="/" class="home">首页</RouterLink>
       
     </div>
    
