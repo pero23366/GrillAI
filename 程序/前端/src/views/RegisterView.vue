@@ -1,23 +1,19 @@
 <script setup lang="ts">
+import PageLayout from '@/components/common/PageLayout.vue';
 import { useAppStore } from '@/stores/app'
 
 const appStore = useAppStore()
 </script>
 
 <template>
-  <div class="book">
-    <h1>质疑之书</h1>
-    <p>这是质疑之书页面。</p>
+<PageLayout bgColor="#000" contentColor="#ffffff">
+    <h1>注册</h1>
+    <p>这是注册页面。</p>
     <p>Pinia 状态：{{ appStore.isLoading ? '加载中' : '空闲' }}</p>
     <button @click="appStore.setLoading(!appStore.isLoading)">切换状态</button>
-   
-  </div>
+</PageLayout>
 </template>
 
 <style scoped>
-.book {
 
-  max-width: 800px;
-  padding: 200px;
-}
 </style>
