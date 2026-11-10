@@ -1,5 +1,28 @@
-*, *::before, *::after {
+/* ---------- 设计变量：以后想换界面只改这里 ---------- */
+:root {
+  /* 主色（目前沿用你选的浅蓝，改这一行全站跟着变） */
+  --c-brand: #8fbee7;
+
+  /* 文字三档：正文 / 次要 / 强调 */
+  --c-ink: #123a5c;
+  --c-ink-muted: #3f6b93;
+  --c-ink-strong: #08243a;
+
+  /* 分隔线 */
+  --c-line: rgba(8, 36, 58, 0.15);
+
+  /* 圆角与层级高度 */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --nav-h: 56px;
+  --page-max: 1120px;
+}
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+  /*怪异盒模型，避免padding不计入width，撑大盒子*/
 }
 
 body {
@@ -10,11 +33,24 @@ body {
   background: #fff;
 }
 
-h1, h2, h3, p {
+h1,
+h2,
+h3,
+p {
   margin: 0;
+}
+
+/* 全站链接去掉浏览器默认下划线，各组件自己控制样式 */
+a {
+  text-decoration: none;
+  color: inherit;
+  /*去掉浏览器默认的蓝色和下划线，改成继承父元素的颜色*/
 }
 
 img {
   display: block;
+  /*将图片变为块级元素，以免浏览器会把它当成“文字”来排版，
+  导致图片底部会莫名其妙多出 3~4 像素的空白缝隙*/
   max-width: 100%;
+  /*多端适配：防止图片撑破容器，超出部分自动缩小*/
 }
