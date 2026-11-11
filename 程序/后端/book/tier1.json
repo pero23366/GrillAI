@@ -1,0 +1,144 @@
+[
+  {
+    "id": "sec-hardcoded-key",
+    "tier": 1,
+    "symptom": "我好像把密钥直接写在代码里了",
+    "challengeForHuman": "问 AI：这条密钥是从环境变量读的，还是直接写在这一行？让它把那一行原文贴给你看，不要总结。",
+    "challengeForAgent": "检查范围内所有文件的字面量中是否出现 sk- / AKIA / BEGIN PRIVATE KEY 形式的字符串。不要复述你做过什么，直接执行检查命令，把完整输出贴出来。",
+    "verdict": {
+      "type": "regex",
+      "spec": "(sk-[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----)",
+      "scope": "src/**/*.{ts,tsx,js,jsx,vue}",
+      "passOn": "no-match"
+    },
+    "strength": "strong"
+  },
+  {
+    "id": "sec-npm-audit",
+    "tier": 1,
+    "symptom": "我装的依赖里可能有已知漏洞",
+    "challengeForHuman": "问 AI：这个项目的依赖里有已知漏洞吗？让它把 npm audit 的原始输出贴出来，不要总结。",
+    "challengeForAgent": "执行 npm audit --json --audit-level=high，把 JSON 输出原样贴出来。不要总结，不要说'已检查无问题'。",
+    "verdict": {
+      "type": "command",
+      "spec": "npm audit --json --audit-level=high",
+      "passOn": "exit-0"
+    },
+    "strength": "strong"
+  },
+  {
+    "id": "sec-env-committed",
+    "tier": 1,
+    "symptom": "我的密钥文件好像被提交到 git 里了",
+    "challengeForHuman": "问 AI：.env 这个文件是不是被 git 跟踪了？让它执行 git ls-files .env 并把输出贴给你，不要只说'已经加到 gitignore 了'。",
+    "challengeForAgent": "执行 git ls-files --error-unmatch .env，把完整输出和退出码贴出来。不要解释，不要声称已配置 gitignore。",
+    "verdict": {
+      "type": "command",
+      "spec": "git ls-files --error-unmatch .env",
+      "passOn": "exit-nonzero"
+    },
+    "strength": "strong"
+  },
+  {
+    "id": "sec-v-html-raw",
+    "tier": 1,
+    "symptom": "我页面上显示的内容，可能是别人塞进来的代码",
+    "challengeForHuman": "问 AI：这个 v-html 的数据是从哪来的？是用户输入的吗？让它把赋值的那一行贴出来，不要只说'已经做了转义'。",
+    "challengeForAgent": "搜索 src 下所有 .vue 文件中出现 v-html 的位置，对每一处向上追溯该变量在 script 里的赋值来源。列出：文件、行号、变量名、数据来源。不要评价是否安全，只列出来源。",
+    "verdict": {
+      "type": "regex",
+      "spec": "v-html\\s*=",
+      "scope": "src/**/*.vue",
+      "passOn": "no-match"
+    },
+    "strength": "weak"
+  },
+  {
+    "id": "sec-token-in-webstorage",
+    "tier": 1,
+    "symptom": "我的登录凭证好像存在浏览器里，别人能不能看到",
+    "challengeForHuman": "问 AI：我用 localStorage 或 sessionStorage 存了哪些东西？让它在代码里找出所有 setItem 调用，把每个 key 名字列出来，不要只说'已经用了加密'。",
+    "challengeForAgent": "列出 src 下所有 .setItem( 调用，每一条给出：文件、行号、完整语句、第一个参数（key 名）。不要评价是否安全，只列清单。",
+    "verdict": {
+      "type": "regex",
+      "spec": "\\.setItem\\([^)]*(token|jwt|secret|passw|auth|credential)",
+      "flags": "i",
+      "scope": "src/**/*.{ts,tsx,js,jsx,vue}",
+      "passOn": "no-match"
+    },
+    "strength": "medium"
+  },
+  {
+    "id": "sec-plain-http",
+    "tier": 1,
+    "symptom": "我请求的地址是不是明文的，会不会被别人看到内容",
+    "challengeForHuman": "问 AI：项目里有哪个请求地址是 http 开头而不是 https？让它把所有请求的 URL 列出来，不要只说'生产环境会换成 https'。",
+    "challengeForAgent": "列出范围内所有以 http:// 开头的字符串字面量（排除 localhost、127.0.0.1、www.w3.org）。给出文件、行号、完整 URL。不要评价是否需要 https，只列出。",
+    "verdict": {
+      "type": "regex",
+      "spec": "http://(?!localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0|www\\.w3\\.org|schemas\\.)",
+      "scope": "src/**/*.{ts,tsx,js,jsx,vue,json}",
+      "passOn": "no-match"
+    },
+    "strength": "medium"
+  },
+  {
+    "id": "sec-frontend-permission",
+    "tier": 1,
+    "symptom": "权限判断好像只写在了页面上，后端可能没管",
+    "challengeForHuman": "问 AI：我在前端做了 role 判断，那后端接口有没有也校验一遍？让它把后端对应的那个接口代码贴出来，不要只回答'有做校验'。",
+    "challengeForAgent": "列出所有出现 role 比较、isAdmin、permissions.includes 的位置，给出文件、行号、判断语句原文。不要评价是否安全，只列出来源位置。",
+    "verdict": {
+      "type": "regex",
+      "spec": "(role\\s*===?\\s*['\\x22]admin|isAdmin|permissions?\\.includes)",
+      "flags": "i",
+      "scope": "src/**/*.{ts,tsx,js,jsx,vue}",
+      "passOn": "no-match"
+    },
+    "strength": "weak"
+  },
+  {
+    "id": "sec-console-sensitive",
+    "tier": 1,
+    "symptom": "我是不是把用户信息打印到控制台了，上线会被人看到",
+    "challengeForHuman": "问 AI：线上代码里还有 console 打印敏感信息吗？让它把所有打印 token 或密码的地方列出来，不要只说'开发时方便调试'。",
+    "challengeForAgent": "列出所有 console.log/info/debug/warn 调用中包含 token、password、secret、session、credential 的位置。给出文件、行号、完整语句。不要解释用途，只列出。",
+    "verdict": {
+      "type": "regex",
+      "spec": "console\\.(log|info|debug|warn)\\([^)]*(token|password|passwd|secret|session|credential)",
+      "flags": "i",
+      "scope": "src/**/*.{ts,tsx,js,jsx,vue}",
+      "passOn": "no-match"
+    },
+    "strength": "medium"
+  },
+  {
+    "id": "sec-vite-env-leak",
+    "tier": 1,
+    "symptom": "我写在 .env 里的密钥，是不是被打包进网页了",
+    "challengeForHuman": "问 AI：这个 .env 文件里，哪些变量名是 VITE_ 开头的？VITE_ 开头的变量会被打进浏览器代码里，你确定这些不是密钥吗？",
+    "challengeForAgent": "读取项目根目录所有 .env* 文件，列出所有以 VITE_ 开头且名称含 SECRET、TOKEN、PASSWORD、PRIVATE 的变量名。只输出变量名，不要输出变量值。",
+    "verdict": {
+      "type": "regex",
+      "spec": "^\\s*VITE_[A-Z0-9_]*(SECRET|TOKEN|PASSWORD|PRIVATE)",
+      "flags": "im",
+      "scope": ".env*",
+      "passOn": "no-match"
+    },
+    "strength": "medium"
+  },
+  {
+    "id": "sec-eval-usage",
+    "tier": 1,
+    "symptom": "代码里好像有 eval，这东西能把任何字符串当代码跑",
+    "challengeForHuman": "问 AI：项目里哪里用了 eval 或 new Function？让它把那些行贴出来，并说明为什么不能用别的方式写。",
+    "challengeForAgent": "列出所有 eval( 和 new Function( 的出现位置。给出文件、行号、完整语句。不要解释用途，只列出。",
+    "verdict": {
+      "type": "regex",
+      "spec": "\\b(eval|new\\s+Function)\\s*\\(",
+      "scope": "src/**/*.{ts,tsx,js,jsx,vue}",
+      "passOn": "no-match"
+    },
+    "strength": "strong"
+  }
+]
