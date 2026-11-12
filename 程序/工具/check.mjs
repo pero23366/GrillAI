@@ -49,16 +49,16 @@ function globToRegex(glob) {
 
 //利用递归让程序能够遍历整个项目目录，获取所有文件的路径，是文件级别
 function walk(dir,out=[])
-{
+  {
 for(const entry of fs.readdirSync(dir,{withFileTypes:true}))
-{
+  {
 if(entry.name==='node_modules'||entry.name==='.git'||entry.name==='dist')continue
 const fullPath=path.join(dir,entry.name)
 if(entry.isDirectory())walk(fullPath,out)
 else out.push(fullPath)
-}
+  }
 return out;
-}
+  }
 
 //1.筛子只认相对路径2.把正则的/转换为\
 //绝对路径 → 相对路径
@@ -73,6 +73,32 @@ return files
 .map(f=>({full: f, rel: toRel(projectRoot, f)}))
 .filter(f=>regex.test(f.rel))
 
+}
+
+
+
+//真正的执行器，去使用书的配置，去匹配项目的文件
+function scanRegex(verdict, targets) 
+{
+if (typeof verdict.spec !== 'string') {
+    throw new Error(`判据缺少 spec 字段: ${JSON.stringify(verdict)}`)
+  }
+const flags = (verdict.flags ?? '').replace('g','')
+const re = new RegExp(verdict.spec, flags)
+const hits=[];
+
+for(const target of targets)
+{
+const lines = fs.readFileSync(target.full, 'utf8').split('\n')
+for(let i =0; i<lines.length;i++)
+    {
+if(re.test(lines[i]))
+      {
+hits.push({file: target.rel, line: i+1, text:lines[i].trim()})
+      }
+    }
+  }
+return hits;
 }
 
 
@@ -104,11 +130,27 @@ function main() {
   console.log('   页数 :', pages.length)
 
   const files = walk(projectRoot)
-  const picked = pickFile(files, projectRoot, 'src/**/*.vue')
 
-  console.log('   总文件 :', files.length)
-  console.log('   匹配到 :', picked.length)
-  console.log('   前 3 个:', picked.slice(0, 3).map(x => x.rel))
 
+//对应工具匹配对应作用域（可空）
+  console.log('')
+  for(const page of pages) 
+  {
+
+const scope=page.verdict.scope
+if(!scope)
+  {
+console.log('  ', page.id.padEnd(26), '(无 scope，command 型)')
+continue
+      
+  }
+const targets = pickFile(files,projectRoot,scope)
+console.log('  ', page.id.padEnd(26), scope.padEnd(34), '→', targets.length, '个')
+  const hits = scanRegex(page.verdict,targets)
+for(const hit of hits.slice(0,3))
+{
+ console.log('          ', hit.file + ':' + hit.line, hit.text.slice(0, 80))
+}
+  }
 }
 main();
