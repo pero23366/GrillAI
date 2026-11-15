@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>报告页原型 · 诘问 GrillAI</title>
+
+<style>
+/* ============================================================
+   方向 A：档案 / 卷宗（纸）
+
+   这套界面不负责让人舒服，它负责让人清醒。
+   所以：不圆角、不阴影、不用讨喜的渐变蓝。
+   这些「不讨好」不是风格偏好，是产品立场——
+   一个靠 exit code 说话的产品，界面不该长成 dashboard。
+
+   层级只许用四样东西建立：字号、字距、行高、1px 实线。
+   哪一处开始靠阴影或色块撑场面，就说明版式还没排好。
+
+   颜色只有一个强调：朱红。只出现在「未通过」三个字、一条短横线。
+   其余全是纸与墨的灰阶。颜色越少，越像人做的。
+   ============================================================ */
+
+:root {
+  --paper:      #f6f4ef;   /* 纸 */
+  --paper-deep: #efebe2;   /* 略深一档的纸 */
+
+  --ink:        #1c1b19;   /* 墨 */
+  --ink-2:      #55524c;   /* 次级墨：正文 */
+  --ink-3:      #6f6a61;   /* 弱墨：标签、编号 */
+  --ink-4:      #8a8478;   /* 极弱：竖排侧标、页脚 */
+
+  --rule:       #cfc6b4;   /* 分隔线：纸上的线要够淡，但 1px 得看得见 */
+  --rule-firm:  #b8af9d;   /* 需要强调的分隔线 */
+
+  --red:        #b23a2e;   /* 朱红：全页唯一强调色 */
+
+  /* 三种字体，一个不多：
+     宋体   = 标题与引文（书的那一半）
+     等宽   = 编号、时间戳、标签（机器的那一半）
+     无衬线 = 正文（读起来最省力的那一半） */
+  --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC",
+           "STZhongsong", "SimSun", serif;
+  --sans:  "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+           system-ui, -apple-system, sans-serif;
+  --mono:  ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  --measure: 720px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.9;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection { background: rgba(178, 58, 46, 0.16); }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.sheet {
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 0 32px;
+}
+
+/* ============================================================
+   1. 竖排侧标 —— 全页唯一的「破例」
+
+   规则是九成克制、留一处敢做。
+   中文竖排在网页上极罕见，但它本来就是文书的常态，
+   放在这里不喧哗，也不容易被抄走。
+   窄屏直接隐藏：它只是气口，不是信息。
+   ============================================================ */
+.spine {
+  position: fixed;
+  left: 64px;
+  top: 50%;
+  transform: translateY(-50%);
+  writing-mode: vertical-rl;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.5em;
+  color: var(--ink-4);
+  user-select: none;
+  pointer-events: none;
+}
+/* 之前想在侧标末尾挂一条短竖线收尾，但在 vertical-rl 下
+   块级伪元素会跑到文字的侧面而不是下方，读起来像故障。
+   竖排本身就是全部，不加了。 */
+
+@media (max-width: 1100px) {
+  .spine { display: none; }
+}
+
+/* ============================================================
+   2. 页眉：文件抬头
+   线贯穿整幅，字落在 720 里。这是「一份文件」，不是「一个站点」。
+   ============================================================ */
+.masthead {
+  border-bottom: 1px solid var(--rule);
+}
+.masthead .sheet {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  height: 68px;
+}
+
+.brand {
+  font-family: var(--serif);
+  font-size: 19px;
+  letter-spacing: 0.14em;
+  color: var(--ink);
+}
+
+.doc-kind {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: var(--ink-3);
+}
+
+/* ============================================================
+   3. 摘要
+   ============================================================ */
+.abstract {
+  padding-top: 76px;
+  padding-bottom: 8px;
+}
+
+.kicker {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  color: var(--ink-3);
+  margin: 0;
+}
+
+/* 全页唯一的一条彩色横线。短，是记号，不是分割。 */
+.mark-rule {
+  width: 88px;
+  height: 1px;
+  margin: 16px 0 30px;
+  background: var(--red);
+}
+/* 0 条时这条线转灰：朱红是给「未通过」的，没有失败就不该有红 */
+.mark-rule--quiet { background: var(--rule-firm); }
+
+.verdict {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(30px, 4vw, 40px);
+  font-weight: 400;
+  line-height: 1.32;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+.verdict .mark {
+  color: var(--red);
+  margin-left: 0.08em;   /* 「条」和「未」之间留一口气，不然三个字糊成一团 */
+}
+
+.doc-meta {
+  margin: 20px 0 0;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+}
+.doc-meta .sep { margin: 0 8px; color: var(--rule-firm); }
+
+/* ============================================================
+   4. 一条记录
+   ============================================================ */
+.records { padding-bottom: 8px; }
+
+.rec {
+  padding-top: 58px;
+  margin-top: 58px;
+  border-top: 1px solid var(--rule);
+}
+.rec:first-child {
+  margin-top: 64px;
+  border-top: none;
+  padding-top: 0;
+}
+
+/* 编号代替标题层级：01 02 03 顺着排，比任何 badge 都更像卷宗。
+   它承担「这是第几条」的定位，所以不能弱到看不见。 */
+.rec-no {
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  color: var(--ink-2);
+}
+
+.rec-title {
+  margin: 12px 0 0;
+  font-family: var(--serif);
+  font-size: clamp(21px, 2.4vw, 25px);
+  font-weight: 400;
+  line-height: 1.62;
+  letter-spacing: 0.015em;
+  color: var(--ink);
+}
+
+/* 后果：亮度最高的正文。第一句就是损失。 */
+.rec-loss {
+  margin: 20px 0 0;
+  font-size: 16px;
+  line-height: 1.95;
+  color: var(--ink-2);
+}
+
+/* ---- 字段 ---- */
+.field { margin-top: 30px; }
+
+.field-label {
+  display: block;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.16em;
+  color: var(--ink-3);
+  margin-bottom: 10px;
+}
+
+/* 依据：它是「注释」，所以缩进 + 竖线 + 更灰，绝不与正文抢重量。
+   没有背景色、没有圆角 —— 一条 1px 竖线足够分出层次。 */
+.field-trust {
+  border-left: 1px solid var(--rule-firm);
+  padding-left: 20px;
+}
+.field-trust .field-text {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.9;
+  color: var(--ink-3);
+}
+
+.field-text {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.92;
+  color: var(--ink-2);
+}
+
+/* ---- 诘问：整页要你抄走的那一句 ----
+   上下各一道实线，是文件里「引文」的排法，不是卡片。
+   字回到宋体：纸上的引文本就是宋体，
+   也让它和标题呼应——这是那本书里的话，不是界面的文案。 */
+.field-ask { margin-top: 34px; }
+
+.ask-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.ask-head .field-label { margin-bottom: 0; }
+
+.ask-quote {
+  margin: 0;
+  padding: 20px 0;
+  /* 上下两道等重的线：这是「引文定界」，不是上下划线。
+     之前上深下浅，看着像没画完。让宋体大字自己突出，线只负责定界。 */
+  border-top: 1px solid var(--rule-firm);
+  border-bottom: 1px solid var(--rule-firm);
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.9;
+  letter-spacing: 0.015em;
+  color: var(--ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ============================================================
+   5. 按钮：纸上的一个方框，没有圆角
+   ============================================================ */
+.btn {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  padding: 7px 10px;
+  border: 1px solid var(--rule-firm);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: color .15s, border-color .15s, background-color .15s;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.btn:hover { color: var(--ink); border-color: var(--ink-3); background: rgba(28, 27, 25, 0.035); }
+.btn:active { background: rgba(28, 27, 25, 0.07); }
+.btn:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
+.btn.done { color: var(--ink); border-color: var(--ink); }
+.btn.fail { color: var(--red); border-color: var(--red); }
+
+/* ============================================================
+   6. 空态
+   一条都没拦下时，绝不出绿。
+   绿 = 「你安全了」= 承诺安全，而这本书只承诺知情。
+   用留白和中性墨色，把话说清：这一遍没撞上 ≠ 没有问题。
+   ============================================================ */
+.pledge {
+  margin: 44px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 2.1;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+  max-width: 34em;
+}
+
+/* ============================================================
+   7. 页脚（含原型用的状态切换）
+   ============================================================ */
+footer {
+  margin-top: 96px;
+  border-top: 1px solid var(--rule);
+}
+footer .sheet {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding-top: 20px;
+  padding-bottom: 72px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: var(--ink-4);
+}
+
+.states { display: flex; gap: 18px; }
+
+.state-btn {
+  font-family: inherit;
+  font-size: inherit;
+  letter-spacing: inherit;
+  background: none;
+  border: none;
+  padding: 0 0 2px;
+  color: var(--ink-4);
+  cursor: pointer;
+  border-bottom: 1px solid transparent;
+}
+.state-btn:hover { color: var(--ink-2); }
+.state-btn[aria-pressed="true"] {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+.state-btn:focus-visible { outline: 1px solid var(--ink); outline-offset: 3px; }
+
+/* ============================================================
+   8. 打印：一份能打出来的检查单
+   纸的产品天然要能上纸。这条几乎白送，但很少有人做。
+   ============================================================ */
+@media print {
+  @page { margin: 18mm 16mm; }
+
+  body { background: #fff; }
+  .spine, footer { display: none; }
+  .sheet { max-width: none; padding: 0; }
+  .masthead { border-bottom-color: #000; }
+  .abstract { padding-top: 0; }
+  .rec { break-inside: avoid; page-break-inside: avoid; }
+  .ask-quote { break-inside: avoid; }
+  .btn { display: none; }
+}
+
+/* 全页没有一处入场动画：纸不需要淡入。
+   动效只在按钮的 hover / active 上。 */
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 0.01ms !important; }
+}
+
+/* ============================================================
+   9. 窄屏
+   ============================================================ */
+@media (max-width: 640px) {
+  .sheet { padding: 0 20px; }
+  .masthead .sheet { height: 58px; }
+  .abstract { padding-top: 48px; }
+  .rec { padding-top: 42px; margin-top: 42px; }
+  .rec-loss { font-size: 15.5px; }
+  .field-text { font-size: 15px; }
+  .ask-quote { font-size: 16px; }
+  footer .sheet { padding-bottom: 52px; }
+  .doc-kind { display: none; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- 全页唯一的破例：竖排侧标 -->
+<div class="spine" aria-hidden="true">诘问 · 检查记录</div>
+
+<div class="sr-only" role="status" aria-live="polite" id="live"></div>
+
+<header class="masthead">
+  <div class="sheet">
+    <span class="brand">诘问</span>
+    <span class="doc-kind">检查记录</span>
+  </div>
+</header>
+
+<main class="sheet" id="main"><!-- 由脚本渲染 --></main>
+
+<footer>
+  <div class="sheet">
+    <span>原型 · 数据来自 mock，未接接口</span>
+    <div class="states" role="group" aria-label="原型状态切换">
+      <button class="state-btn" type="button" data-state="0" aria-pressed="false">零条</button>
+      <button class="state-btn" type="button" data-state="1" aria-pressed="false">一条</button>
+      <button class="state-btn" type="button" data-state="3" aria-pressed="true">三条</button>
+      <button class="state-btn" type="button" data-state="5" aria-pressed="false">五条</button>
+    </div>
+  </div>
+</footer>
+
+<script>
+/* ============================================================
+   数据层：形状与 src/types/report.ts 的 Report / ReportItem 一致。
+   五条全是 数据/book/tier1.json 里的原文，没有编造。
+   落地时这一段换成 parseReport(mdString)，渲染层一行都不用改。
+   ============================================================ */
+const ALL = [
+  {
+    symptom: '密钥可能直接写在代码里了',
+    whyItMatters: '代码一旦被分享、提交或截图，拿到它的人就能用你的密钥花你的钱，账单寄给你。删掉代码也没用——已经发出去的东西收不回来。',
+    trust: 'DeepSeek、阿里云、AWS 的控制台都在显眼位置写着同一句：密钥不要写进代码。这不是安全建议，是它们的封禁规则。',
+    manualCheck: '在编辑器里按 Ctrl+F 搜 sk-（DeepSeek 和 OpenAI 的密钥都这样开头），再搜 AKIA（AWS 的）。搜到的是一长串字母数字，那就是密钥。',
+    challengeForHuman: '问 AI：这条密钥是从环境变量读的，还是直接写在这一行？让它把那一行原文贴给你看，不要总结。'
+  },
+  {
+    symptom: '依赖里可能有已知漏洞',
+    whyItMatters: '别人能在你的网站上执行任意代码——意思是，他能拿走你的数据库，或者借你的网站干别的事。而你的项目此刻看起来一切正常。',
+    trust: 'npm 官方自带的安全检查，背后是几百万个项目共用的漏洞库。不是我判断的，是 npm 自己报的。',
+    manualCheck: '这页没法靠眼睛查：漏洞藏在依赖包的代码里，你打开 node_modules 只会看到几十万行别人的代码。这正是它必须交给工具的原因。',
+    challengeForHuman: '问 AI：这个项目的依赖里有已知漏洞吗？让它把 npm audit 的原始输出贴出来，不要总结。'
+  },
+  {
+    symptom: '密钥文件可能被提交到 git 里了',
+    whyItMatters: '一旦提交，它就永远留在 git 历史里了。后面删掉、加进 .gitignore 都不算数——第一次推送的那一刻，它已经到了别人能拉取的地方。',
+    trust: 'git 自己的记录。这不是谁的建议，是 git 会如实告诉你这个文件有没有被它跟踪。',
+    manualCheck: '打开你项目所在的文件夹，看有没有一个叫 .env 的文件。如果有，去 GitHub 上打开这个仓库，看文件列表里还能不能找到它。能看见，就是已经提交上去了。',
+    challengeForHuman: '问 AI：.env 这个文件是不是被 git 跟踪了？让它执行 git ls-files .env 并把输出贴给你，不要只说「已经加到 gitignore 了」。'
+  },
+  {
+    symptom: '页面上显示的内容，可能是别人塞进来的代码',
+    whyItMatters: '别人在你页面上输入一段代码，你的网站会照着执行。它能偷走登录状态，或者替用户点下「确认转账」。',
+    trust: 'Vue 官方文档对这一条的原话是：只在可信内容上用 v-html，绝不要用在用户提供的内容上。',
+    manualCheck: '在 .vue 文件里按 Ctrl+F 搜 v-html。每搜到一处，看它等号后面那个变量最后是从哪来的——如果来自用户输入（评论、昵称、搜索词），这处就危险。',
+    challengeForHuman: '问 AI：这个 v-html 的数据是从哪来的？是用户输入的吗？让它把赋值的那一行贴出来，不要只说「已经做了转义」。'
+  },
+  {
+    symptom: '登录凭证可能存储在浏览器中，导致别人看到',
+    whyItMatters: '页面上任何一段脚本都能读到它。别人只要插进一小段代码，就能拿走你的登录状态，而且在你登出之前一直有效。',
+    trust: 'OWASP（全球最大的 Web 安全组织）的标准建议：登录凭证不要放在 localStorage。浏览器厂商的说法一致。',
+    manualCheck: '打开你的网页，按 F12，点 Application（应用），左边找 Local Storage，点开你网站的地址。看里面有没有一串很长的、像登录凭证的东西。',
+    challengeForHuman: '问 AI：我用 localStorage 或 sessionStorage 存了哪些东西？让它在代码里找出所有 setItem 调用，把每个 key 名字列出来，不要只说「已经用了加密」。'
+  }
+]
+
+const REPORT = {
+  at: '2026.11.15 22:41',
+  source: '.grill/last.md'
+}
+
+const main = document.getElementById('main')
+const live = document.getElementById('live')
+
+let count = 3
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ))
+}
+
+function pad2(n) { return String(n).padStart(2, '0') }
+
+/* ---------- 渲染 ---------- */
+function render() {
+  const items = ALL.slice(0, count)
+
+  if (items.length === 0) {
+    main.innerHTML = `
+      <section class="abstract empty">
+        <p class="kicker">本次检查</p>
+        <div class="mark-rule mark-rule--quiet" aria-hidden="true"></div>
+        <h1 class="verdict">没有拦下东西</h1>
+        <p class="doc-meta">
+          <time datetime="${REPORT.at.replace(/\./g, '-').replace(' ', 'T')}">${REPORT.at}</time>
+          <span class="sep">·</span>${REPORT.source}
+        </p>
+
+        <p class="pledge">
+          跑过的判据一条都没有报红。<br />
+          这不等于你的项目没有问题——只等于这一遍没让它撞上。<br />
+          这本书不承诺安全，只承诺知情。
+        </p>
+      </section>`
+    return
+  }
+
+  main.innerHTML = `
+    <section class="abstract">
+      <p class="kicker">本次检查</p>
+      <div class="mark-rule" aria-hidden="true"></div>
+      <h1 class="verdict">${items.length} 条<span class="mark">未通过</span></h1>
+      <p class="doc-meta">
+        <time datetime="${REPORT.at.replace(/\./g, '-').replace(' ', 'T')}">${REPORT.at}</time>
+        <span class="sep">·</span>${REPORT.source}
+      </p>
+    </section>
+
+    <div class="records">
+      ${items.map((it, i) => `
+        <article class="rec">
+          <div class="rec-no">${pad2(i + 1)}</div>
+          <h2 class="rec-title">${esc(it.symptom)}</h2>
+          <p class="rec-loss">${esc(it.whyItMatters)}</p>
+
+          <div class="field field-trust">
+            <span class="field-label">判断依据</span>
+            <p class="field-text">${esc(it.trust)}</p>
+          </div>
+
+          <div class="field">
+            <span class="field-label">你自己怎么看</span>
+            <p class="field-text">${esc(it.manualCheck)}</p>
+          </div>
+
+          <div class="field field-ask">
+            <div class="ask-head">
+              <span class="field-label">你可以这样问</span>
+              <button class="btn" type="button" data-copy="${i}"
+                      aria-label="复制第 ${i + 1} 条的诘问">复制</button>
+            </div>
+            <blockquote class="ask-quote">${esc(it.challengeForHuman)}</blockquote>
+          </div>
+        </article>
+      `).join('')}
+    </div>`
+}
+
+/* ---------- 复制 ----------
+   非 HTTPS（以及 file://）下 navigator.clipboard 可能不存在或 reject。
+   失败必须可见：静默失败等于让用户以为抄到了。 */
+async function writeClipboard(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch { /* 落到下面的兜底 */ }
+
+  try {
+    const ta = document.createElement('textarea')
+    ta.value = text
+    ta.setAttribute('readonly', '')
+    ta.style.cssText = 'position:fixed;top:-9999px;opacity:0'
+    document.body.appendChild(ta)
+    ta.select()
+    const ok = document.execCommand('copy')
+    document.body.removeChild(ta)
+    return ok
+  } catch {
+    return false
+  }
+}
+
+function flash(btn, ok, okText = '已复制') {
+  const original = btn.dataset.original || btn.textContent
+  btn.dataset.original = original
+  btn.classList.remove('done', 'fail')
+  btn.classList.add(ok ? 'done' : 'fail')
+  btn.textContent = ok ? okText : '复制失败'
+
+  live.textContent = ok ? '已复制到剪贴板' : '复制失败，请手动选中文字'
+
+  clearTimeout(btn._t)
+  btn._t = setTimeout(() => {
+    btn.classList.remove('done', 'fail')
+    btn.textContent = original
+  }, ok ? 1300 : 2000)
+}
+
+main.addEventListener('click', async (e) => {
+  const btn = e.target.closest('[data-copy]')
+  if (!btn) return
+  const item = ALL[Number(btn.dataset.copy)]
+  if (!item) return
+  flash(btn, await writeClipboard(item.challengeForHuman))
+})
+
+/* ---------- 三态切换（原型用） ---------- */
+const stateBtns = [...document.querySelectorAll('.state-btn')]
+
+stateBtns.forEach(btn => {
+  btn.addEventListener('click', () => {
+    count = Number(btn.dataset.state)
+    stateBtns.forEach(b => b.setAttribute('aria-pressed', String(b === btn)))
+    render()
+    // 切到五条时把视口带回顶部，否则看起来像「页面变长了」而不是「内容变了」
+    if (count === 5) scrollTo({ top: 0, behavior: 'instant' })
+  })
+})
+
+render()
+</script>
+</body>
+</html>
