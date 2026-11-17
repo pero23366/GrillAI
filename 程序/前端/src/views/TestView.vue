@@ -1,8 +1,15 @@
 <script setup lang="ts">
 import PageLayout from '@/components/common/PageLayout.vue';
 import { useAppStore } from '@/stores/app'
+import { onMounted } from 'vue'
+import { fetchReport } from '@/api/report'
 
 const appStore = useAppStore()
+
+onMounted(async()=>{
+    const r =await fetchReport()
+    console.log('[step1]',r.runId,r.items.length,r.items[0])
+})
 </script>
 
 <template>
