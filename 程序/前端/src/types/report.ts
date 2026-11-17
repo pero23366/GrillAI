@@ -27,9 +27,12 @@ export interface ReportSummary {
 
 export interface Report {
   runId: string
+  //运行的唯一标识符（Run ID）
   title: string
   generatedAt: string
+  //生成时间
   source: string
+  //报告的数据来源
   summary: ReportSummary
   items: ReportItem[]
 }
