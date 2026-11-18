@@ -23,27 +23,129 @@ const pad = (n: number) => String(n).padStart(2, '0')
     </header>
 
     <!-- 症状：这一页的标题 -->
-    <h2>{{ item.symptom }}</h2>
+    <h2 class="rec-title">{{ item.symptom }}</h2>
 
     <!-- 后果：不修会怎样 -->
-    <p>{{ item.whyItMatters }}</p>
+    <p class="rec-loss">{{ item.whyItMatters }}</p>
 
     <!-- 判断依据：这条判据是谁定的 -->
-    <section>
+    <section class="trust">
       <span>判断依据</span>
       <p>{{ item.trust }}</p>
     </section>
 
     <!-- 手动排查：不看 AI 自己怎么看 -->
-    <section>
+    <section class="how">
       <span>你自己怎么看</span>
       <p>{{ item.manualCheck }}</p>
     </section>
 
     <!-- 诘问：一句能逼 AI 交证据的话 -->
-    <section>
+    <section class="ask">
       <span>你可以这样问</span>
       <blockquote>{{ item.challengeForHuman }}</blockquote>
     </section>
   </article>
 </template>
+
+<style scoped>
+/* 顶栏：左边"01"，右边"共 03 条"，底下一道细线 */
+.rec-head {
+  display: flex;             /* 横着排，两个元素分左右 */
+  align-items: baseline;     /* 按"文字底部那条线"对齐，不是按盒子顶对齐 —— 字号不同时这一条最关键 */
+  gap: 14px;                 /* 两个元素之间的最小距离 */
+  padding-bottom: 12px;      /* 线离文字留点空，不然线会贴着字 */
+  border-bottom: 1px solid var(--rule);   /* 用边框画线，比插一个 <hr> 干净 */
+  margin-bottom: 22px;       /* 线到标题的距离 */
+}
+
+/* 左边的序号 */
+.rec-no {
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  color: var(--ink-2);
+}
+
+/* 右边的"共 03 条" */
+.rec-of {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--ink-4);
+  margin-left: auto;         /* 把它推到最右边，吃掉所有剩余空间 */
+}
+
+/* 标题：这一页的"症状" */
+.rec-title {
+  font-family: var(--serif);
+  font-size: clamp(21px, 2.7vw, 25px);
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: 0.015em;   /* 中文正文加一点点字距就够了，多了会散 */
+}
+
+/* 后果：第一句就是损失 */
+.rec-loss {
+  margin-top: 16px;
+  font-size: 16px;
+  line-height: 1.82;
+  color: var(--ink-2);       /* 比标题浅一档：它是正文，不是标题 */
+}
+
+/* 三块之间的间距。scoped 保证只作用于本组件的 <section>，所以不需要为它起类名 */
+section {
+  margin-top: 24px;
+}
+
+/* 每块开头的小标签：判断依据 / 你自己怎么看 / 你可以这样问 */
+section > span
+/*>是子代选择器 */
+{
+  display: block;          /* span 是行内元素，行内元素不认 margin-bottom，必须转块级 */
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.16em;
+  color: var(--ink-3);
+  margin-bottom: 9px;      /* 标签和正文之间那道呼吸 */
+}
+
+/* 三块正文的共同字号 */
+section > p {
+  font-size: 15.5px;
+  line-height: 1.82;
+  color: var(--ink-2);
+}
+
+/* 判断依据：整块往右让，左边一条竖线 —— 它在说"这行是解释，不是正文" */
+.trust {
+  border-left: 1px solid var(--rule-firm);
+  padding-left: 20px;
+}
+
+/* 缩进之后再小一档、淡一档，重量彻底让给正文 */
+.trust > p {
+  font-size: 14.5px;
+  line-height: 1.92;
+  color: var(--ink-3);
+}
+
+/* 诘问：离上面更远一点（26 而不是 24），因为它是这一页的落点 */
+.how {
+  margin-top: 26px;
+}
+
+/* 引文：上下两道等重的线夹住，中间是宋体大字 */
+.ask > blockquote {
+  
+  margin: 0;               /* blockquote 默认左右有缩进，必须清零，否则会歪 */
+  padding: 14px 0;         /* 上下留白，线不贴字 */
+  border-top: 1px solid var(--rule-firm);
+  border-bottom: 1px solid var(--rule-firm);
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.86;
+  color: var(--ink);
+}
+
+</style>

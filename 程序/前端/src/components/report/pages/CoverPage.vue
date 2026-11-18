@@ -26,7 +26,7 @@ defineProps<{ report: Report; total: number }>()
       {{ report.generatedAt }}<br/>
       <span class="dim">{{ report.source }}</span>
     </p>
-    <p>{{ report.source }}</p>
+    
   </div>
 </template>
 
