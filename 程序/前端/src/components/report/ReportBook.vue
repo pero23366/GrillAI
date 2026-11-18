@@ -84,12 +84,51 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     <!-- 翻页按钮 -->
     <nav class="book-nav">
       <button :disabled="cur === 0" 
-      aria-label="上一页" 
       @click="go(cur - 1)">←</button>
       <button :disabled="cur === pages.length - 1"
-       aria-label="下一页"
       @click="go(cur + 1)">→</button>
     </nav>
     </div>
  
 </template>
+
+<style scoped>
+.book{
+  --paper: #f6f4ef;   /* 纸 */
+  --ink:   #1c1b19;   /* 最深的字 */
+  --ink-2: #54514b;   /* 正文 */
+  --ink-3: #6f6a61;   /* 说明文字 */
+  --rule:  #cfc6b4;   /* 分隔线 */
+  --red:  #b23a2e;   /* 全页唯一的强调色，只给"未通过"和分隔线用 */
+  --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;  /* 等宽字体：机器输出的味道 */
+
+
+  --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;
+  --sans:  "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+
+  position: relative;
+  width: min(684px,100%);
+  height: min(724px,70vh);
+  /*70vh 就是当前浏览器窗口高度的 70%*/
+  /*min的意思是再大也不能超过684px的意思*/ 
+  background:#f6f4ef;
+
+  box-shadow: 0 26px 60px -34px rgba(72, 58, 34, 0.55);
+  /*水平偏移 x 垂直偏移 y 模糊半径 扩展半径 颜色*/ 
+  /*-34px：扩展半径（收缩）负数会让阴影比书本本身还要小，收紧在书本下方*/ 
+  /*0.55 是不透明度 */
+
+    /* 不许溢出纸外：超出的部分直接切掉 */
+  overflow: hidden;
+
+ /* 四周留白。左边 96px 是给活页孔预留的位子 —— 孔还没画，所以现在左边看着特别空 */
+  padding: 36px 56px 68px 96px;
+  /*顺时针 */
+
+  /* 下面四个都是"会继承"的属性：写在这一层，里面所有字自动跟着变 */
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.9;
+}
+</style>
