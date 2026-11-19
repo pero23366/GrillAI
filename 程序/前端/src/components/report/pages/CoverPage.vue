@@ -41,20 +41,24 @@ async function copyAll() {
 
 <template>
   <div class="cover">
-    <h1 class="cover-brand">诘问</h1>
+    <div class="cover-top">
+      <h1 class="cover-brand">诘问</h1>
 
-    <p class="cover-kicker">本次检查</p>
-    <!-- 把"未通过"包进 span，才能单独给它上红色 -->
+      <p class="cover-kicker">本次检查</p>
+      <!-- 把"未通过"包进 span，才能单独给它上红色 -->
 
-    <p class="cover-verdict">
-      {{ report.items.length }} 条
-      <span class="mark">未通过</span>
-    </p>
+      <p class="cover-verdict">
+        {{ report.items.length }} 条
+        <span class="mark">未通过</span>
+      </p>
 
-    <p class="cover-meta">
-      {{ report.generatedAt }}<br />
-      <span class="dim">{{ report.source }}</span>
-    </p>
+      <p class="cover-meta">
+        {{ report.generatedAt }}<br />
+        <span class="dim">{{ report.source }}</span>
+      </p>
+
+    </div>
+
     <!-- 底部：一个主行动 + 一个弱行动。
          两个按钮重量不同 —— 只有"复制"是实心墨色，全页唯一一块 -->
     <div class="cover-foot">
@@ -119,20 +123,25 @@ async function copyAll() {
   opacity: 0.75;
   /*不透明度 */
 }
+
 /* 整页撑满纸的内高，内容靠上、按钮靠下 */
 .cover {
-  min-height: 100%;        /* 100% 相对 .page-scroll 的高度（620px） */
+  min-height: 100%;
+  /* 100% 相对 .page-scroll 的高度（620px） */
   display: flex;
   flex-direction: column;
-  justify-content: space-between;  /* 上下两端对齐，中间自动撑开 */
+  justify-content: space-between;
+  /* 上下两端对齐，中间自动撑开 */
 }
 
 /* 底部那条：一条细线隔开"结论"和"行动" */
 .cover-foot {
   display: flex;
   align-items: center;
-  gap: 22px;               /* 两个按钮之间的距离 */
-  flex-wrap: wrap;         /* 纸窄了允许换行，不至于挤出纸外 */
+  gap: 22px;
+  /* 两个按钮之间的距离 */
+  flex-wrap: wrap;
+  /* 纸窄了允许换行，不至于挤出纸外 */
   padding-top: 30px;
   border-top: 1px solid var(--rule);
 }
@@ -145,15 +154,24 @@ async function copyAll() {
   line-height: 1;
   padding: 13px 20px;
   border: 1px solid var(--ink);
-  border-radius: 0;        /* 全书没有圆角 */
-  background: var(--ink);  /* 唯一一处反色：墨底纸字 */
+  border-radius: 0;
+  /* 全书没有圆角 */
+  background: var(--ink);
+  /* 唯一一处反色：墨底纸字 */
   color: var(--paper);
   cursor: pointer;
   transition: background-color .16s, color .16s;
 }
 
-.btn-solid:hover  { background: #000; }
-.btn-solid:active { transform: translateY(1px); }   /* 按下去"陷"1px，手感 */
+.btn-solid:hover {
+  background: #000;
+}
+
+.btn-solid:active {
+  transform: translateY(1px);
+}
+
+/* 按下去"陷"1px，手感 */
 
 /* 弱行动：像一句带下划线的文字，不像按钮 */
 .btn-text {
@@ -168,7 +186,8 @@ async function copyAll() {
   transition: color .16s, border-color .16s;
 }
 
-.btn-text:hover { color: var(--ink); border-bottom-color: var(--ink); }
-
-
+.btn-text:hover {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
 </style>

@@ -11,10 +11,10 @@ let timer: ReturnType<typeof setTimeout> | undefined
 
 async function copyAsk() {
   copyState.value = (await copyText(props.item.challengeForHuman)) ? 'ok' : 'fail'
-}
+
   clearTimeout(timer)
   timer = setTimeout(() => (copyState.value = 'idle'), 1600)
-
+}
 // 这一页需要的三样材料：
 //   item       = 这一条的全部内容（症状/后果/判据/手动排查/诘问）
 //   position   = 它在书上第几页（第 1 条内页是第 2 页，因为封面占了第 1 页）
