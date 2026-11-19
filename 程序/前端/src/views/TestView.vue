@@ -14,7 +14,7 @@ onMounted(async () => {
 </script>
 
 <template>
-   <PageLayout bgColor="#dcd5c5" contentColor="#ffffff">
+   <PageLayout bgColor="#dcd5c5" contentColor="transparent">
     <ReportBook v-if="report" :report="report" />
   </PageLayout>
 </template>
