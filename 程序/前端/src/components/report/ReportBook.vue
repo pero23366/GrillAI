@@ -130,13 +130,13 @@
                       <!-- kind 决定用哪个组件渲染。只渲染当前这一页，其余的压根不存在于页面上 -->
 
                       <div ref="scroller" class="page-scroll">
-                        <CoverPage v-if="current?.kind === 'cover'" :report="current.report" :total="current.total" />
+                        <CoverPage v-if="current?.kind === 'cover'" :report="current.report" :total="current.total" @next="go(cur + 1)"/>
 
                         <ItemPage v-else-if="current?.kind === 'item'" :item="current.item" :position="current.position"
                           :itemTotal="current.itemTotal" />
 
                         <ColophonPage v-else-if="current?.kind === 'colophon'" :report="current.report"
-                          :total="current.total" />
+                          :total="current.total" @back="go(0)" />
 
                         <!-- 剩下的情况就是 empty：一条问题都没有 -->
                         <p v-else>这次没有查到问题。</p>
@@ -233,6 +233,15 @@
   overflow: hidden;
 
 
+
+
+  /* 下面四个都是"会继承"的属性：写在这一层，里面所有字自动跟着变 */
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.9;
+}
+
   /* 装订暗部：纸叠在一起时，靠脊的那一边受不到光。
           没有这道渐变，纸就是一块贴在屏幕上的纯色块 */
   .book::before {
@@ -321,13 +330,6 @@
     /*鼠标/触摸拦截器 同时可穿透到下面的元素 */
   }
 
-
-  /* 下面四个都是"会继承"的属性：写在这一层，里面所有字自动跟着变 */
-  color: var(--ink);
-  font-family: var(--sans);
-  font-size: 16px;
-  line-height: 1.9;
-}
 
 /* 翻页条：两个按钮横排 */
 .book-nav {
