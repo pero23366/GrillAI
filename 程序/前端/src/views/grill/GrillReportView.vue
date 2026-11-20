@@ -34,8 +34,7 @@ async function load() {
 
 onMounted(load)
 
-// 同一个组件从 /report/results/a 跳到 /report/results/b 时不会重新挂载，
-// onMounted 不会再跑，所以得盯着 runId 变化
+
 watch(() => route.params.runId, load)
 </script>
 
