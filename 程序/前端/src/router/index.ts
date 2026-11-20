@@ -8,29 +8,24 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/HomeView.vue'),
   },
   {
+    path: '/configure',
+    name: 'configure',
+    component: () => import('@/views/ConfigureView.vue'),
+  },
+  {
+    path: '/grill',
+    name: 'grill-setup',
+    component: () => import('@/views/grill/GrillSetupView.vue'),
+  },
+  {
+    path: '/grill/report/:runId',
+    name: 'grill-report',
+    component: () => import('@/views/grill/GrillReportView.vue'),
+  },
+  {
     path: '/book',
     name: 'book',
     component: () => import('@/views/BookView.vue'),
-  },
-  {
-    path: '/create',
-    name: 'create',
-    component: () => import('@/views/CreateView.vue'),
-  },
-  {
-    path: '/test',
-    name: 'test',
-    component: () => import('@/views/TestView.vue'),
-  },
-  {
-    path: '/report',
-    name: 'report-setup',
-    component: () => import('@/views/report/ReportSetupView.vue'),
-  },
-  {
-    path: '/report/results/:runId',
-    name: 'report-result',
-    component: () => import('@/views/report/ReportResultView.vue'),
   },
   {
     path: '/login',

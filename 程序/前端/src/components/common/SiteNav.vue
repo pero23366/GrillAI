@@ -9,9 +9,9 @@
 
       <!-- 中：主导航 -->
       <div class="nav-links">
+        <RouterLink to="/configure">配置</RouterLink>
+        <RouterLink to="/grill">诘问</RouterLink>
         <RouterLink to="/book">质疑之书</RouterLink>
-        <RouterLink to="/create">创建</RouterLink>
-        <RouterLink to="/test">测试</RouterLink>
       </div>
 
       <!-- 右：账户 -->

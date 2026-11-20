@@ -1,5 +1,5 @@
 //无后端时的数据源可作为示例使用/断网/无后端  使用
-import type { Report } from '@/types/report'
+import type { Report,CreateReportInput, CreateReportResult } from '@/types/report'
 
 export const mockReport: Report = {
   runId: 'mock-20261115-2241',
@@ -42,4 +42,12 @@ export const mockReport: Report = {
       detail: '退出码 0',
     },
   ],
+}
+
+// 假装后端在扫描：等 800 毫秒，再给一个像真 runId 的字符串
+// 参数前面加下划线：tsconfig 里开了 noUnusedParameters，
+// 不用的参数会报错，_ 开头是 TS 约定的「我知道没用」
+export async function mockSubmitReport(_input: CreateReportInput): Promise<CreateReportResult> {
+  await new Promise((resolve) => setTimeout(resolve, 800))
+  return { runId: `mock-${Date.now()}` }
 }
