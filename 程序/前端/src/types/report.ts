@@ -36,3 +36,13 @@ export interface Report {
   summary: ReportSummary
   items: ReportItem[]
 }
+
+/** 提交一次诘问时前端要传的东西。以后加开关就往这里加字段 */
+export interface CreateReportInput {
+  projectPath: string
+}
+
+/** POST /reports 的返回值：只给一个 id，报告内容之后再去取 */
+export interface CreateReportResult {
+  runId: string
+}

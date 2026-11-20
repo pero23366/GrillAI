@@ -1,5 +1,5 @@
 //无后端时的数据源可作为示例使用/断网/无后端  使用
-import type { Report } from '@/types/report'
+import type { Report,CreateReportInput, CreateReportResult } from '@/types/report'
 
 export const mockReport: Report = {
   runId: 'mock-20261115-2241',
@@ -42,4 +42,31 @@ export const mockReport: Report = {
       detail: '退出码 0',
     },
   ],
+}
+
+// 假装后端在扫描：等 800 毫秒，再给一个像真 runId 的字符串
+// 参数前面加下划线：tsconfig 里开了 noUnusedParameters，
+// 不用的参数会报错，_ 开头是 TS 约定的「我知道没用」
+export async function mockSubmitReport(_input: CreateReportInput): Promise<CreateReportResult> {
+  await new Promise((resolve) => setTimeout(resolve, 800))
+  return { runId: `mock-${Date.now()}` }
+}
+
+// 只做「形状检查」，不做「存在性检查」。
+// 理由：mock 没有数据库，刷新页面后没有地方记住刚才那个 id，
+// 一旦做成存在性检查，F5 就必然报错，等于把「刷新能用」这个优点弄丢了
+export function mockFetchReport(runId?: string): Report {
+  // 不带 id：当作「最新一份」，直接用种子报告
+  if (!runId) return mockReport
+
+  // 带 id：必须长得像我们发的 id，否则就是在传参上出了问题
+  const looksLikeSeed = runId === mockReport.runId
+  const looksLikeRun = /^mock-\d{10,}$/.test(runId)
+
+  if (!looksLikeSeed && !looksLikeRun) {
+    throw new Error(`找不到这份报告（runId: ${runId}）`)
+  }
+
+  // 顺带把 id 贴回去，让页面显示的 id 和 URL 一致
+  return { ...mockReport, runId }
 }
