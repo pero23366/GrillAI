@@ -7,10 +7,10 @@ const routes: RouteRecordRaw[] = [
     name: 'home',
     component: () => import('@/views/HomeView.vue'),
   },
-    {
+  {
     path: '/book',
     name: 'book',
-    component: () => import('@/views/BookView.vue'), 
+    component: () => import('@/views/BookView.vue'),
   },
   {
     path: '/create',
@@ -21,6 +21,16 @@ const routes: RouteRecordRaw[] = [
     path: '/test',
     name: 'test',
     component: () => import('@/views/TestView.vue'),
+  },
+  {
+    path: '/report',
+    name: 'report-setup',
+    component: () => import('@/views/report/ReportSetupView.vue'),
+  },
+  {
+    path: '/report/results/:runId',
+    name: 'report-result',
+    component: () => import('@/views/report/ReportResultView.vue'),
   },
   {
     path: '/login',
