@@ -1,6 +1,33 @@
-@Grill.Api_HostAddress = http://localhost:5120
+@host = http://localhost:5000
 
-GET {{Grill.Api_HostAddress}}/weatherforecast/
+### 1. 最新一份
+GET {{host}}/api/reports/latest
 Accept: application/json
 
-###
+### 2. 按 id 取一份（正常）
+GET {{host}}/api/reports/abc123
+Accept: application/json
+
+### 3. 按 id 取一份（等下一步改成 404 之后，这条会进错误态）
+GET {{host}}/api/reports/不存在的id
+Accept: application/json
+
+### 4. 提交：正常
+POST {{host}}/api/reports
+Content-Type: application/json
+
+{
+  "projectPath": "D:/Program/GrillAI/诘问/程序/前端"
+}
+
+### 5. 提交：空路径（下一步会变成 400）
+POST {{host}}/api/reports
+Content-Type: application/json
+
+{
+  "projectPath": ""
+}
+
+### 6. 健康检查（如果你刚加了那条 Minimal 接口）
+GET {{host}}/api/health
+Accept: application/json
