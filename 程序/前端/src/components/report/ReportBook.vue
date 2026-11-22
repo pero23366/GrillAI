@@ -1,5 +1,5 @@
                 <script setup lang="ts">
-                import { computed, ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
+                import { computed, ref, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
                 import { buildPages } from './buildPages'
                 import type { Report } from '@/types/report'
                 import CoverPage from './pages/CoverPage.vue'
@@ -31,6 +31,16 @@
 
                 // 当前这一页的内容
                 const current = computed(() => pages.value[cur.value])
+
+                // 页数变少时（比如从 12 页的书切到 3 页），把页码夹回有效范围，
+                // 否则 current 会是 undefined，整个书区空白
+                watch(
+                  () => pages.value.length,
+                  (len) => {
+                    if (cur.value > len - 1) cur.value = Math.max(0, len - 1)
+                  }
+                )
+
 
                 // 翻页。Math.max / Math.min 是夹住范围，防止翻到 -1 或超出最后一页
                 //数学防抖 防止浏览器的边界处理 出现亚像素问题 
@@ -130,7 +140,8 @@
                       <!-- kind 决定用哪个组件渲染。只渲染当前这一页，其余的压根不存在于页面上 -->
 
                       <div ref="scroller" class="page-scroll">
-                        <CoverPage v-if="current?.kind === 'cover'" :report="current.report" :total="current.total" @next="go(cur + 1)"/>
+                        <CoverPage v-if="current?.kind === 'cover'" :report="current.report" :total="current.total"
+                          @next="go(cur + 1)" />
 
                         <ItemPage v-else-if="current?.kind === 'item'" :item="current.item" :position="current.position"
                           :itemTotal="current.itemTotal" />
@@ -139,7 +150,7 @@
                           :total="current.total" @back="go(0)" />
 
                         <!-- 剩下的情况就是 empty：一条问题都没有 -->
-                        <p v-else>这次没有查到问题。</p>
+                        <p v-else>这次没有查到问题。| { kind: 'empty'; total: number; passed: number }</p>
                       </div>
 
                       <!-- 轨迹线：画在笔下面，长度跟着滚动走 -->
@@ -242,93 +253,93 @@
   line-height: 1.9;
 }
 
-  /* 装订暗部：纸叠在一起时，靠脊的那一边受不到光。
+/* 装订暗部：纸叠在一起时，靠脊的那一边受不到光。
           没有这道渐变，纸就是一块贴在屏幕上的纯色块 */
-  .book::before {
-    content: "";
-    /* 伪元素必须有 content，哪怕是空字符串，否则不渲染 */
-    position: absolute;
-    left: 0;
-    /* 贴着纸的左边缘 */
-    top: 0;
-    bottom: 0;
-    /* 上下拉满整个高度 */
-    width: 92px;
-    /* 略窄于 96px 的留白区，暗部不能碰到正文 */
-    z-index: 1;
-    /* 在纸的底色之上、孔之下 */
-    pointer-events: none;
-    /* 它只是一层光，不该挡住文字选中 */
+.book::before {
+  content: "";
+  /* 伪元素必须有 content，哪怕是空字符串，否则不渲染 */
+  position: absolute;
+  left: 0;
+  /* 贴着纸的左边缘 */
+  top: 0;
+  bottom: 0;
+  /* 上下拉满整个高度 */
+  width: 92px;
+  /* 略窄于 96px 的留白区，暗部不能碰到正文 */
+  z-index: 1;
+  /* 在纸的底色之上、孔之下 */
+  pointer-events: none;
+  /* 它只是一层光，不该挡住文字选中 */
 
-    /* 从左到右由深到透明。这就是"光从左上方照过来、脊那边背光" */
-    background: linear-gradient(90deg,
-        rgba(118, 102, 74, 0.075),
-        rgba(118, 102, 74, 0.022) 58%,
-        transparent);
-  }
+  /* 从左到右由深到透明。这就是"光从左上方照过来、脊那边背光" */
+  background: linear-gradient(90deg,
+      rgba(118, 102, 74, 0.075),
+      rgba(118, 102, 74, 0.022) 58%,
+      transparent);
+}
 
-  /* 活页孔：4 个冲孔。
+/* 活页孔：4 个冲孔。
       每个孔由三段组成：洞里是桌面色 → 外圈一道暗边（纸被冲穿后的厚度）→ 再外面一点极淡的纸毛边。
       少了中间那道暗边，孔就只是"贴上去的色块"，不像洞 */
-  .book::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-    width: 64px;
-    /* 孔的圆心落在 32px 处，正在 96px 留白区的左半边 */
-    z-index: 2;
-    /* 在暗部之上 */
-    pointer-events: none;
-    background-repeat: no-repeat;
+.book::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 64px;
+  /* 孔的圆心落在 32px 处，正在 96px 留白区的左半边 */
+  z-index: 2;
+  /* 在暗部之上 */
+  pointer-events: none;
+  background-repeat: no-repeat;
 
-    /* 4 个径向渐变，各画一个孔。位置 15% / 38% / 61% / 84% 是沿着纸高均匀分布的 */
-    background-image:
-      radial-gradient(circle at 50% 15%,
-        /* 1. 位置和形状 */
-        var(--desk) 0 6.5px,
-        /* 2. 孔洞本身 */
-        rgba(84, 70, 46, 0.3) 6.5px 7.8px,
-        /* 3. 纸张厚度阴影 */
-        rgba(84, 70, 46, 0.06) 7.8px 9px,
-        /* 4. 孔洞边缘的光晕 */
-        transparent 9px
-        /* 5. 外面完全透明 */
-      ),
-      radial-gradient(circle at 50% 38%, var(--desk) 0 6.5px, rgba(84, 70, 46, 0.3) 6.5px 7.8px, rgba(84, 70, 46, 0.06) 7.8px 9px, transparent 9px),
-      radial-gradient(circle at 50% 61%, var(--desk) 0 6.5px, rgba(84, 70, 46, 0.3) 6.5px 7.8px, rgba(84, 70, 46, 0.06) 7.8px 9px, transparent 9px),
-      radial-gradient(circle at 50% 84%, var(--desk) 0 6.5px, rgba(84, 70, 46, 0.3) 6.5px 7.8px, rgba(84, 70, 46, 0.06) 7.8px 9px, transparent 9px);
-  }
+  /* 4 个径向渐变，各画一个孔。位置 15% / 38% / 61% / 84% 是沿着纸高均匀分布的 */
+  background-image:
+    radial-gradient(circle at 50% 15%,
+      /* 1. 位置和形状 */
+      var(--desk) 0 6.5px,
+      /* 2. 孔洞本身 */
+      rgba(84, 70, 46, 0.3) 6.5px 7.8px,
+      /* 3. 纸张厚度阴影 */
+      rgba(84, 70, 46, 0.06) 7.8px 9px,
+      /* 4. 孔洞边缘的光晕 */
+      transparent 9px
+      /* 5. 外面完全透明 */
+    ),
+    radial-gradient(circle at 50% 38%, var(--desk) 0 6.5px, rgba(84, 70, 46, 0.3) 6.5px 7.8px, rgba(84, 70, 46, 0.06) 7.8px 9px, transparent 9px),
+    radial-gradient(circle at 50% 61%, var(--desk) 0 6.5px, rgba(84, 70, 46, 0.3) 6.5px 7.8px, rgba(84, 70, 46, 0.06) 7.8px 9px, transparent 9px),
+    radial-gradient(circle at 50% 84%, var(--desk) 0 6.5px, rgba(84, 70, 46, 0.3) 6.5px 7.8px, rgba(84, 70, 46, 0.06) 7.8px 9px, transparent 9px);
+}
 
-  /* 装的内容太多时，在这一层滚。
+/* 装的内容太多时，在这一层滚。
    用 inset 而不是 padding：inset 让滚动条出现在内容区内侧，
    纸的四周留白永远固定，不会随着内容滚走 */
 
 
-  /* 页码：固定在纸的右下角，不参与内容排版 */
-  .page-no {
-    position: absolute;
-    /* 相对 .book 定位 —— 因为 .book 上有 position: relative（那行早就写了） */
-    right: 48px;
-    /* 离纸右边 48px */
-    bottom: 24px;
-    /* 离纸下边 24px。落在 .book 那 68px 的下内边距里，所以不会被 overflow 裁掉 */
+/* 页码：固定在纸的右下角，不参与内容排版 */
+.page-no {
+  position: absolute;
+  /* 相对 .book 定位 —— 因为 .book 上有 position: relative（那行早就写了） */
+  right: 48px;
+  /* 离纸右边 48px */
+  bottom: 24px;
+  /* 离纸下边 24px。落在 .book 那 68px 的下内边距里，所以不会被 overflow 裁掉 */
 
-    z-index: 4;
-    /* 压在内页内容之上：内容长了、翻到纸底时，页码不能被字盖住 */
+  z-index: 4;
+  /* 压在内页内容之上：内容长了、翻到纸底时，页码不能被字盖住 */
 
-    font-family: var(--mono);
-    /* 机器注记，等宽字 */
-    font-size: 11px;
-    letter-spacing: 0.1em;
-    color: var(--ink-4);
-    /* 最淡的一档，它是"注脚"不是正文 */
+  font-family: var(--mono);
+  /* 机器注记，等宽字 */
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--ink-4);
+  /* 最淡的一档，它是"注脚"不是正文 */
 
-    pointer-events: none;
-    /* 它只是印上去的数字，不该挡住底下文字的选中和点击 */
-    /*鼠标/触摸拦截器 同时可穿透到下面的元素 */
-  }
+  pointer-events: none;
+  /* 它只是印上去的数字，不该挡住底下文字的选中和点击 */
+  /*鼠标/触摸拦截器 同时可穿透到下面的元素 */
+}
 
 
 /* 翻页条：两个按钮横排 */

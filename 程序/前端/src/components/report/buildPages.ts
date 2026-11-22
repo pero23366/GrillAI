@@ -1,6 +1,6 @@
 // 把报告里的数据类型拿进来用。type 表示"只在编译时用，编译后会被删掉"
 import type { Report, ReportItem } from '@/types/report'
-
+import { visibleItems } from '@/components/report/visibleItems'
 // 一本书里的每一页，都只能是下面四种之一。
 // 用 kind 这个字段区分是哪一种 —— 将来要加「目录页」，就是加一个新的 kind
 export type BookPage =
@@ -19,28 +19,26 @@ export type BookPage =
   | { kind: 'empty'; total: number }
 
 
-  export function buildPages(report: Report): BookPage[] {
+export function buildPages(report: Report): BookPage[] {
   // ① 兜底：后端有可能给 null。这样写保证 items 一定是数组，
   //    下一行 .length 才不会炸
   const items = report.items ?? []
 
-  // ② 一条问题都没有：整本书只有一页「空态」。
-  //    直接 return，下面的代码就不执行了
-  if (items.length === 0) return [{ kind: 'empty', total: 1 }]
-
   // ③ 总页数 = 问题条数 + 封面 1 页 + 版权页 1 页
-  const total = items.length + 2
+  const shown = visibleItems(items)
+  if (shown.length === 0) return [{ kind: 'empty', total: 1 }]
+  const total = shown.length + 2
 
   // ④ 返回一个数组：封面 → 每条一个内页 → 版权页
   return [
     { kind: 'cover', total, report },        // 第 1 页
 
-    ...items.map((item, i) => ({             // 第 2 页起，一条一页
-      kind: 'item' as const,  
+    ...shown.map((item, i) => ({             // 第 2 页起，一条一页
+      kind: 'item' as const,
       //防止item被推断为string类型
       total,
       position: i + 2,                       // 数组第 0 条 → 书的第 2 页，所以 +2
-      itemTotal: items.length,               // 内页右上角「共 03 条」用这个
+      itemTotal: shown.length,               // 内页右上角「共 03 条」用这个
       item,
     })),
 
