@@ -4,6 +4,8 @@ import fs from 'node:fs'
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_BOOK = path.resolve(HERE, '../../数据/book/tier1.json')
 
@@ -117,13 +119,18 @@ function runCommand(verdict, projectRoot) {
 
 
 //结果可视化
-function judgeRegex(verdict, hits) {
+function judgeRegex(verdict, hits,targetCount) {
+  if (targetCount === 0) return 'yellow'
   if (verdict.passOn === 'no-match') return hits.length === 0 ? 'green' : 'red'
   return 'yellow'
 }
 
 function judgeCommand(verdict, r) {
   if (r.timeout) return 'yellow'
+  if (verdict.unknownIfOutputMatches) {
+    const re = new RegExp(verdict.unknownIfOutputMatches, 'i')
+    if (re.test(r.output || '')) return 'yellow'
+  }
   if (verdict.passOn === 'exit-0') return r.code === 0 ? 'green' : 'red'
   if (verdict.passOn === 'exit-nonzero') return r.code !== 0 ? 'green' : 'red'
   return 'yellow'
@@ -177,16 +184,25 @@ function main() {
   //hook要求纯JSON，必须完整输出
   const results = []
   for (const page of pages) {
+
     const v = page.verdict
     const strength = page.strength ?? 'medium'
     let status = 'yellow'
     let detail = ''
 
-    if (v.type === 'regex') {
+    const missing = page.requires && !fs.existsSync(path.join(projectRoot, page.requires))
+
+    if (missing) {
+      status = 'yellow'
+      detail = `缺少 ${page.requires}，这条判不了`
+    }
+    else if (v.type === 'regex') {
       const targets = pickFile(files, projectRoot, v.scope)
       const hits = scanRegex(v, targets)
-      status = judgeRegex(v, hits)
-      detail = `${targets.length} 个文件，命中 ${hits.length} 处`
+      status = judgeRegex(v, hits, targets.length)
+      detail = targets.length === 0
+        ? `没有文件匹配 ${v.scope}，这条判不了`
+        : `${targets.length} 个文件，命中 ${hits.length} 处`
       if (hits.length > 0) detail += `  例: ${hits[0].file}:${hits[0].line}`
     } else if (v.type === 'command') {
       const r = runCommand(v, projectRoot)
@@ -206,7 +222,7 @@ function main() {
       symptom: page.symptom ?? '',
       whyItMatters: page.whyItMatters ?? '',
       manualCheck: page.manualCheck ?? '',
-      challenge: page.challengeForAgent, 
+      challenge: page.challengeForAgent,
       challengeForHuman: page.challengeForHuman ?? '',
     })
   }

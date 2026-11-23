@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 内页：一条问题占一页。原型里那个 itemPage() 函数就是它
 import type { ReportItem } from '@/types/report'
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { copyText } from '@/utils/clipboard'
 
 // 复制状态。只有一个按钮、一页一条，所以一个 ref 就够
@@ -15,6 +15,11 @@ async function copyAsk() {
   clearTimeout(timer)
   timer = setTimeout(() => (copyState.value = 'idle'), 1600)
 }
+const flagText = computed(() => {
+  if (props.item.status === 'red') return '未通过'
+  if (props.item.status === 'yellow') return '待定'
+  return '通过'
+})
 // 这一页需要的三样材料：
 //   item       = 这一条的全部内容（症状/后果/判据/手动排查/诘问）
 //   position   = 它在书上第几页（第 1 条内页是第 2 页，因为封面占了第 1 页）
@@ -32,14 +37,22 @@ const pad = (n: number) => String(n).padStart(2, '0')
     <header class="rec-head">
       <!-- 第几条 = 页码 - 1（封面占了第 1 页，所以第 1 条在第 2 页） -->
       <span class="rec-no">{{ pad(position - 1) }}</span>
+      <span class="rec-flag" :class="'is-' + item.status">{{ flagText }}</span>
       <span class="rec-of">共 {{ pad(itemTotal) }} 条</span>
     </header>
 
+    <template v-if="item.status === 'yellow'">
+      <h2 class="rec-title is-yellow">这条没判出来</h2>
+      <p class="rec-reason">{{ item.detail || '工具没有说明原因' }}</p>
+      <p class="rec-origin">它本来想查：{{ item.symptom }}</p>
+    </template>
     <!-- 症状：这一页的标题 -->
-    <h2 class="rec-title">{{ item.symptom }}</h2>
+    <h2 v-else class="rec-title" :class="'is-' + item.status">{{ item.symptom }}</h2>
+
 
     <!-- 后果：不修会怎样 -->
-    <p class="rec-loss">{{ item.whyItMatters }}</p>
+    <p class="rec-loss"> <span v-if="item.status === 'yellow'" class="loss-lead">如果真有问题，会是这样：</span>
+      {{ item.whyItMatters }}</p>
 
     <!-- 判断依据：这条判据是谁定的 -->
     <section class="trust">
@@ -69,6 +82,33 @@ const pad = (n: number) => String(n).padStart(2, '0')
 </template>
 
 <style scoped>
+/* 状态字：小、带边框、颜色跟着状态走 */
+.rec-flag {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  line-height: 1.6;
+}
+
+.is-red {
+  color: var(--red);
+}
+
+.is-yellow {
+  color: var(--yellow);
+  /* 同封面：纸面上的「黄」必须是赭，不能用亮黄 */
+}
+
+/* 标题跟着状态染色 */
+.rec-title.is-red {
+  color: var(--red);
+}
+
+.rec-title.is-yellow {
+  color: #8a6d1f;
+}
+
 /* 顶栏：左边"01"，右边"共 03 条"，底下一道细线 */
 .rec-head {
   display: flex;
@@ -84,6 +124,32 @@ const pad = (n: number) => String(n).padStart(2, '0')
   margin-bottom: 22px;
   /* 线到标题的距离 */
 }
+
+/* 黄页的结论行：左边一道赭色竖线，像批注 */
+.rec-reason {
+  margin-top: 10px;
+  padding-left: 10px;
+  border-left: 2px solid #8a6d1f;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: var(--ink-2);
+  word-break: break-all;
+  /* detail 里会有长路径，必须允许断行 */
+}
+
+/* 「它本来想查」：比正文小一档，明确是背景信息 */
+.rec-origin {
+  margin-top: 8px;
+  font-size: 13.5px;
+  color: var(--ink-3);
+}
+
+/* 「如果真有问题」：一句引导，不抢正文 */
+.loss-lead {
+  color: var(--ink-3);
+}
+
 
 /* 左边的序号 */
 .rec-no {
@@ -129,7 +195,7 @@ section {
 
 /* 每块开头的小标签：判断依据 / 你自己怎么看 / 你可以这样问 */
 section>span,
-.ask-head > span
+.ask-head>span
 
 /*>是子代选择器 */
   {
@@ -182,10 +248,12 @@ section>p {
   line-height: 1.86;
   color: var(--ink);
 }
+
 /* 标签 + 按钮的一行 */
 .ask-head {
   display: flex;
-  align-items: baseline;      /* 两种字号不同，按文字基线对齐才不会高低错落 */
+  align-items: baseline;
+  /* 两种字号不同，按文字基线对齐才不会高低错落 */
   justify-content: space-between;
   gap: 12px;
 }
@@ -205,6 +273,8 @@ section>p {
   transition: color .16s, border-color .16s;
 }
 
-.btn-copy:hover { color: var(--ink); border-color: var(--ink-3); }
-
+.btn-copy:hover {
+  color: var(--ink);
+  border-color: var(--ink-3);
+}
 </style>

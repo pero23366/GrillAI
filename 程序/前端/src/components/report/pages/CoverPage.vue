@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { copyText } from '@/utils/clipboard'
-
+import { visibleItems } from '@/components/report/visibleItems'
 
 // 这一页不写逻辑，只负责显示。
 // 需要的东西全部通过 props 从外面传进来 —— 页面自己不去取数据
 import type { Report } from '@/types/report'
-
+const shownItems = computed(() => visibleItems(props.report.items))
 // defineProps 是 Vue 的固定写法，不用 import，直接就能用。
 // 它在这里的意思是："谁用我，就必须给我这两样东西"：
 //   report = 整份报告（封面要数它有几条、要显示生成时间和来源）
@@ -24,11 +24,12 @@ const copyState = ref<'idle' | 'ok' | 'fail'>('idle')
 let timer: ReturnType<typeof setTimeout> | undefined
 
 async function copyAll() {
+  const shown = props.report.items.filter(it => it.status !== 'green')
   // 只复制诘问，不复制症状和后果。
   // 理由：症状是写给人看的，粘给 AI 会被它「消化」成一段舒服的总结 —— 那正是这本书要防的事
   const text =
-    `以下 ${props.report.items.length} 条，请逐条把原始输出贴出来，不要用总结回答：\n\n` +
-    props.report.items.map((it, i) => `${i + 1}. ${it.challengeForHuman}`).join('\n\n')
+    `以下 ${shown.length} 条，请逐条把原始输出贴出来，不要用总结回答：\n\n` +
+    shown.map((it, i) => `${i + 1}. ${it.challengeForHuman}`).join('\n\n')
 
   copyState.value = (await copyText(text)) ? 'ok' : 'fail'
 
@@ -47,15 +48,21 @@ async function copyAll() {
       <p class="cover-kicker">本次检查</p>
       <!-- 把"未通过"包进 span，才能单独给它上红色 -->
 
-      <p class="cover-verdict">
-        {{ report.items.length }} 条
-        <span class="mark">未通过</span>
-      </p>
+      <<p class="cover-verdict">
+        {{ report.summary.red }} 条 <span class="mark-red">未通过</span>
+        <template v-if="report.summary.yellow">
+          <span class="sep">·</span>{{ report.summary.yellow }} 条 <span class="mark-yellow">待定</span>
+        </template>
+        </p>
 
-      <p class="cover-meta">
-        {{ report.generatedAt }}<br />
-        <span class="dim">{{ report.source }}</span>
-      </p>
+
+        <p class="cover-meta">
+          {{ report.generatedAt }}<br />
+          <span class="dim">{{ report.source }}
+            共查 {{ report.summary.total }} 条 · 通过 {{ report.summary.green }} 条
+          </span>
+
+        </p>
 
     </div>
 
@@ -63,7 +70,7 @@ async function copyAll() {
          两个按钮重量不同 —— 只有"复制"是实心墨色，全页唯一一块 -->
     <div class="cover-foot">
       <button class="btn-solid" type="button" @click="copyAll">
-        {{ copyState === 'idle' ? '复制全部诘问' : copyState === 'ok' ? `已复制 ${report.items.length} 条` : '复制失败' }}
+        {{ copyState === 'idle' ? '复制全部诘问' : copyState === 'ok' ? `已复制 ${shownItems.length} 条` : '复制失败' }}
       </button>
 
       <button class="btn-text" type="button" @click="emit('next')">翻开 →</button>
@@ -104,8 +111,11 @@ async function copyAll() {
 }
 
 /* "未通过"三个字：全页唯一的红 */
-.mark {
+.mark-red {
   color: var(--red);
+}
+.mark-yellow{
+  color: var(--yellow)
 }
 
 /* 时间和来源：等宽小字，像文件上的打印注记 */
