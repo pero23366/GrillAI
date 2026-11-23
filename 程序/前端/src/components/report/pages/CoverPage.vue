@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref,computed } from 'vue'
+import { ref, computed } from 'vue'
 import { copyText } from '@/utils/clipboard'
 import { visibleItems } from '@/components/report/visibleItems'
 
@@ -24,7 +24,7 @@ const copyState = ref<'idle' | 'ok' | 'fail'>('idle')
 let timer: ReturnType<typeof setTimeout> | undefined
 
 async function copyAll() {
-    const shown = props.report.items.filter(it => it.status !== 'green')
+  const shown = props.report.items.filter(it => it.status !== 'green')
   // 只复制诘问，不复制症状和后果。
   // 理由：症状是写给人看的，粘给 AI 会被它「消化」成一段舒服的总结 —— 那正是这本书要防的事
   const text =
@@ -48,19 +48,21 @@ async function copyAll() {
       <p class="cover-kicker">本次检查</p>
       <!-- 把"未通过"包进 span，才能单独给它上红色 -->
 
-      <p class="cover-verdict">
-        {{ report.summary.red  }} 条
-        <span class="mark">未通过</span>
-      </p>
+      <<p class="cover-verdict">
+        {{ report.summary.red }} 条 <span class="mark-red">未通过</span>
+        <template v-if="report.summary.yellow">
+          <span class="sep">·</span>{{ report.summary.yellow }} 条 <span class="mark-yellow">待定</span>
+        </template>
+        </p>
 
-      <p class="cover-meta">
-        {{ report.generatedAt }}<br />
-        <span class="dim">{{ report.source }}
-          共查 {{ report.summary.total }} 条 · 通过 {{ report.summary.green }} 条
-    <template v-if="report.summary.yellow">· 待定 {{ report.summary.yellow }} 条</template>
-        </span>
 
-      </p>
+        <p class="cover-meta">
+          {{ report.generatedAt }}<br />
+          <span class="dim">{{ report.source }}
+            共查 {{ report.summary.total }} 条 · 通过 {{ report.summary.green }} 条
+          </span>
+
+        </p>
 
     </div>
 
@@ -109,8 +111,11 @@ async function copyAll() {
 }
 
 /* "未通过"三个字：全页唯一的红 */
-.mark {
+.mark-red {
   color: var(--red);
+}
+.mark-yellow{
+  color: var(--yellow)
 }
 
 /* 时间和来源：等宽小字，像文件上的打印注记 */

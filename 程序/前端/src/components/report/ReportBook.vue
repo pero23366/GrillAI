@@ -190,6 +190,7 @@
   /* 比 --rule 深一档的线，要引起注意时用它 */
   --red: #b23a2e;
   /* 全页唯一的强调色，只给"未通过"和分隔线用 */
+  --yellow: #8a6d1f;
   --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
   /* 等宽字体：机器输出的味道 */
 
