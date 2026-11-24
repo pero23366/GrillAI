@@ -10,11 +10,12 @@
 
       <div class="nav-links">
         <RouterLink to="/test">体检</RouterLink>
-        <RouterLink to="/configure">配置</RouterLink>
+        <!-- nav-wide：离体检远一档。class 在这里，不写在 CSS 里猜第几个 -->
+        <RouterLink to="/configure" class="nav-wide">配置</RouterLink>
         <RouterLink to="/work">诘作</RouterLink>
-        <RouterLink to="/book">质疑之书</RouterLink>
+        <!-- nav-end：靠右 -->
+        <RouterLink to="/book" class="nav-end">质疑之书</RouterLink>
       </div>
-
     </nav>
   </header>
 </template>
@@ -30,15 +31,15 @@
   height: var(--nav-h);
   margin: 0 auto;
   padding: 0 24px;
-
   display: flex;
   align-items: center;
-  gap: 32px;
+  gap: 20px;
 }
 
 /* ---------- 品牌 ---------- */
 .brand {
   display: flex;
+  /* 原来靠 .nav-cell 给的 flex，现在自己声明 */
   align-items: center;
   gap: 8px;
   color: var(--c-ink-strong);
@@ -59,20 +60,32 @@
   /*网格布局实现绝对居中*/
 }
 
-/* ---------- 中间导航 ---------- */
+.nav-cell-end {
+  border-right: none;
+  margin-left: auto;
+}
+
+/* ---------- 导航项：药丸，无边框 ---------- */
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 4px;
+  flex: 1;
+  /* 这里不写 gap：间距要分三档，统一 gap 做不到 */
 }
 
 .nav-links a {
+  margin-left: 4px;
   padding: 7px 12px;
   /*撑开点击热区*/
   border-radius: var(--radius-sm);
   color: var(--c-ink);
   font-size: 14px;
   transition: background-color 0.15s ease;
+}
+
+
+.nav-links a:first-child {
+  margin-left: 0;
 }
 
 .nav-links a:hover {
@@ -85,4 +98,10 @@
   color: var(--c-ink-strong);
   font-weight: 500;
 }
+
+.nav-links .nav-wide {
+  margin-left: 32px;
+}
+
+
 </style>

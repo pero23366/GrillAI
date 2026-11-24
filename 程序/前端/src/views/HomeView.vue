@@ -10,7 +10,7 @@ import PageLayout from '@/components/common/PageLayout.vue'
   <PageLayout bgColor="#dcd5c5" contentColor="transparent">
     <div class="home">
       <!-- 一句话定位。不说「检测」「扫描」，说的是「你没法质疑它」 -->
-      <h1 class="home-title">詰问 · GrillAI</h1>
+      <h1 class="home-title">诘问 · GrillAI</h1>
       <p class="home-lead">
         代码能跑，但你说不清它做了什么。<br />
         这本书把「该怀疑什么」写成机器能判的判据——查一遍，

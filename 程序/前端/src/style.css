@@ -16,6 +16,18 @@
   --radius-md: 10px;
   --nav-h: 56px;
   --page-max: 1120px;
+
+  --c-paper: #dcd5c5;
+  /* 纸色：所有内容页的底 */
+  --c-paper-ink: #1c1b19;
+  /* 纸上的主字 */
+  --c-paper-mute: #54514b;
+  /* 纸上的次字 */
+  --c-paper-note: #6f6a61;
+  /* 纸上的注 */
+  --c-paper-line: #b8af9d;
+  /* 纸上的描边 */
+
 }
 
 *,
@@ -53,4 +65,35 @@ img {
   导致图片底部会莫名其妙多出 3~4 像素的空白缝隙*/
   max-width: 100%;
   /*多端适配：防止图片撑破容器，超出部分自动缩小*/
+}
+
+/* ---------- 纸面排版：所有内容页共用，改这里全站跟着变 ---------- */
+.paper-title {
+  font-size: 28px;
+  font-weight: 500;
+  color: var(--c-paper-ink);
+  margin-bottom: 12px;
+}
+
+/* 中文正文 1.7 比全局的 1.6 耐读 */
+.paper-lead {
+  font-size: 16px;
+  line-height: 1.7;
+  color: var(--c-paper-mute);
+  margin-bottom: 28px;
+}
+
+.paper-text {
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--c-paper-mute);
+  margin-bottom: 20px;
+}
+
+/* 页脚性质的说明：更小、更淡，读起来像注脚而不是第二段正文 */
+.paper-note {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--c-paper-note);
+  margin-top: 24px;
 }
