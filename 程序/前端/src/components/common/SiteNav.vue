@@ -1,24 +1,20 @@
 <template>
   <header class="site-nav">
     <nav class="nav-inner">
-      <!-- 左：品牌 -->
+
       <RouterLink to="/" class="brand">
         <span class="brand-mark">诘</span>
         <span class="brand-name">诘问</span>
       </RouterLink>
 
-      <!-- 中：主导航 -->
+
       <div class="nav-links">
+        <RouterLink to="/test">体检</RouterLink>
         <RouterLink to="/configure">配置</RouterLink>
-        <RouterLink to="/grill">诘问</RouterLink>
+        <RouterLink to="/work">诘作</RouterLink>
         <RouterLink to="/book">质疑之书</RouterLink>
       </div>
 
-      <!-- 右：账户 -->
-      <div class="nav-actions">
-        <RouterLink to="/login" class="login">登录</RouterLink>
-        <RouterLink to="/register" class="register">注册</RouterLink>
-      </div>
     </nav>
   </header>
 </template>
@@ -72,7 +68,7 @@
 
 .nav-links a {
   padding: 7px 12px;
-  /*撑开点击热区*/ 
+  /*撑开点击热区*/
   border-radius: var(--radius-sm);
   color: var(--c-ink);
   font-size: 14px;
@@ -88,34 +84,5 @@
   background: rgba(255, 255, 255, 0.55);
   color: var(--c-ink-strong);
   font-weight: 500;
-}
-
-/* ---------- 右侧账户 ---------- */
-.nav-actions {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.nav-actions a {
-  padding: 7px 12px;
-  border-radius: var(--radius-sm);
-  font-size: 14px;
-  color: var(--c-ink);
-}
-
-.login:hover {
-  background: rgba(255, 255, 255, 0.28);
-}
-
-/* 特异性要压过上面的 .nav-actions a，否则文字会被染成深蓝看不见 */
-.nav-actions .register {
-  background: var(--c-ink-strong);
-  color: #fff;
-}
-
-.nav-actions .register:hover {
-  background: #10344f;
 }
 </style>

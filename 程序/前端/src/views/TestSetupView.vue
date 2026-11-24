@@ -18,7 +18,7 @@ async function start() {
   const path = projectPath.value.trim()
 
   if (!path) {
-    hint.value = '请先输入"一个"你想要检测的项目的"文件夹路径"'
+    hint.value = '请先输入"一个"你想要体检的项目的"文件夹路径"'
     return
   }
   hint.value = ''
@@ -26,7 +26,7 @@ async function start() {
 
   try{
     const {runId}=await submitReport({projectPath:path})
-    router.push({name:'grill-report',params:{runId}})
+    router.push({name:'report',params:{runId}})
   }catch(e)
   {
     hint.value=e instanceof Error?e.message:'提交失败，请稍后再试'
@@ -41,7 +41,7 @@ async function start() {
 <template>
   <PageLayout bgColor="#dcd5c5" contentColor="transparent">
     <div class="setup">
-      <h1 class="setup-title">开始诘问</h1>
+      <h1 class="setup-title">开始体检</h1>
       <p class="setup-hint">填上项目所在的文件夹，我们去里面找那些「看起来正常、其实已经出事」的地方。</p>
       <!-- 用 form 而不是裸 button：这样按回车键也能提交 -->
       <form class="setup-form" @submit.prevent="start">
@@ -50,7 +50,7 @@ async function start() {
           autocomplete="off" spellcheck="false" />
         <p v-if="hint" class="setup-error">{{ hint }}</p>
         <button type="submit" class="setup-go" :disabled="submitting">
-          {{ submitting?'正在扫描...':'开始' }}</button>
+          {{ submitting?'正在体检...':'开始体检' }}</button>
       </form>
     </div>
   </PageLayout>

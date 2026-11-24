@@ -8,19 +8,24 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/HomeView.vue'),
   },
   {
+    path: '/test',
+    name: 'test-setup',
+    component: () => import('@/views/TestSetupView.vue'),
+  },
+  {
+    path: '/report/:runId',
+    name: 'report',
+    component: () => import('@/components/report/ReportPage.vue'),
+  },
+  {
     path: '/configure',
     name: 'configure',
     component: () => import('@/views/ConfigureView.vue'),
   },
   {
-    path: '/grill',
-    name: 'grill-setup',
-    component: () => import('@/views/grill/GrillSetupView.vue'),
-  },
-  {
-    path: '/grill/report/:runId',
-    name: 'grill-report',
-    component: () => import('@/views/grill/GrillReportView.vue'),
+    path: '/work',                             
+    name: 'work',
+    component: () => import('@/views/WorkView.vue'), 
   },
   {
     path: '/book',
@@ -28,20 +33,10 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/BookView.vue'),
   },
   {
-    path: '/login',
-    name: 'login',
-    component: () => import('@/views/LoginView.vue'),
+    path: '/:pathMatch(.*)*',
+    name: 'not-found',
+    component: () => import('@/views/NotFoundView.vue'),
   },
-  {
-    path: '/register',
-    name: 'register',
-    component: () => import('@/views/RegisterView.vue'),
-  },
-  {
-  path: '/:pathMatch(.*)*',
-  name: 'not-found',
-  component: () => import('@/views/NotFoundView.vue'),
-},
 ]
 
 
