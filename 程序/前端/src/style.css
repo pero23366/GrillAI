@@ -97,3 +97,33 @@ img {
   color: var(--c-paper-note);
   margin-top: 24px;
 }
+
+/* 主操作 + 次操作：首页在用，以后别处也用得上 */
+.paper-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.paper-button {
+  padding: 10px 20px;
+  border: 1px solid var(--c-paper-ink);
+  background: var(--c-paper-ink);
+  color: #f6f4ef;
+  font-family: inherit;   /* 按钮默认不继承字体，不写会变成系统默认字 */
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.paper-button:hover {
+  background: #33302a;    /* 比主字稍浅一档，不要用蓝色，那是品牌色不属于纸面 */
+}
+
+/* 次操作：只是一行带下划线的字，不做成按钮 */
+.paper-link {
+  font-size: 14px;
+  color: var(--c-paper-ink);
+  border-bottom: 1px solid var(--c-paper-line);
+  padding-bottom: 2px;
+}

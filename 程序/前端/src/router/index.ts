@@ -15,7 +15,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/report/:runId',
     name: 'report',
-    component: () => import('@/components/report/ReportPage.vue'),
+    component: () => import('@/views/ReportPage.vue'),
   },
   {
     path: '/configure',
