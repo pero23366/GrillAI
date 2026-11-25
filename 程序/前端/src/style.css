@@ -27,6 +27,11 @@
   /* 纸上的注 */
   --c-paper-line: #b8af9d;
   /* 纸上的描边 */
+  --c-paper-field: #f6f4ef;
+  /* 输入框底：比纸面稍亮，才看得出能写 */
+  --c-paper-danger: #b23a2e;
+  /* 错误文字：纸面上唯一的红 */
+
 
 }
 
@@ -111,13 +116,15 @@ img {
   border: 1px solid var(--c-paper-ink);
   background: var(--c-paper-ink);
   color: #f6f4ef;
-  font-family: inherit;   /* 按钮默认不继承字体，不写会变成系统默认字 */
+  font-family: inherit;
+  /* 按钮默认不继承字体，不写会变成系统默认字 */
   font-size: 15px;
   cursor: pointer;
 }
 
 .paper-button:hover {
-  background: #33302a;    /* 比主字稍浅一档，不要用蓝色，那是品牌色不属于纸面 */
+  background: #33302a;
+  /* 比主字稍浅一档，不要用蓝色，那是品牌色不属于纸面 */
 }
 
 /* 次操作：只是一行带下划线的字，不做成按钮 */
