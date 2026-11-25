@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 版权页：书的最后一页。原型里的 colophonPage()
 import type { Report } from '@/types/report'
-
+import {formatTime} from '@/utils/datetime'
 // 只要 report（取来源和生成时间）；total 收着，页码归书本画，这里不用
 const props = defineProps<{ report: Report; total: number }>()
 
@@ -27,7 +27,7 @@ const emit = defineEmits<{
       <dd>{{ report.source }}</dd>
 
       <dt>生成</dt>
-      <dd>{{ report.generatedAt }}由 Stop hook 触发</dd>
+      <dd>{{ formatTime(report.generatedAt) }}</dd>
 
       <dt>判据</dt>
       <dd>npm / git / OWASP / Vue 官方文档</dd>

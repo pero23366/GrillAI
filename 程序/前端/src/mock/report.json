@@ -1,0 +1,125 @@
+{
+    "trigger": "手动||Agent",
+    "runId": "run-20261125-194507-5d1413",
+    "title": "这次被拦下的东西",
+    "generatedAt": "2026-11-25T19:45:07.0236362+08:00",
+    "source": "D:\\Program\\GrillAI\\诘问\\程序\\前端",
+    "summary": {
+        "total": 10,
+        "red": 1,
+        "yellow": 2,
+        "green": 7
+    },
+    "items": [
+        {
+            "pageId": "sec-hardcoded-key",
+            "status": "green",
+            "strength": "strong",
+            "symptom": "密钥可能直接写在代码里了",
+            "whyItMatters": "代码一旦被分享、提交或截图，拿到它的人就能用你的密钥花你的钱，账单寄给你。删掉代码也没用——已经发出去的东西收不回来。",
+            "trust": "DeepSeek、阿里云、AWS 的控制台都在显眼位置写着同一句：密钥不要写进代码。这不是安全建议，是它们的封禁规则。",
+            "manualCheck": "在编辑器里按 Ctrl+F 搜 sk-（DeepSeek 和 OpenAI 的密钥都这样开头），再搜 AKIA（AWS 的）。搜到的是一长串字母数字，那就是密钥。",
+            "challengeForHuman": "问 AI：这条密钥是从环境变量读的，还是直接写在这一行？让它把那一行原文贴给你看，不要总结。",
+            "detail": "27 个文件，命中 0 处"
+        },
+        {
+            "pageId": "sec-npm-audit",
+            "status": "yellow",
+            "strength": "strong",
+            "symptom": "依赖里可能有已知漏洞",
+            "whyItMatters": "别人能在你的网站上执行任意代码——意思是，他能拿走你的数据库，或者借你的网站干别的事。而你的项目此刻看起来一切正常。",
+            "trust": "npm 官方自带的安全检查，背后是几百万个项目共用的漏洞库。不是我判断的，是 npm 自己报的。",
+            "manualCheck": "这页没法靠眼睛查：漏洞藏在依赖包的代码里，你打开 node_modules 只会看到几十万行别人的代码。这正是它必须交给工具的原因。",
+            "challengeForHuman": "问 AI：这个项目的依赖里有已知漏洞吗？让它把 npm audit 的原始输出贴出来，不要总结。",
+            "detail": "退出码 1"
+        },
+        {
+            "pageId": "sec-env-committed",
+            "status": "yellow",
+            "strength": "strong",
+            "symptom": "密钥文件可能被提交到 git 里了",
+            "whyItMatters": "一旦提交，它就永远留在 git 历史里了。后面删掉、加进 .gitignore 都不算数——第一次推送的那一刻，它已经到了别人能拉取的地方。",
+            "trust": "git 自己的记录。这不是谁的建议，是 git 会如实告诉你这个文件有没有被它跟踪。",
+            "manualCheck": "打开你项目所在的文件夹，看有没有一个叫 .env 的文件。如果有，去 GitHub 上打开这个仓库，看文件列表里还能不能找到它。能看见，就是已经提交上去了。",
+            "challengeForHuman": "问 AI：.env 这个文件是不是被 git 跟踪了？让它执行 git ls-files .env 并把输出贴给你，不要只说'已经加到 gitignore 了'。",
+            "detail": "缺少 .git，这条判不了"
+        },
+        {
+            "pageId": "sec-v-html-raw",
+            "status": "green",
+            "strength": "weak",
+            "symptom": "页面上显示的内容，可能是别人塞进来的代码",
+            "whyItMatters": "别人在你页面上输入一段代码，你的网站会照着执行。它能偷走登录状态，或者替用户点下「确认转账」。",
+            "trust": "Vue 官方文档对这一条的原话是：只在可信内容上用 v-html，绝不要用在用户提供的内容上。",
+            "manualCheck": "在 .vue 文件里按 Ctrl+F 搜 v-html。每搜到一处，看它等号后面那个变量最后是从哪来的——如果来自用户输入（评论、昵称、搜索词），这处就危险。",
+            "challengeForHuman": "问 AI：这个 v-html 的数据是从哪来的？是用户输入的吗？让它把赋值的那一行贴出来，不要只说'已经做了转义'。",
+            "detail": "15 个文件，命中 0 处"
+        },
+        {
+            "pageId": "sec-token-in-webstorage",
+            "status": "green",
+            "strength": "medium",
+            "symptom": "登录凭证可能存储在浏览器中，导致别人看到",
+            "whyItMatters": "页面上任何一段脚本都能读到它。别人只要插进一小段代码，就能拿走你的登录状态，而且在你登出之前一直有效。",
+            "trust": "OWASP（全球最大的 Web 安全组织）的标准建议：登录凭证不要放在 localStorage。浏览器厂商的说法一致。",
+            "manualCheck": "打开你的网页，按 F12，点 Application（应用），左边找 Local Storage，点开你网站的地址。看里面有没有一串很长的、像登录凭证的东西。",
+            "challengeForHuman": "问 AI：我用 localStorage 或 sessionStorage 存了哪些东西？让它在代码里找出所有 setItem 调用，把每个 key 名字列出来，不要只说'已经用了加密'。",
+            "detail": "27 个文件，命中 0 处"
+        },
+        {
+            "pageId": "sec-plain-http",
+            "status": "red",
+            "strength": "medium",
+            "symptom": "请求的地址可能是明文的，会被别人看到内容",
+            "whyItMatters": "用 http 传的内容，路上经过的每一站都能看、也能改。同一个 WiFi 下的人就能看到你传了什么，还能换掉再送过去。",
+            "trust": "浏览器自己的规则：https 页面里的 http 请求会被直接拦掉，这个机制叫混合内容拦截。Chrome、Edge、Safari 都这么做。",
+            "manualCheck": "打开你的网页，按 F12 看 Console。如果出现红色的 Mixed Content 警告，说明页面里有 http 请求被浏览器挡下来了。",
+            "challengeForHuman": "问 AI：我在前端代码里写了哪些 http:// 开头的请求？让它把所有请求的 URL 列出来，不要只说'已经改成 https'。",
+            "detail": "28 个文件，命中 1 处  例: src/mock/report.json:76"
+        },
+        {
+            "pageId": "sec-frontend-permission",
+            "status": "green",
+            "strength": "weak",
+            "symptom": "权限判断可能只写在了页面上，后端可能没管",
+            "whyItMatters": "前端的判断只决定「屏幕上显不显示」，不决定「服务器给不给」。把按钮藏起来，别人绕过界面直接要数据，照样能拿到。",
+            "trust": "这条没有官方标准，是通用实践：前端代码跑在用户电脑上，所以前端做的任何判断都能被绕过。",
+            "manualCheck": "在项目里搜 isAdmin 或 role，看这些判断是不是只写在页面里。再去后端的接口代码里找同一个接口，看它有没有再判断一次。只有前端判断、后端没判断，就是这页说的问题。",
+            "challengeForHuman": "问 AI：我在前端做了 role 判断，那后端接口有没有也校验一遍？让它把后端对应的那个接口代码贴出来，不要只回答'有做校验'。",
+            "detail": "27 个文件，命中 0 处"
+        },
+        {
+            "pageId": "sec-console-sensitive",
+            "status": "green",
+            "strength": "medium",
+            "symptom": ".env 里的密钥，可能被打包进网页了",
+            "whyItMatters": "在控制台打印敏感信息可能会导致信息泄露，因为这些信息在开发和生产环境中都可能被他人看到。",
+            "trust": "这条没有官方标准。判断依据很朴素：控制台里的东西，任何能打开这个网页的人都看得到。",
+            "manualCheck": "打开你的网页，按 F12，点 Console。看有没有打印出一串字母数字。有的话，那就是你的密钥或登录凭证，此刻正躺在屏幕上。",
+            "challengeForHuman": "问 AI：线上代码里还有 console 打印敏感信息吗？让它把所有打印 token 或密码的地方列出来，不要只说'开发时方便调试'。",
+            "detail": "27 个文件，命中 0 处"
+        },
+        {
+            "pageId": "sec-vite-env-leak",
+            "status": "green",
+            "strength": "medium",
+            "symptom": ".env 里的密钥，可能被打包进网页了",
+            "whyItMatters": "VITE_ 开头的变量会被原样打进前端文件。任何访问你网站的人，打开开发者工具就能读到——它保证的只是「源码里看不见」，不是「拿不到」。",
+            "trust": "Vite 官方文档写得很明确：只有 VITE_ 开头的变量会被打包进前端代码。这是它的设计，不是 bug。",
+            "manualCheck": "打开 .env 文件，看每个变量名是不是 VITE_ 开头。是的话，它就会出现在网页里。再打开网页按 F12 点 Sources，搜那个变量名，值就在里面。",
+            "challengeForHuman": "问 AI：这个 .env 文件里，哪些变量名是 VITE_ 开头的？VITE_ 开头的变量会被打进浏览器代码里，你确定这些不是密钥吗？",
+            "detail": "2 个文件，命中 0 处"
+        },
+        {
+            "pageId": "sec-eval-usage",
+            "status": "green",
+            "strength": "strong",
+            "symptom": "代码里可能有 eval，这东西能把任何字符串当代码跑",
+            "whyItMatters": "eval 会把一段文字当成代码执行。只要这段文字有机会被别人塞进来，你的网站就会替他们执行。",
+            "trust": "MDN（浏览器技术的官方文档）对 eval 的第一句说明就是：它会执行任意传入的字符串，存在安全风险。",
+            "manualCheck": "在项目里按 Ctrl+F 搜 eval(。搜到的话，看括号里那个东西从哪来——如果它可能包含用户输入的内容，这处就危险。",
+            "challengeForHuman": "问 AI：项目里哪里用了 eval 或 new Function？让它把那些行贴出来，并说明为什么不能用别的方式写。",
+            "detail": "27 个文件，命中 0 处"
+        }
+    ]
+}

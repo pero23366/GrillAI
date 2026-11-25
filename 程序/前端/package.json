@@ -4,6 +4,8 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "build:demo": "vue-tsc -b && vite build --mode demo",
+    "dev:demo": "vite --mode demo",
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview"

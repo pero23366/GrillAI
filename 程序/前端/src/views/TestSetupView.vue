@@ -11,12 +11,21 @@ const projectPath = ref('')    // 输入框的值，由 v-model 双向绑定
 const submitting = ref(false)   // 提交中：用来禁用按钮 + 换文案，防重复点击
 const hint = ref('')            // 错误提示；空字符串表示没有错误
 
+// 判断是不是示例模式。注意这不是运行时读配置，是构建时就被替换成字面量的
+const IS_MOCK = import.meta.env.VITE_USE_MOCK === '1'
+
+
 async function start() {
   // trim 去掉首尾空格：用户复制路径时经常会带上一个空格，肉眼看不出来
   const path = projectPath.value.trim()
 
   if (!path) {
     hint.value = '请先填一个项目的文件夹路径'
+    return
+  }
+  // 形状不对就当场拦下：省一次网络往返，也让 demo 模式不至于「输 2 也出书」
+  if (!looksLikePath(path)) {
+    hint.value = '这不像一个完整的文件夹路径，请从盘符开始，例如 D:\\code\\my-app'
     return
   }
 
@@ -34,6 +43,12 @@ async function start() {
     submitting.value = false
   }
 }
+// 只判"长得像不像一个绝对路径"，不判它是否真的存在 ——
+// 浏览器没有文件系统权限，存在性只能由后端用 Directory.Exists 判断。
+function looksLikePath(p: string): boolean {
+  return /^([A-Za-z]:[\\/])/.test(p)
+}
+
 </script>
 
 <template>
@@ -49,15 +64,11 @@ async function start() {
       <!-- 用 form 而不是裸 button：这样按回车键也能提交 -->
       <form class="setup-form" @submit.prevent="start">
         <label class="setup-label" for="project-path">输入项目路径</label>
-        <input
-          id="project-path"
-          v-model="projectPath"
-          class="setup-input"
-          type="text"
-          placeholder="例如:D:\code\my-app"
-          autocomplete="off"
-          spellcheck="false"
-        />
+        <input id="project-path" v-model="projectPath" class="setup-input" type="text" placeholder="例如:D:\code\my-app"
+          autocomplete="off" spellcheck="false" />
+        <p v-if="IS_MOCK" class="paper-note">
+          示例模式：不会真的读取文件夹，任何路径都会展示同一份示例报告。
+        </p>
         <!-- 只在这一行出错时才存在，不是隐藏 -->
         <p v-if="hint" class="setup-error">{{ hint }}</p>
         <button type="submit" class="paper-button setup-go" :disabled="submitting">
@@ -86,7 +97,8 @@ async function start() {
   gap: 10px;
   max-width: 420px;
   margin: 0 auto;
-  text-align: left;   /* 标题居中，表单内容左对齐才好读 */
+  text-align: left;
+  /* 标题居中，表单内容左对齐才好读 */
 }
 
 .setup-label {
@@ -99,13 +111,15 @@ async function start() {
   border: 1px solid var(--c-paper-line);
   background: var(--c-paper-field);
   color: var(--c-paper-ink);
-  font-family: inherit;   /* input 默认不继承字体，不写会变成系统默认字 */
+  font-family: inherit;
+  /* input 默认不继承字体，不写会变成系统默认字 */
   font-size: 15px;
 }
 
 .setup-input:focus {
   outline: none;
-  border-color: var(--c-paper-ink);   /* 聚焦时描边变深，比发光更符合纸面 */
+  border-color: var(--c-paper-ink);
+  /* 聚焦时描边变深，比发光更符合纸面 */
 }
 
 .setup-error {

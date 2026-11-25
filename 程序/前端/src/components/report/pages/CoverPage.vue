@@ -2,7 +2,7 @@
 import { ref, computed } from 'vue'
 import { copyText } from '@/utils/clipboard'
 import { visibleItems } from '@/components/report/visibleItems'
-
+import {formatTime} from '@/utils/datetime'
 // 这一页不写逻辑，只负责显示。
 // 需要的东西全部通过 props 从外面传进来 —— 页面自己不去取数据
 import type { Report } from '@/types/report'
@@ -57,7 +57,7 @@ async function copyAll() {
 
 
         <p class="cover-meta">
-          {{ report.generatedAt }}<br />
+          {{ formatTime(report.generatedAt) }}<br />
           <span class="dim">{{ report.source }}
             共查 {{ report.summary.total }} 条 · 通过 {{ report.summary.green }} 条
           </span>
