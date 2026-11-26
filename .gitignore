@@ -6,4 +6,7 @@
 /程序/后端/Grill.Api/Properties
 /程序/后端/.vs
 /程序/后端/Grill.Api/.vs
+
+# 运行时落盘的报告（P2 起 ReportStore 会往这里写），不进版本库
+/数据/runs/
 业务/演示/手动化基本流程.mp4

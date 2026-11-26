@@ -1,5 +1,3 @@
-using Grill.Api.Models;
-using Grill.Api.Data;
 using Grill.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
