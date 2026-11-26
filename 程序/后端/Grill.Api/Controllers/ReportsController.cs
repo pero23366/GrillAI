@@ -1,4 +1,3 @@
-using Grill.Api.Data;
 using Grill.Api.Models;
 using Grill.Api.Services;
 using Microsoft.AspNetCore.Mvc;
@@ -22,8 +21,16 @@ public class ReportsController : ControllerBase
         [HttpGet("latest")]
     public ActionResult<ApiResult<ReportDto>> GetLatest()
     {
-        // 还没有任何一次扫描时，先用样本数据兜底
-        var report = _store.Latest ?? SampleReport.Sample;
+        // 一份报告都没有，就如实说没有。
+        // 这里原本返回 SampleReport 假数据兜底 —— 那个兜底会让「持久化失败」
+        // 看起来像「一切正常」，是最难查的一种状态，所以删掉。
+        var report = _store.Latest;
+
+        if (report is null)
+        {
+            return NotFound(ApiResult<ReportDto>.Fail("还没有任何一次检测记录"));
+        }
+
         return Ok(ApiResult<ReportDto>.Success(report));
     }
     
