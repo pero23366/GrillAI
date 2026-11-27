@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import { fetchReport } from '@/api/report'
 import type { Report } from '@/types/report'
 import PageLayout from '@/components/common/PageLayout.vue'
-import ReportBook from '@/components/report/ReportBook.vue'
+import ReportBook from '@/components/report/book/ReportBook.vue'
 
 // useRoute 拿的是「当前地址的信息」，只读。改地址要用 useRouter
 const route = useRoute()

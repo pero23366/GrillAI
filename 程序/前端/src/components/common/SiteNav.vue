@@ -14,7 +14,7 @@
         <RouterLink to="/configure" class="nav-wide">配置</RouterLink>
         <RouterLink to="/work">诘作</RouterLink>
         <!-- nav-end：靠右 -->
-        <RouterLink to="/book" class="nav-end">质疑之书</RouterLink>
+        <RouterLink to="/book">质疑之书</RouterLink>
       </div>
     </nav>
   </header>
@@ -60,11 +60,6 @@
   /*网格布局实现绝对居中*/
 }
 
-.nav-cell-end {
-  border-right: none;
-  margin-left: auto;
-}
-
 /* ---------- 导航项：药丸，无边框 ---------- */
 .nav-links {
   display: flex;
@@ -103,5 +98,23 @@
   margin-left: 32px;
 }
 
+@media(max-width:720px) {
+  .nav-inner {
+    padding: 0 12px;
+    gap: 10px;
+  }
 
+  .brand-name {
+    display: none
+  }
+
+  .nav-links a {
+    padding: 6px 8px;
+    margin-left: 2px;
+  }
+
+  .nav-links .nav-wide {
+    margin-left: 8px;
+  }
+}
 </style>
