@@ -48,7 +48,7 @@ async function copyAll() {
       <p class="cover-kicker">本次检查</p>
       <!-- 把"未通过"包进 span，才能单独给它上红色 -->
 
-      <<p class="cover-verdict">
+      <p class="cover-verdict">
         {{ report.summary.red }} 条 <span class="mark-red">未通过</span>
         <template v-if="report.summary.yellow">
           <span class="sep">·</span>{{ report.summary.yellow }} 条 <span class="mark-yellow">待定</span>
