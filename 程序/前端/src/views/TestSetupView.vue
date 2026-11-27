@@ -113,7 +113,7 @@ function looksLikePath(p: string): boolean {
   color: var(--c-paper-ink);
   font-family: inherit;
   /* input 默认不继承字体，不写会变成系统默认字 */
-  font-size: 15px;
+  font-size: 16px;
 }
 
 .setup-input:focus {

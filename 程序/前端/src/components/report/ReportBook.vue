@@ -173,6 +173,8 @@
 
 <style scoped>
 .book-wrap {
+  --gutter: 96px;
+
   --paper: #f6f4ef;
   /* 纸 */
   --ink: #1c1b19;
@@ -210,15 +212,18 @@
 
 }
 
+
 .book {
 
 
   position: relative;
   width: min(684px, 100%);
   height: min(724px, 70vh);
+  height: min(724px, 70dvh);
   /*70vh 就是当前浏览器窗口高度的 70%*/
   /*min的意思是再大也不能超过684px的意思*/
-
+  /*dvh（dynamic viewport height）是跟着地址栏伸缩的“当前可视高度” */
+  /*iOS Safari 里地址栏占掉的那几十像素 */
 
   /* 纸色和颗粒是两层：下面一层是颜色，上面一层是噪声 */
   background-color: var(--paper);
@@ -265,7 +270,7 @@
   top: 0;
   bottom: 0;
   /* 上下拉满整个高度 */
-  width: 92px;
+  width: calc(var(--gutter) - 4px);
   /* 略窄于 96px 的留白区，暗部不能碰到正文 */
   z-index: 1;
   /* 在纸的底色之上、孔之下 */
@@ -279,16 +284,14 @@
       transparent);
 }
 
-/* 活页孔：4 个冲孔。
-      每个孔由三段组成：洞里是桌面色 → 外圈一道暗边（纸被冲穿后的厚度）→ 再外面一点极淡的纸毛边。
-      少了中间那道暗边，孔就只是"贴上去的色块"，不像洞 */
+
 .book::after {
   content: "";
   position: absolute;
   left: 0;
   top: 0;
   bottom: 0;
-  width: 64px;
+  width: calc(var(--gutter) * 2 / 3);
   /* 孔的圆心落在 32px 处，正在 96px 留白区的左半边 */
   z-index: 2;
   /* 在暗部之上 */
@@ -387,7 +390,7 @@
 
 .page-scroll {
   position: absolute;
-  inset: 36px 56px 68px 96px;
+  inset: 36px 56px 68px var(--gutter);
   /* 上 右 下 左 —— 就是原来 padding 的四个值 */
   overflow-y: auto;
   /* 纵向才滚 */
@@ -427,9 +430,9 @@
    高度由脚本按滚动比例设置，所以往下滚它变长、往上滚它缩短 */
 .pen-ink {
   position: absolute;
-  top: 36px;
+  top: 30px;
   /* 和笔同一条起跑线 */
-  right: 27px;
+  right: 30px;
   /* 笔的中心在距右 28px，线宽 2 → 27 让线正对笔身中央 */
   width: 2px;
   height: 0;
@@ -444,5 +447,44 @@
   background: linear-gradient(to bottom,
       rgba(84, 70, 46, 0.03),
       rgba(84, 70, 46, 0.22));
+}
+
+@media (max-width: 720px) {
+  .book-wrap {
+    --gutter: 64px;
+
+  }
+
+  /* 暗部 92 → 60（= 64 - 4），孔层 64 → 46（= 64 - 32） */
+  /* 这两个值由上面的 calc 自动得出，无需再写 */
+
+  .book::after {
+    background-image:
+      radial-gradient(circle at 50% 15%, var(--desk) 0 5px, rgba(88, 74, 50, 0.18) 5px 6px, transparent 6.5px),
+      radial-gradient(circle at 50% 38%, var(--desk) 0 5px, rgba(88, 74, 50, 0.18) 5px 6px, transparent 6.5px),
+      radial-gradient(circle at 50% 61%, var(--desk) 0 5px, rgba(88, 74, 50, 0.18) 5px 6px, transparent 6.5px),
+      radial-gradient(circle at 50% 84%, var(--desk) 0 5px, rgba(88, 74, 50, 0.18) 5px 6px, transparent 6.5px);
+  }
+
+  /* 上 36→34 省 2px；右 56→24 省 32px；下 68→44，不跟样图的 34 */
+  .page-scroll {
+    inset: 34px 24px 44px var(--gutter);
+  }
+
+  /* 笔和墨线必须跟着上内边距走，否则会浮在正文上 */
+  .pen {
+    top: 34px;
+    right: 2px;
+  }
+
+  .pen-ink {
+    right: 12px;
+  }
+
+  /* 页码钉在右下，窄屏往里收一点，别贴边 */
+  .page-no {
+    right: 28px;
+    bottom: 20px;
+  }
 }
 </style>
