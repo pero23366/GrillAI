@@ -51,19 +51,6 @@
   /*dvh（dynamic viewport height）是跟着地址栏伸缩的“当前可视高度” */
   /*iOS Safari 里地址栏占掉的那几十像素 */
 
-  /* 纸色和颗粒是两层：下面一层是颜色，上面一层是噪声 */
-  background-color: var(--paper);
-
-  /* 噪点图：一个 140×140 的 SVG 平铺。
-      里面的 feTurbulence 是 SVG 的噪声滤镜，生成"纤维状"的随机灰度 */
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.18'/%3E%3C/svg%3E");
-
-  background-repeat: repeat;
-  /* 平铺满整张纸 */
-
-  /* 关键一行：让噪声和纸色"相乘"。
-      multiply 正片叠底  */
-  background-blend-mode: multiply;
 
 
 
@@ -88,19 +75,44 @@
 .page {
   position: absolute;
   inset: 0;
-  transform-origin:left center;
-  will-change: transform,opacity;
-  transition:transform .54s cubic-bezier(.22,.61,.36,1), opacity .32s ease, filter .54s ease ;
+  transform-origin: left center;
+  will-change: transform, opacity;
+  transition: transform .54s cubic-bezier(.22, .61, .36, 1), opacity .32s ease, filter .54s ease;
+  /* 纸色和颗粒是两层：下面一层是颜色，上面一层是噪声 */
+  background-color: var(--paper);
+
+  /* 噪点图：一个 140×140 的 SVG 平铺。
+      里面的 feTurbulence 是 SVG 的噪声滤镜，生成"纤维状"的随机灰度 */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.18'/%3E%3C/svg%3E");
+
+  background-repeat: repeat;
+  /* 平铺满整张纸 */
+
+  /* 关键一行：让噪声和纸色"相乘"。
+      multiply 正片叠底  */
+  background-blend-mode: multiply;
+
 }
 
-.page[data-state="next"],
-.page[data-state="past"] {
+.page[data-state="current"] {
+  transform: none;
+  opacity: 1;
+}
+
+.page[data-state="next"] {
+  transform: translateX(112%) rotateY(8deg);
   opacity: 0;
+}
+
+.page[data-state="past"] {
+  transform: translateX(-74%) rotateY(-15deg) rotate(-1.3deg);
+  opacity: 0;
+  filter: drop-shadow(14px 10px 22px rgba(72, 58, 34, 0.14));
 }
 
 /* 装订暗部：纸叠在一起时，靠脊的那一边受不到光。
           没有这道渐变，纸就是一块贴在屏幕上的纯色块 */
-.book::before {
+.page::before {
   content: "";
   /* 伪元素必须有 content，哪怕是空字符串，否则不渲染 */
   position: absolute;
@@ -124,7 +136,7 @@
 }
 
 
-.book::after {
+.page::after {
   content: "";
   position: absolute;
   left: 0;
@@ -296,10 +308,7 @@
 
   }
 
-  /* 暗部 92 → 60（= 64 - 4），孔层 64 → 46（= 64 - 32） */
-  /* 这两个值由上面的 calc 自动得出，无需再写 */
-
-  .book::after {
+  .page::after {
     background-image:
       radial-gradient(circle at 50% 15%, var(--desk) 0 5px, rgba(88, 74, 50, 0.18) 5px 6px, transparent 6.5px),
       radial-gradient(circle at 50% 38%, var(--desk) 0 5px, rgba(88, 74, 50, 0.18) 5px 6px, transparent 6.5px),
@@ -307,7 +316,6 @@
       radial-gradient(circle at 50% 84%, var(--desk) 0 5px, rgba(88, 74, 50, 0.18) 5px 6px, transparent 6.5px);
   }
 
-  /* 上 36→34 省 2px；右 56→24 省 32px；下 68→44，不跟样图的 34 */
   .page-scroll {
     inset: 34px 24px 44px var(--gutter);
   }
