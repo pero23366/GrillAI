@@ -1,0 +1,2042 @@
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>配置 · 诘问 GrillAI</title>
+  <style>
+    /* ==========================================================
+       设计变量：与 程序/前端/src/style.css、Reportbook.css 同源
+       新增的只有 --cover / --cover-* 三档（书壳），其余全部复用
+       ========================================================== */
+    :root {
+      --c-brand: #8fbee7;
+      --c-ink: #123a5c;
+      --c-ink-strong: #08243a;
+      --c-line: rgba(8, 36, 58, 0.15);
+      --radius-sm: 6px;
+      --nav-h: 56px;
+      --page-max: 1120px;
+
+      /* 桌面与纸（报告页已有） */
+      --desk: #dcd5c5;
+      --paper: #f6f4ef;
+      --ink: #1c1b19;
+      --ink-2: #54514b;
+      --ink-3: #6f6a61;
+      --ink-4: #8a8478;
+      --rule: #cfc6b4;
+      --rule-firm: #b8af9d;
+      --red: #b23a2e;
+      --yellow: #8a6d1f;
+
+      /* 书壳：深色封面。孔里透出来的就是这个颜色 */
+      --cover: #2b2620;
+      --cover-2: #3a332b;
+      --cover-ink: #cfc6b4;
+      --cover-ink-2: #8f8672;
+
+      --mono: ui-monospace, "SFMono-Regular", Consolas, "Courier New", monospace;
+      --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", serif;
+      --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+
+      --gutter: 96px;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      height: 100%;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      background: var(--desk);
+      font-family: var(--sans);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1,
+    h2,
+    h3,
+    p,
+    ul,
+    ol,
+    dl,
+    dd,
+    dt {
+      margin: 0;
+    }
+
+    a {
+      text-decoration: none;
+      color: inherit;
+    }
+
+    /* ============================ 顶栏 ============================ */
+    .nav {
+      flex: none;
+      background: var(--c-brand);
+      border-bottom: 1px solid var(--c-line);
+    }
+
+    .nav-inner {
+      max-width: var(--page-max);
+      height: var(--nav-h);
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--c-ink-strong);
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      border-radius: var(--radius-sm);
+      background: var(--c-ink-strong);
+      color: #fff;
+      font-size: 13px;
+      display: grid;
+      place-items: center;
+      font-family: var(--serif);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      flex: 1;
+    }
+
+    .nav-links a {
+      margin-left: 4px;
+      padding: 7px 12px;
+      border-radius: var(--radius-sm);
+      color: var(--c-ink);
+      font-size: 14px;
+      transition: background-color .15s ease;
+    }
+
+    .nav-links a:hover {
+      background: rgba(255, 255, 255, .28);
+    }
+
+    .nav-links a.on {
+      background: rgba(255, 255, 255, .55);
+      color: var(--c-ink-strong);
+      font-weight: 500;
+    }
+
+    .nav-links .far {
+      margin-left: 32px;
+    }
+
+    /* ============================ 桌面 ============================ */
+    .desk {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      place-items: center;
+      padding: 26px 24px 30px;
+    }
+
+    /* 书：书壳 + 纸 并排，纸压住书壳的右边缘 */
+    .book {
+      display: flex;
+      width: min(1010px, 100%);
+      height: min(820px, calc(100dvh - var(--nav-h) - 56px));
+      min-height: 520px;
+      position: relative;
+    }
+
+    /* ======================= 左侧：书壳 ========================= */
+    .cover {
+      position: relative;
+      flex: none;
+      width: 296px;
+      padding: 40px 30px 32px 34px;
+      background-color: var(--cover);
+      /* 布面：两向 1px 细线交织 + 左上角一点受光 */
+      background-image:
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, .016) 0 1px, transparent 1px 3px),
+        repeating-linear-gradient(0deg, rgba(0, 0, 0, .05) 0 1px, transparent 1px 3px),
+        radial-gradient(130% 90% at 0% 0%, rgba(255, 255, 255, .07), transparent 58%);
+      color: var(--cover-ink);
+      display: flex;
+      flex-direction: column;
+      /* 书壳比纸略低一档，纸才有"压在上面"的感觉 */
+      border-radius: 2px 0 0 2px;
+      box-shadow:
+        inset -14px 0 26px -22px rgba(0, 0, 0, .9),
+        0 30px 70px -44px rgba(48, 38, 22, .75);
+    }
+
+    /* 书壳右侧的压边：纸与壳之间的那道缝 */
+    .cover::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 1px;
+      background: rgba(0, 0, 0, .55);
+    }
+
+    .cover-kicker {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .22em;
+      color: var(--cover-ink-2);
+      text-transform: uppercase;
+    }
+
+    .cover-title {
+      margin-top: 12px;
+      font-family: var(--serif);
+      font-size: 26px;
+      line-height: 1.3;
+      color: #efe8d8;
+      letter-spacing: .04em;
+    }
+
+    .cover-rule {
+      margin: 22px 0 26px;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(207, 198, 180, .38), rgba(207, 198, 180, .04));
+    }
+
+    .toc-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .22em;
+      color: var(--cover-ink-2);
+      margin-bottom: 14px;
+    }
+
+    /* 目录项：章号 + 标题 + 页码，像真的目录 */
+    .toc {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .toc button {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 26px 1fr auto;
+      align-items: baseline;
+      gap: 10px;
+      padding: 13px 10px 13px 12px;
+      margin-left: -12px;
+      background: none;
+      border: 0;
+      border-left: 2px solid transparent;
+      font: inherit;
+      color: var(--cover-ink);
+      text-align: left;
+      cursor: pointer;
+      transition: color .16s ease, background-color .16s ease, border-color .16s ease;
+    }
+
+    .toc button:hover {
+      color: #efe8d8;
+      background: rgba(255, 255, 255, .035);
+    }
+
+    .toc button[aria-current="true"] {
+      color: #fbf7ec;
+      border-left-color: var(--red);
+      background: rgba(255, 255, 255, .05);
+    }
+
+    .toc .no {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--cover-ink-2);
+      letter-spacing: .06em;
+    }
+
+    .toc button[aria-current="true"] .no {
+      color: var(--red);
+    }
+
+    .toc .t {
+      font-size: 15px;
+      line-height: 1.4;
+    }
+
+    .toc .p {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--cover-ink-2);
+      letter-spacing: .06em;
+    }
+
+    .toc button[aria-current="true"] .p {
+      color: var(--cover-ink);
+    }
+
+    /* 书壳中段的题词：填住目录与页脚之间的空，给封面一点重量 */
+    .cover-quote {
+      margin-top: 48px;
+      padding-left: 14px;
+      border-left: 1px solid rgba(207, 198, 180, .28);
+      font-family: var(--serif);
+      font-size: 14px;
+      line-height: 2;
+      letter-spacing: .06em;
+      color: rgba(207, 198, 180, .62);
+    }
+
+    .cover-quote em {
+      font-style: normal;
+      color: rgba(239, 232, 216, .92);
+    }
+
+    /* 目录下方的分隔，和"另一本书"入口 */
+    .cover-foot {      margin-top: auto;
+      padding-top: 22px;
+      border-top: 1px solid rgba(207, 198, 180, .18);
+    }
+
+    .cross-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      color: var(--cover-ink);
+      padding: 8px 0;
+      transition: color .16s ease;
+    }
+
+    .cross-link:hover {
+      color: #fbf7ec;
+    }
+
+    .cross-link .arrow {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--cover-ink-2);
+    }
+
+    /* ======================= 右侧：纸页 ========================= */
+    .sheet {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      background-color: var(--paper);
+      /* 纸纤维：与 Reportbook.css 同一张噪点图 */
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.18'/%3E%3C/svg%3E");
+      background-repeat: repeat;
+      background-blend-mode: multiply;
+      border-radius: 0 2px 2px 0;
+      overflow: hidden;
+      box-shadow: 0 26px 60px -34px rgba(72, 58, 34, .55);
+    }
+
+    /* 装订暗部：靠脊那一边背光 */
+    .sheet::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: calc(var(--gutter) - 4px);
+      z-index: 1;
+      pointer-events: none;
+      background: linear-gradient(90deg,
+          rgba(118, 102, 74, .085),
+          rgba(118, 102, 74, .025) 58%,
+          transparent);
+    }
+
+    /* 活页孔：此处透出的是**书壳**的颜色，不是桌面 —— 纸是订在壳上的 */
+    .sheet::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: calc(var(--gutter) * 2 / 3);
+      z-index: 2;
+      pointer-events: none;
+      background-repeat: no-repeat;
+      background-image:
+        radial-gradient(circle at 50% 15%, var(--cover) 0 6.5px, rgba(0, 0, 0, .28) 6.5px 7.8px, rgba(0, 0, 0, .05) 7.8px 9px, transparent 9px),
+        radial-gradient(circle at 50% 38%, var(--cover) 0 6.5px, rgba(0, 0, 0, .28) 6.5px 7.8px, rgba(0, 0, 0, .05) 7.8px 9px, transparent 9px),
+        radial-gradient(circle at 50% 61%, var(--cover) 0 6.5px, rgba(0, 0, 0, .28) 6.5px 7.8px, rgba(0, 0, 0, .05) 7.8px 9px, transparent 9px),
+        radial-gradient(circle at 50% 84%, var(--cover) 0 6.5px, rgba(0, 0, 0, .28) 6.5px 7.8px, rgba(0, 0, 0, .05) 7.8px 9px, transparent 9px);
+    }
+
+    /* 页眉：书名 · 章名 ———— 共 03 页 */
+    .sheet-head {
+      position: absolute;
+      top: 0;
+      left: var(--gutter);
+      right: 44px;
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .16em;
+      color: var(--ink-4);
+      border-bottom: 1px solid var(--rule);
+      z-index: 3;
+    }
+
+    .sheet-head .l {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sheet-head .sep {
+      width: 18px;
+      height: 1px;
+      background: var(--rule-firm);
+    }
+
+    /* 正文滚动区 */
+    .sheet-body {
+      position: absolute;
+      inset: 46px 44px 60px var(--gutter);
+      overflow-y: auto;
+      overflow-x: hidden;
+      overscroll-behavior: contain;
+      padding-top: 34px;
+      scrollbar-width: none;
+      z-index: 2;
+    }
+
+    .sheet-body::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* 页码：印在纸上，不参与排版 */
+    .sheet-no {
+      position: absolute;
+      right: 44px;
+      bottom: 22px;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: .1em;
+      color: var(--ink-4);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    /* ======================== 页内排版 ========================= */
+    /* 首屏不播动画：只在切换目录时播。
+       用 animation-fill-mode: both 会让首帧停在 opacity 0，截图/慢机上就是一片白 */
+    .page {
+      display: none;
+    }
+
+    .page.on {
+      display: block;
+    }
+
+    .page.on.turn {
+      animation: rise .3s cubic-bezier(.22, .61, .36, 1) both;
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: .18em;
+      color: var(--ink-3);
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: clamp(30px, 3vw, 38px);
+      line-height: 1.25;
+      letter-spacing: .04em;
+      color: var(--ink);
+      text-wrap: pretty;
+    }
+
+    .lead {
+      margin-top: 16px;
+      font-size: 16px;
+      line-height: 1.85;
+      color: var(--ink-2);
+      text-wrap: pretty;
+      max-width: 34em;
+    }
+
+    /* 章节标题：编号挂在左边距里，像书的边注 */
+    h2 {
+      position: relative;
+      margin-top: 36px;
+      padding-top: 22px;
+      border-top: 1px solid var(--rule);
+      font-family: var(--serif);
+      font-weight: 500;
+      font-size: 20px;
+      letter-spacing: .04em;
+      color: var(--ink);
+    }
+
+    /* 状态切换本身就是一条线，紧跟着的 h2 不要再补一条 */
+    .states+h2 {
+      margin-top: 20px;
+      padding-top: 0;
+      border-top: 0;
+    }
+
+    .body {
+      margin-top: 12px;
+      font-size: 15px;
+      line-height: 1.95;
+      color: var(--ink-2);
+      text-wrap: pretty;
+    }
+
+    .body+.body {
+      margin-top: 10px;
+    }
+
+    .body strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* ---------- 说明表：用横线分栏，不用卡片 ---------- */
+    .sheet-list {
+      margin-top: 16px;
+      border-top: 1px solid rgba(207, 198, 180, .75);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 132px 1fr;
+      gap: 18px;
+      padding: 11px 0;
+      border-bottom: 1px solid rgba(207, 198, 180, .55);
+      align-items: baseline;
+    }
+
+    .row dt {
+      font-size: 14px;
+      color: var(--ink);
+      letter-spacing: .02em;
+    }
+
+    .row dd {
+      font-size: 14px;
+      line-height: 1.8;
+      color: var(--ink-3);
+    }
+
+    /* 系统要求：四列，值是机器字 */
+    .req {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border-top: 1px solid rgba(207, 198, 180, .75);
+      border-bottom: 1px solid rgba(207, 198, 180, .75);
+    }
+
+    .req div {
+      padding: 13px 14px 13px 0;
+    }
+
+    .req div+div {
+      padding-left: 16px;
+      border-left: 1px solid rgba(207, 198, 180, .55);
+    }
+
+    .req .k {
+      font-size: 12px;
+      color: var(--ink-4);
+      letter-spacing: .04em;
+    }
+
+    .req .v {
+      margin-top: 5px;
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    /* ---------- 代码块：无边角圆润，只有一条左侧竖线 ---------- */
+    pre {
+      margin-top: 16px;
+      padding: 15px 18px 15px 20px;
+      background: rgba(28, 27, 25, .045);
+      border-left: 2px solid var(--rule-firm);
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.95;
+      color: #33302a;
+      overflow-x: auto;
+      position: relative;
+    }
+
+    pre .c {
+      color: var(--ink-4);
+    }
+
+    .copy {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      font: inherit;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .1em;
+      padding: 4px 8px;
+      background: transparent;
+      border: 1px solid var(--rule);
+      color: var(--ink-3);
+      cursor: pointer;
+      transition: color .15s, border-color .15s;
+    }
+
+    .copy:hover {
+      color: var(--ink);
+      border-color: var(--ink-3);
+    }
+
+    /* ---------- 徽标：只描边，不填色 ---------- */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      letter-spacing: .12em;
+      padding: 2px 6px;
+      border: 1px solid currentColor;
+      color: var(--ink-4);
+      white-space: nowrap;
+    }
+
+    .tag.red {
+      color: var(--red);
+    }
+
+    .tag.yellow {
+      color: var(--yellow);
+    }
+
+    .tag.solid {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--paper);
+    }
+
+    /* ==================== 第二页：状态切换 ====================== */
+    .states {
+      margin-top: 26px;
+      display: flex;
+      gap: 2px;
+      border-bottom: 1px solid var(--rule-firm);
+    }
+
+    .states button {
+      font: inherit;
+      font-size: 13px;
+      padding: 9px 16px 10px;
+      background: none;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      color: var(--ink-3);
+      cursor: pointer;
+      transition: color .15s, border-color .15s;
+    }
+
+    .states button:hover:not(:disabled) {
+      color: var(--ink);
+    }
+
+    .states button[aria-selected="true"] {
+      color: var(--ink);
+      border-bottom-color: var(--red);
+    }
+
+    .states button:disabled {
+      color: #b3ada0;
+      cursor: default;
+    }
+
+    .states button .off {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .06em;
+      margin-left: 7px;
+      color: #b9b3a6;
+    }
+
+    /* ==================== 判据列表 ============================= */
+    .crit {
+      margin-top: 14px;
+      border-top: 1px solid rgba(207, 198, 180, .75);
+    }
+
+    .crit label {
+      display: grid;
+      grid-template-columns: 18px 1fr auto;
+      align-items: start;
+      gap: 12px;
+      padding: 10px 8px 10px 6px;
+      border-bottom: 1px solid rgba(207, 198, 180, .5);
+      cursor: pointer;
+      transition: background-color .13s ease;
+    }
+
+    .crit label:hover {
+      background: rgba(28, 27, 25, .028);
+    }
+
+    /* 方框勾选，方角 */
+    .crit input {
+      appearance: none;
+      width: 13px;
+      height: 13px;
+      margin: 5px 0 0;
+      border: 1px solid var(--ink-3);
+      background: transparent;
+      cursor: pointer;
+      position: relative;
+      transition: border-color .13s;
+    }
+
+    .crit input:checked {
+      background: var(--ink);
+      border-color: var(--ink);
+    }
+
+    .crit input:checked::after {
+      content: "";
+      position: absolute;
+      left: 3px;
+      top: 0px;
+      width: 4px;
+      height: 8px;
+      border: solid var(--paper);
+      border-width: 0 1.5px 1.5px 0;
+      transform: rotate(42deg);
+    }
+
+    .crit input:focus-visible {
+      outline: 1px solid var(--red);
+      outline-offset: 2px;
+    }
+
+    .crit .s {
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--ink-2);
+    }
+
+    .crit input:not(:checked)~.s {
+      color: #a8a294;
+      text-decoration: line-through;
+      text-decoration-color: rgba(168, 162, 148, .7);
+    }
+
+    /* 右侧一格：运行时 + 强度，同一行，右对齐 */
+    .crit .meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding-top: 3px;
+      white-space: nowrap;
+    }
+
+    .crit .dep {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--ink-4);
+      letter-spacing: .06em;
+    }
+
+    /* 判据依赖：随勾选实时变化 */
+    .deps .row {
+      grid-template-columns: 118px 1fr auto;
+    }
+
+    .deps .st {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: .06em;
+      color: var(--ink-3);
+      white-space: nowrap;
+    }
+
+    .deps .st.need {
+      color: var(--red);
+    }
+
+    .deps .st.none {
+      color: var(--ink-4);
+    }
+
+    /* ==================== 页脚操作区 =========================== */
+    .result {
+      margin-top: 30px;
+      border-top: 1px solid var(--rule-firm);
+      padding-top: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .result .say {
+      font-size: 14px;
+      color: var(--ink-2);
+    }
+
+    .result .say b {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .btn {
+      font: inherit;
+      font-size: 14px;
+      padding: 9px 18px;
+      background: var(--ink);
+      color: var(--paper);
+      border: 1px solid var(--ink);
+      cursor: pointer;
+      transition: background-color .15s;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #33302a;
+    }
+
+    .btn:disabled {
+      background: transparent;
+      color: #a8a294;
+      border-color: var(--rule-firm);
+      cursor: default;
+    }
+
+    .ghost {
+      font: inherit;
+      font-size: 13px;
+      padding: 8px 14px;
+      background: transparent;
+      border: 1px solid var(--rule-firm);
+      color: var(--ink-2);
+      cursor: pointer;
+      transition: color .15s, border-color .15s;
+    }
+
+    .ghost:hover {
+      color: var(--ink);
+      border-color: var(--ink-3);
+    }
+
+    .next-line {
+      margin-top: 30px;
+      padding-top: 14px;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      font-size: 13px;
+      color: var(--ink-3);
+    }
+
+    .next-line button {
+      font: inherit;
+      font-size: 13px;
+      background: none;
+      border: 0;
+      padding: 0;
+      color: var(--ink);
+      border-bottom: 1px solid var(--rule-firm);
+      cursor: pointer;
+    }
+
+    .footnote {
+      margin-top: 34px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(207, 198, 180, .6);
+      font-size: 11.5px;
+      line-height: 1.75;
+      color: var(--ink-4);
+    }
+
+    /* 占位：缺的素材用方块 + 标签，不画假的 */
+    .ph {
+      display: inline-flex;
+      margin-top: 16px;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 12px;
+      border: 1px dashed var(--rule-firm);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-4);
+      letter-spacing: .06em;
+    }
+
+    .ph::before {
+      content: "";
+      width: 10px;
+      height: 10px;
+      border: 1px solid var(--ink-4);
+    }
+
+    /* ========================== 窄屏 ============================ */
+    /* ===== 721–1000：还是摊开的书，但书壳收窄，别把纸挤死 ===== */
+    @media (min-width: 721px) and (max-width: 1000px) {
+      .cover {
+        width: 210px;
+        padding: 32px 18px 26px 22px;
+      }
+
+      .cover-title {
+        font-size: 21px;
+      }
+
+      .cover-rule {
+        margin: 16px 0 20px;
+      }
+
+      .toc button {
+        grid-template-columns: 22px 1fr auto;
+        gap: 8px;
+        padding: 11px 8px 11px 10px;
+        margin-left: -10px;
+      }
+
+      .toc .t {
+        font-size: 14px;
+      }
+
+      .cover-quote {
+        margin-top: 30px;
+        font-size: 12.5px;
+        line-height: 1.9;
+      }
+
+      :root {
+        --gutter: 66px;
+      }
+
+      .sheet-head {
+        right: 26px;
+      }
+
+      .sheet-body {
+        inset: 46px 26px 56px var(--gutter);
+      }
+
+      .sheet-no {
+        right: 26px;
+      }
+
+      .row {
+        grid-template-columns: 108px 1fr;
+        gap: 14px;
+      }
+
+      .tbl .tr {
+        grid-template-columns: 74px 1fr 1fr;
+        gap: 12px;
+      }
+
+      .mv .r2 {
+        grid-template-columns: 56px 1fr;
+        gap: 10px;
+      }
+    }
+
+    /* ===== 窄屏 720：书从"摊开"变成"竖起来"——
+       装订从左边移到上边，活页孔跟着沿上边缘横排 ===== */
+    @media (max-width: 720px) {
+      .nav-inner {
+        padding: 0 12px;
+        gap: 10px;
+      }
+
+      .brand span:last-child {
+        display: none;
+      }
+
+      .nav-links a {
+        padding: 6px 9px;
+        margin-left: 2px;
+        font-size: 13px;
+        white-space: nowrap;
+      }
+
+      .nav-links .far {
+        margin-left: 10px;
+      }
+
+      :root {
+        --gutter: 42px;
+      }
+
+      .desk {
+        padding: 10px 10px 14px;
+        place-items: stretch;
+      }
+
+      .book {
+        flex-direction: column;
+        height: calc(100dvh - var(--nav-h) - 24px);
+        min-height: 0;
+        /* 目录横条是 nowrap 的，不给 0 会按 max-content 把整本书撑宽 */
+        min-width: 0;
+        max-width: 100%;
+      }
+
+      /* 书壳变顶部横条 */
+      .cover {
+        width: 100%;
+        min-width: 0;
+        padding: 10px 12px 0;
+        border-radius: 2px 2px 0 0;
+        box-shadow: none;
+      }
+
+      .cover::after {
+        display: none;
+      }
+
+      .cover-kicker,
+      .cover-title,
+      .cover-rule,
+      .toc-label,
+      .toc-group,
+      .cover-quote,
+      .cover-foot {
+        display: none;
+      }
+
+      .toc {
+        flex-direction: row;
+        overflow-x: auto;
+        scrollbar-width: none;
+        max-width: 100%;
+        gap: 2px;
+      }
+
+      .toc::-webkit-scrollbar {
+        display: none;
+      }
+
+      .toc li {
+        flex: none;
+      }
+
+      .toc button {
+        display: flex;
+        align-items: baseline;
+        gap: 7px;
+        padding: 10px 11px;
+        margin-left: 0;
+        border-left: 0;
+        border-bottom: 2px solid transparent;
+        white-space: nowrap;
+      }
+
+      .toc button[aria-current="true"] {
+        border-left-color: transparent;
+        border-bottom-color: var(--red);
+        background: none;
+      }
+
+      .toc .p {
+        display: none;
+      }
+
+      .sheet {
+        border-radius: 0 0 2px 2px;
+      }
+
+      /* 装订暗部：改到上边，从上往下渐隐 */
+      .sheet::before {
+        left: 0;
+        right: 0;
+        top: 0;
+        bottom: auto;
+        width: auto;
+        height: var(--gutter);
+        background: linear-gradient(180deg,
+            rgba(118, 102, 74, .10),
+            rgba(118, 102, 74, .03) 58%,
+            transparent);
+      }
+
+      /* 活页孔：沿上边缘横排，像上翻本 */
+      .sheet::after {
+        left: 0;
+        right: 0;
+        top: 0;
+        bottom: auto;
+        width: auto;
+        height: calc(var(--gutter) * 2 / 3);
+        background-image:
+          radial-gradient(circle at 15% 50%, var(--cover) 0 5px, rgba(0, 0, 0, .28) 5px 6px, rgba(0, 0, 0, .05) 6px 7px, transparent 7px),
+          radial-gradient(circle at 38% 50%, var(--cover) 0 5px, rgba(0, 0, 0, .28) 5px 6px, rgba(0, 0, 0, .05) 6px 7px, transparent 7px),
+          radial-gradient(circle at 61% 50%, var(--cover) 0 5px, rgba(0, 0, 0, .28) 5px 6px, rgba(0, 0, 0, .05) 6px 7px, transparent 7px),
+          radial-gradient(circle at 84% 50%, var(--cover) 0 5px, rgba(0, 0, 0, .28) 5px 6px, rgba(0, 0, 0, .05) 6px 7px, transparent 7px);
+      }
+
+      /* 页眉挪到孔带下面 */
+      .sheet-head {
+        left: 18px;
+        right: 18px;
+        top: var(--gutter);
+        height: 38px;
+      }
+
+      .sheet-body {
+        inset: calc(var(--gutter) + 38px) 18px 46px 18px;
+        padding-top: 22px;
+      }
+
+      .sheet-no {
+        right: 18px;
+        bottom: 14px;
+      }
+
+      .row,
+      .deps .row {
+        grid-template-columns: 1fr;
+        gap: 3px;
+      }
+
+      .deps .st {
+        padding-top: 2px;
+      }
+
+      .req {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .req div:nth-child(3) {
+        padding-left: 0;
+        border-left: 0;
+      }
+
+      .req div:nth-child(n+3) {
+        border-top: 1px solid rgba(207, 198, 180, .55);
+      }
+
+      /* 对比表：三列压不下，允许横向滑 */
+      .tbl {
+        overflow-x: auto;
+      }
+
+      .tbl .tr {
+        min-width: 430px;
+        grid-template-columns: 68px 1fr 1fr;
+        gap: 12px;
+      }
+
+      .crit label {
+        grid-template-columns: 18px 1fr;
+      }
+
+      .crit .meta {
+        display: none;
+      }
+
+      .mv .r2 {
+        grid-template-columns: 1fr;
+        gap: 2px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation-duration: .001ms !important;
+        transition-duration: .001ms !important;
+      }
+    }
+  /* ============ V2 新增：对比表 / 步骤 / 书链接 / 写入说明 ============ */
+
+    /* 手动 vs 自动 的对比表 */
+    .tbl {
+      margin-top: 16px;
+      border-top: 1px solid rgba(207, 198, 180, .75);
+    }
+
+    .tbl .tr {
+      display: grid;
+      grid-template-columns: 92px 1fr 1fr;
+      gap: 18px;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(207, 198, 180, .55);
+      align-items: baseline;
+    }
+
+    .tbl .tr.hd {
+      border-bottom-color: var(--rule-firm);
+      padding-bottom: 8px;
+    }
+
+    .tbl .th {
+      font-size: 12px;
+      color: var(--ink-4);
+      letter-spacing: .04em;
+    }
+
+    .tbl .th b {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: 0;
+    }
+
+    .tbl .cell {
+      font-size: 13.5px;
+      line-height: 1.75;
+      color: var(--ink-2);
+    }
+
+    .tbl .cell.mute {
+      color: var(--ink-3);
+    }
+
+    /* 步骤：编号挂在左侧 */
+    .steps {
+      margin-top: 14px;
+      padding: 0;
+      list-style: none;
+      counter-reset: s;
+    }
+
+    .steps li {
+      position: relative;
+      padding-left: 40px;
+      margin-bottom: 11px;
+      counter-increment: s;
+      font-size: 14.5px;
+      line-height: 1.85;
+      color: var(--ink-2);
+    }
+
+    .steps li:last-child {
+      margin-bottom: 0;
+    }
+
+    .steps li::before {
+      content: counter(s, decimal-leading-zero);
+      position: absolute;
+      left: 0;
+      top: 4px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: .1em;
+      color: var(--ink-4);
+    }
+
+    .steps li b {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    /* 跳到质疑之书 */
+    .link-out {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 14px;
+      padding: 12px 14px;
+      border: 1px solid var(--rule-firm);
+      font-size: 14px;
+      color: var(--ink);
+      transition: background-color .15s, border-color .15s;
+    }
+
+    .link-out:hover {
+      background: rgba(28, 27, 25, .035);
+      border-color: var(--ink-3);
+    }
+
+    .link-out .r {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: .06em;
+      color: var(--ink-3);
+      white-space: nowrap;
+    }
+
+    /* 写入前的透明说明：命令 / 目录 / 目的 / 回滚 */
+    .mv {
+      margin-top: 16px;
+      border: 1px solid var(--rule-firm);
+    }
+
+    .mv .hd {
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--rule-firm);
+      background: rgba(28, 27, 25, .03);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .16em;
+      color: var(--ink-3);
+    }
+
+    .mv dl {
+      margin: 0;
+      padding: 8px 14px 12px;
+    }
+
+    .mv .r2 {
+      display: grid;
+      grid-template-columns: 62px 1fr;
+      gap: 12px;
+      padding: 5px 0;
+      align-items: start;
+    }
+
+    .mv dt {
+      font-size: 12px;
+      line-height: 1.75;
+      color: var(--ink-4);
+      letter-spacing: .04em;
+    }
+
+    .mv dd {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.75;
+      color: var(--ink-2);
+      word-break: break-all;
+    }
+
+    .mv dd.zh {
+      font-family: var(--sans);
+      font-size: 13px;
+    }
+
+    /* 目录里的分组标签 */
+    .toc-group {
+      margin: 20px 0 4px 12px;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      letter-spacing: .2em;
+      color: var(--cover-ink-2);
+      list-style: none;
+    }
+
+    /* 行内小注 */
+    .note-in {
+      margin-top: 10px;
+      font-size: 12.5px;
+      line-height: 1.8;
+      color: var(--ink-4);
+    }
+
+    .note-in code {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+
+    /* 勾选列表的计数提示 */
+    .cnt {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: .06em;
+      color: var(--ink-4);
+      margin-left: 8px;
+      font-weight: 400;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================ 顶栏 ============================ -->
+  <header class="nav">
+    <nav class="nav-inner">
+      <a class="brand" href="#">
+        <span class="brand-mark">诘</span>
+        <span>诘问</span>
+      </a>
+      <div class="nav-links">
+        <a href="#">体检</a>
+        <a href="#" class="on far">配置</a>
+        <a href="#">诘作</a>
+        <a href="#">质疑之书</a>
+      </div>
+    </nav>
+  </header>
+
+  <main class="desk">
+    <div class="book">
+
+      <!-- ========================= 书壳 ========================= -->
+      <aside class="cover">
+        <div class="cover-kicker">GrillAI · 装帧</div>
+        <div class="cover-title">配置</div>
+        <div class="cover-rule"></div>
+
+        <div class="toc-label">目录</div>
+        <ul class="toc">
+          <li>
+            <button data-go="intro" aria-current="true">
+              <span class="no">01</span>
+              <span class="t">配置必看</span>
+              <span class="p">p.01</span>
+            </button>
+          </li>
+          <li>
+            <button data-go="local" aria-current="false">
+              <span class="no">02</span>
+              <span class="t">本地部署</span>
+              <span class="p">p.02</span>
+            </button>
+          </li>
+          <li>
+            <button data-go="deps" aria-current="false">
+              <span class="no">03</span>
+              <span class="t">依赖选择</span>
+              <span class="p">p.03</span>
+            </button>
+          </li>
+          <li class="toc-group">自动化必配</li>
+          <li>
+            <button data-go="agent" aria-current="false">
+              <span class="no">04</span>
+              <span class="t">安装 Agent</span>
+              <span class="p">p.04</span>
+            </button>
+          </li>
+          <li>
+            <button data-go="hook" aria-current="false">
+              <span class="no">05</span>
+              <span class="t">HOOK 配置</span>
+              <span class="p">p.05</span>
+            </button>
+          </li>
+        </ul>
+
+        <div class="cover-quote">
+          Agent 说「做完了」。<br>
+          这一页问的是：<em>谁替你确认。</em>
+        </div>
+
+        <div class="cover-foot">
+          <a class="cross-link" href="#">
+            <span>质疑之书 · 十页判据</span>
+            <span class="arrow">→</span>
+          </a>
+        </div>
+      </aside>
+
+      <!-- ========================= 纸页 ========================= -->
+      <section class="sheet">
+        <div class="sheet-head">
+          <span class="l">
+            <span>诘问</span>
+            <span class="sep"></span>
+            <span id="head-name">配置必看</span>
+          </span>
+          <span>共 05 页</span>
+        </div>
+
+        <div class="sheet-body">
+
+          <!-- ---------------------- 01 配置必看 ---------------------- -->
+          <article class="page on" data-page="intro">
+            <div class="eyebrow">第一章 · 先弄清楚五个入口</div>
+            <h1>配置必看</h1>
+            <p class="lead">这一页不装任何东西。它只做一件事：让你知道左边五项各自管什么，以及你打算用哪一种方式跑检查。</p>
+
+            <h2>左边这五项，分别管什么</h2>
+            <dl class="sheet-list">
+              <div class="row">
+                <dt>01 配置必看</dt>
+                <dd>你正在看的这页。说明、承诺、系统要求，不装任何东西。</dd>
+              </div>
+              <div class="row">
+                <dt>02 本地部署</dt>
+                <dd>把前端、后端、工具、数据装到这台机器上。装完，体检就能用了。</dd>
+              </div>
+              <div class="row">
+                <dt>03 依赖选择</dt>
+                <dd>哪些判据要外部工具（node / git / npm），把它们装上。体检和诘作共用。</dd>
+              </div>
+              <div class="row">
+                <dt>04 安装 Agent</dt>
+                <dd>把检查挂到 Agent 收工的那一刻。属于自动化，不做也能手动扫。</dd>
+              </div>
+              <div class="row">
+                <dt>05 HOOK 配置</dt>
+                <dd>决定拦哪几条，并写进你项目的 <code
+                    style="font-family:var(--mono);font-size:12.5px">.codebuddy/settings.json</code>。</dd>
+              </div>
+            </dl>
+
+            <h2>两种跑法，选一种就够了</h2>
+            <p class="body">检查有两种触发方式。差别不在判据，在于<strong>谁按下开始</strong>。</p>
+            <div class="tbl">
+              <div class="tr hd">
+                <div class="th"></div>
+                <div class="th"><b>手动扫盘</b><span>你在的时候</span></div>
+                <div class="th"><b>自动扫盘</b><span>用 hook，Agent 收工时</span></div>
+              </div>
+              <div class="tr">
+                <div class="th">什么时候跑</div>
+                <div class="cell">填项目路径，点开始</div>
+                <div class="cell">Agent 每次想说「做完了」</div>
+              </div>
+              <div class="tr">
+                <div class="th">要配哪几步</div>
+                <div class="cell">02 + 03</div>
+                <div class="cell">02 + 03 + 04 + 05</div>
+              </div>
+              <div class="tr">
+                <div class="th">你会看到</div>
+                <div class="cell">完整一本书：红、黄、绿</div>
+                <div class="cell">只有红项会拦住它，其余写进 <code
+                    style="font-family:var(--mono);font-size:12px">.grill/</code></div>
+              </div>
+              <div class="tr">
+                <div class="th">适合</div>
+                <div class="cell">第一次用、想看清楚</div>
+                <div class="cell">天天写代码，不想每次手动点</div>
+              </div>
+            </div>
+            <p class="note-in">两种可以同时存在。装着 hook，也随时能手动扫一次。</p>
+
+            <h2>大致怎么走</h2>
+            <ol class="steps">
+              <li><b>装到本机</b> —— 解压、双击 start.bat。这一步之后「体检」已经能用了，只是要你手动点。</li>
+              <li><b>挑判据、补依赖</b> —— 十页判据默认全开；要外部工具的那几条，依赖在 03 里装。</li>
+              <li><b>想让它自己跑</b> —— 再走 04 和 05。这两步只服务自动化，不做也行。</li>
+              <li><b>平时</b> —— Agent 收工自动扫一遍；想细看，就手动扫一次出书。</li>
+            </ol>
+
+            <h2>我们承诺什么</h2>
+            <dl class="sheet-list">
+              <div class="row">
+                <dt>承诺知情</dt>
+                <dd>告诉你哪里可能有问题；每条判据的出处，你自己也能跑一遍复现。</dd>
+              </div>
+              <div class="row">
+                <dt>承诺不出本机</dt>
+                <dd>代码不上传、不经过任何服务器。检测跑在你自己的机器上。</dd>
+              </div>
+              <div class="row">
+                <dt>不承诺安全</dt>
+                <dd>只查这十页，漏掉的比查到的多。它让你的不知情变少，不让你变得安全。</dd>
+              </div>
+              <div class="row">
+                <dt>不承诺替你改</dt>
+                <dd>改不改、怎么改，由你和 Agent 决定。它只负责让你知道。</dd>
+              </div>
+            </dl>
+
+            <h2>系统要求</h2>
+            <div class="req">
+              <div>
+                <div class="k">操作系统</div>
+                <div class="v">Windows 10 / 11</div>
+              </div>
+              <div>
+                <div class="k">Node.js</div>
+                <div class="v">18.0+</div>
+              </div>
+              <div>
+                <div class="k">.NET</div>
+                <div class="v">10.0</div>
+              </div>
+              <div>
+                <div class="k">磁盘</div>
+                <div class="v">约 200 MB</div>
+              </div>
+            </div>
+
+            <div class="next-line">
+              <span>下一步：把整套东西装到这台机器上。</span>
+              <button data-go="local">本地部署 →</button>
+            </div>
+
+            <p class="footnote">① 本页是样张。版本号、检测状态、判据条数全部为假数据；正式版这些位置由本机服务返回。② 线上站点只能看，不能检测 —— 云端读不到你的磁盘。</p>
+          </article>
+
+          <!-- ---------------------- 02 本地部署 ---------------------- -->
+          <article class="page" data-page="local">
+            <div class="eyebrow">第二章 · 把整套东西放到这台机器上</div>
+            <h1>本地部署</h1>
+            <p class="lead">打包版把前端、后端、工具、数据装成一个目录。解压、双击 start.bat，它就起来了。最终形态是 Electron：一个图标，点开就是体检页。</p>
+
+            <h2>为什么只能放在本机</h2>
+            <p class="body">浏览器读不到你的磁盘。检测要在你的项目上跑，就只能由本机的进程去做 —— 所以没有「在线检测」这一版，公网那份只是样张，能看不能扫。</p>
+            <p class="body">也正因为如此，安装这一步没法省。它不是配置，是把检测器搬到你的机器上。</p>
+
+            <h2>下载与解压</h2>
+            <p class="body">解压到任意目录，路径里不要有空格 —— hook 的命令行会用引号包住路径，但带空格仍然容易出错。</p>
+            <div class="ph">打包版 · 地址待填（当前用仓库直接跑）</div>
+            <p class="body" style="margin-top:16px">现在没有打包版时，等价的做法是开两个终端，各跑一条：</p>
+            <pre><button class="copy" type="button">复制</button>chcp 65001
+dotnet run --project 程序/后端/Grill.Api
+<span class="c"># 另开一个终端</span>
+cd 程序/前端 &amp;&amp; npm run dev</pre>
+
+            <h2>装好之后是什么状态</h2>
+            <p class="body">这台机器上就有了「体检」能力。不需要外部依赖的那几条判据，现在就能跑。</p>
+            <dl class="sheet-list">
+              <div class="row">
+                <dt>体检入口</dt>
+                <dd>双击 start.bat；Electron 版是一个图标</dd>
+              </div>
+              <div class="row">
+                <dt>项目路径</dt>
+                <dd>在页面上填，只读不写</dd>
+              </div>
+              <div class="row">
+                <dt>报告存放</dt>
+                <dd>本机 <code style="font-family:var(--mono);font-size:12.5px">数据/runs/</code>，关掉浏览器也还在</dd>
+              </div>
+              <div class="row">
+                <dt>怎么卸载</dt>
+                <dd>整个目录删掉。不写注册表、不起后台服务</dd>
+              </div>
+            </dl>
+
+            <h2>现在的形态与最终形态</h2>
+            <dl class="sheet-list">
+              <div class="row">
+                <dt>现在</dt>
+                <dd>解压包 + start.bat，起两个进程：本机服务 + 界面</dd>
+              </div>
+              <div class="row">
+                <dt>Electron</dt>
+                <dd>一个窗口，内置本机服务，点开就能用，不用记命令、不用开终端</dd>
+              </div>
+            </dl>
+            <p class="note-in">两版共用同一套前端代码，差别只在「谁把它启动起来」。所以现在做的页面，将来不会被扔掉。</p>
+
+            <div class="next-line">
+              <span>下一步：确认这台机器上缺哪些依赖。</span>
+              <button data-go="deps">依赖选择 →</button>
+            </div>
+
+            <p class="footnote">① 打包版尚未发布。② 卸载不需要程序 —— 它没有安装程序，就是一个目录。</p>
+          </article>
+
+          <!-- ---------------------- 03 依赖选择 ---------------------- -->
+          <article class="page" data-page="deps">
+            <div class="eyebrow">第三章 · 哪些判据需要外部工具</div>
+            <h1>依赖选择</h1>
+            <p class="lead">有一半判据要靠外部工具读文件、算依赖树。这些工具必须在你机器上 —— 体检要用，诘作（hook）也要用，所以它是两边共用的底座。</p>
+
+            <h2>产品依赖</h2>
+            <p class="body">这一项不是某条判据要用的，是整个产品要用的：<strong>浏览器读不到你的磁盘</strong>，得有个本机进程替它读。</p>
+            <dl class="sheet-list deps">
+              <div class="row">
+                <dt>.NET 10</dt>
+                <dd>本机服务：跑检测、出报告、写 hook 配置</dd>
+                <dd class="st" data-st="dotnet">未检测</dd>
+              </div>
+            </dl>
+
+            <h2>判据依赖</h2>
+            <p class="body">下面三项随你勾选实时变化。全部关掉，对应的依赖就可以不装。</p>
+            <dl class="sheet-list deps" id="dep-list">
+              <div class="row" data-rt="node">
+                <dt>Node.js</dt>
+                <dd><span data-cnt="node">8</span> 条判据要靠它读文件、跑正则</dd>
+                <dd class="st" data-st="node">未检测</dd>
+              </div>
+              <div class="row" data-rt="git">
+                <dt>git</dt>
+                <dd>1 条：<span style="color:var(--ink-3)">.env 有没有被提交进仓库</span></dd>
+                <dd class="st" data-st="git">未检测</dd>
+              </div>
+              <div class="row" data-rt="npm">
+                <dt>npm</dt>
+                <dd>1 条：<span style="color:var(--ink-3)">依赖里有没有已知漏洞</span></dd>
+                <dd class="st" data-st="npm">未检测</dd>
+              </div>
+            </dl>
+
+            <h2>十页判据，勾哪些<span class="cnt" id="cnt-deps">10 / 10</span></h2>
+            <p class="body">默认全开。你只需要关掉不想要的 —— 不用知道该加什么，那正是这本书存在的理由。</p>
+            <div class="crit" id="crit-deps"></div>
+
+            <div class="result">
+              <div class="say" id="say">当前要装：<b>Node.js、.NET 10</b></div>
+              <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <button class="ghost" type="button">复制安装命令</button>
+                <button class="btn" type="button" disabled title="本机服务未接通">开始安装</button>
+              </div>
+            </div>
+
+            <h2>怎么装</h2>
+            <ol class="steps">
+              <li><b>让 Electron 装</b> —— 它按下面的命令替你跑，跑完把输出贴回来，失败会停在这一步。</li>
+              <li><b>自己装</b> —— 复制命令，在自己的终端里跑一遍，回来点「重新检测」。</li>
+            </ol>
+            <div class="mv">
+              <div class="hd">这一步会动什么</div>
+              <dl>
+                <div class="r2">
+                  <dt>命令</dt>
+                  <dd class="zh">按检测结果生成；未检测到之前不显示</dd>
+                </div>
+                <div class="r2">
+                  <dt>目录</dt>
+                  <dd>全局安装目录（如 <span style="color:var(--ink-3)">%APPDATA%\npm</span>），不进你的项目</dd>
+                </div>
+                <div class="r2">
+                  <dt>目的</dt>
+                  <dd class="zh">让判据能调用 node、git、npm</dd>
+                </div>
+                <div class="r2">
+                  <dt>回滚</dt>
+                  <dd class="zh">这一页点「移除」卸载，或按系统方式手动卸载</dd>
+                </div>
+              </dl>
+            </div>
+
+            <h2>想先弄清查什么</h2>
+            <p class="body">判据按后果分三档：<strong>strong</strong> 一旦发生就无法弥补；<strong>medium</strong> 能补但代价大；<strong>weak</strong> 改一下就好。想逐页看，去质疑之书。</p>
+            <a class="link-out" href="#">
+              <span>质疑之书 · 按后果等级分三组</span>
+              <span class="r">/book →</span>
+            </a>
+
+            <p class="footnote">① 灰色按钮是有意的：这一版样张不写你的磁盘，也不会假装装成功。② 勾选状态正式版存在你项目下的 <code
+                style="font-family:var(--mono)">.grill/decisions.json</code>。</p>
+          </article>
+
+          <!-- ---------------------- 04 安装 Agent ---------------------- -->
+          <article class="page" data-page="agent">
+            <div class="eyebrow">第四章 · 把检查挂到收工那一刻</div>
+            <h1>安装 Agent</h1>
+            <p class="lead">先只接 CodeBuddy CLI。hook 只能挂在 Agent 上，不装它就没有「收工自动跑」这件事 —— 你仍然可以手动体检，但你得记得。</p>
+
+            <h2>为什么非得是 Agent 这一层</h2>
+            <p class="body">提示词管不住它：可以忘、可以理解偏，也可以用一句「已经处理了」把问题抹平。能管住它的是<strong>退出码</strong> —— 检查没过，这一轮就不算结束。</p>
+            <p class="body">而退出码只能由 hook 触发，hook 只能挂在 Agent 上。所以这一站绕不过去。</p>
+
+            <h2>下载与安装</h2>
+            <p class="body">先确认 Agent 已经装好，并且能在这个项目里跑起来。装好之后回到这一页。</p>
+            <div class="ph">官方安装页 · 地址待填</div>
+
+            <h2>两种装法</h2>
+            <ol class="steps">
+              <li><b>一键安装（Electron 版）</b> —— 点「安装 Agent」，它调起官方安装程序，装完自动检测版本。</li>
+              <li><b>自己装</b> —— 按官方文档跑命令，装完点「重新检测」。</li>
+            </ol>
+            <div class="mv">
+              <div class="hd">这一步会动什么</div>
+              <dl>
+                <div class="r2">
+                  <dt>命令</dt>
+                  <dd class="zh">以官方文档为准，本页不代填</dd>
+                </div>
+                <div class="r2">
+                  <dt>目录</dt>
+                  <dd class="zh">用户级安装目录，不碰你的项目</dd>
+                </div>
+                <div class="r2">
+                  <dt>目的</dt>
+                  <dd class="zh">让 Agent 能在项目里被调起，hook 才挂得上</dd>
+                </div>
+                <div class="r2">
+                  <dt>回滚</dt>
+                  <dd class="zh">在系统里卸载该程序；已写过的 hook 要单独移除</dd>
+                </div>
+              </dl>
+            </div>
+
+            <h2>装好之后</h2>
+            <dl class="sheet-list">
+              <div class="row">
+                <dt>Agent 检测</dt>
+                <dd class="st" style="font-family:var(--mono);font-size:11px;color:var(--ink-4)">未检测 · 本机服务未接通</dd>
+              </div>
+              <div class="row">
+                <dt>下一步</dt>
+                <dd>去 05 配 hook。装完 Agent 但没配 hook，等于什么都没变</dd>
+              </div>
+            </dl>
+
+            <div class="next-line">
+              <span>下一步：告诉它收工时该跑什么。</span>
+              <button data-go="hook">HOOK 配置 →</button>
+            </div>
+
+            <p class="footnote">① 这一页只做 CodeBuddy，别的 Agent 之后再说 —— 适配一个要验一次它的 hook 契约，不是改个名字。</p>
+          </article>
+
+          <!-- ---------------------- 05 HOOK 配置 ---------------------- -->
+          <article class="page" data-page="hook">
+            <div class="eyebrow">第五章 · 让它在收工时停一下</div>
+            <h1>HOOK 配置</h1>
+            <p class="lead">hook 是 Agent 自己的一个约定：走到某个时刻，它先停下来，跑一条你指定的命令，看完结果再决定要不要继续。要用的那个时刻叫 Stop —— 它想说「做完了」的那一刻。</p>
+
+            <h2>为什么必须配</h2>
+            <p class="body">没有 hook，检查只能靠你想起来去点。而人在等结果的时候，最容易做的事就是<strong>相信它</strong>。</p>
+            <p class="body">配了之后，退出码不撒谎：检查没过，这一轮就不算结束，它得回去改。</p>
+
+            <h2>拦哪几条<span class="cnt" id="cnt-hook">10 / 10</span></h2>
+            <p class="body">和 03 用的是同一份勾选。这里勾的，才会被拦；没勾的，跑完也不拦。</p>
+            <div class="crit" id="crit-hook"></div>
+
+            <h2>生成配置</h2>
+            <p class="body">下面是写进项目 <code
+                style="font-family:var(--mono);font-size:13px">.codebuddy/settings.json</code> 的内容。命令里的路径由本机服务填写，不需要你改。</p>
+            <pre id="json-pre"><button class="copy" type="button">复制</button>{
+  "hooks": {
+    "Stop": [
+      { "hooks": [
+        { "type": "command",
+          "command": "node \"&lt;安装目录&gt;/程序/工具/hook/grill-stop.mjs\"" }
+      ] }
+    ]
+  }
+}</pre>
+            <p class="body">勾选的那几条，另存成 <code style="font-family:var(--mono);font-size:13px">.grill/allowlist.json</code>：</p>
+            <pre id="allow-pre"><button class="copy" type="button">复制</button>{
+  "only": []
+}</pre>
+
+            <h2>怎么导入</h2>
+            <ol class="steps">
+              <li>复制上面第一段 JSON。</li>
+              <li>打开<b>诘作</b>页，桌宠右边的「HOOK 配置」。</li>
+              <li>选项目文件夹 —— 它先显示 diff，你确认之后才写。</li>
+              <li>写之前自动备份 <code style="font-family:var(--mono);font-size:13px">settings.json.bak</code>。</li>
+            </ol>
+            <div class="mv">
+              <div class="hd">这一步会动什么</div>
+              <dl>
+                <div class="r2">
+                  <dt>写哪个</dt>
+                  <dd>&lt;项目&gt;/.codebuddy/settings.json</dd>
+                </div>
+                <div class="r2">
+                  <dt>怎么改</dt>
+                  <dd class="zh">只往 <span style="font-family:var(--mono)">hooks.Stop</span> 里 push 一条；你原有的 hook 一条不动</dd>
+                </div>
+                <div class="r2">
+                  <dt>还会写</dt>
+                  <dd>&lt;项目&gt;/.grill/last.md、last.json</dd>
+                </div>
+                <div class="r2">
+                  <dt>不碰</dt>
+                  <dd class="zh">你的源码、package.json、git 历史</dd>
+                </div>
+                <div class="r2">
+                  <dt>回滚</dt>
+                  <dd class="zh">同一处点「移除」，只删带 <span style="font-family:var(--mono)">grill-stop.mjs</span> 的那一条</dd>
+                </div>
+              </dl>
+            </div>
+
+            <h2>删除</h2>
+            <p class="body">两种删除，作用不同，别搞混：</p>
+            <dl class="sheet-list">
+              <div class="row">
+                <dt>只删 hook</dt>
+                <dd>不再自动跑。判据还在，你随时能手动扫一次</dd>
+              </div>
+              <div class="row">
+                <dt>连判据一起关</dt>
+                <dd>手动扫也不再问这一条。等于承认这件事你不想知道</dd>
+              </div>
+            </dl>
+            <p class="note-in">建议先只删 hook，观察一周再决定要不要连判据一起关 —— 大部分「误报」其实是偶尔一次。</p>
+
+            <p class="footnote">① 本页是样张：勾选与 JSON 都是假的，不会写任何文件。② 真正写盘之前，一律先给 diff、先备份。</p>
+          </article>
+
+        </div>
+
+        <div class="sheet-no" id="page-no">01 / 05</div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    /* ---------- 假数据：与 数据/book/tier1.json 对应（id 一致） ---------- */
+    const CRITERIA = [
+      { id: 'sec-hardcoded-key', s: '我好像把密钥直接写进代码里了', strong: 'strong', rt: 'node' },
+      { id: 'sec-npm-audit', s: '装的某个库，可能带着别人埋好的洞', strong: 'strong', rt: 'npm' },
+      { id: 'sec-env-committed', s: '.env 好像被一起提交进仓库了', strong: 'strong', rt: 'git' },
+      { id: 'sec-eval-usage', s: '代码里用了 eval 或 new Function', strong: 'strong', rt: 'node' },
+      { id: 'sec-token-in-webstorage', s: '登录凭证我存在浏览器本地了', strong: 'medium', rt: 'node' },
+      { id: 'sec-plain-http', s: '有个请求地址是 http 开头的', strong: 'medium', rt: 'node' },
+      { id: 'sec-console-sensitive', s: '控制台可能把用户信息打印出来了', strong: 'medium', rt: 'node' },
+      { id: 'sec-vite-env-leak', s: '环境变量好像会被打进前端包里', strong: 'medium', rt: 'node' },
+      { id: 'sec-v-html-raw', s: '用户填的内容被我直接当网页渲染了', strong: 'weak', rt: 'node' },
+      { id: 'sec-frontend-permission', s: '权限判断只在前端做了一次', strong: 'weak', rt: 'node' }
+    ];
+
+    const NAME = { node: 'Node.js', git: 'git', npm: 'npm', dotnet: '.NET 10' };
+    const RT = ['node', 'git', 'npm'];
+    const PAGES = {
+      intro: ['配置必看', '01'],
+      local: ['本地部署', '02'],
+      deps: ['依赖选择', '03'],
+      agent: ['安装 Agent', '04'],
+      hook: ['HOOK 配置', '05']
+    };
+
+    /* 03 和 05 共用同一份勾选：这是「同一份数据，两种输出」 */
+    const picked = new Set(CRITERIA.map(c => c.id));
+
+    function rowHTML(c) {
+      return `<label>
+        <input type="checkbox" data-id="${c.id}" ${picked.has(c.id) ? 'checked' : ''} aria-label="${c.s}">
+        <span class="s">${c.s}</span>
+        <span class="meta">
+          <span class="dep">${c.rt}</span>
+          <span class="tag ${c.strong === 'strong' ? 'red' : c.strong === 'medium' ? 'yellow' : ''}">${c.strong}</span>
+        </span>
+      </label>`;
+    }
+
+    ['crit-deps', 'crit-hook'].forEach(id => {
+      document.getElementById(id).innerHTML = CRITERIA.map(rowHTML).join('');
+    });
+
+    function refresh() {
+      /* 两个列表同步 */
+      document.querySelectorAll('.crit input').forEach(i => { i.checked = picked.has(i.dataset.id); });
+
+      const count = { node: 0, git: 0, npm: 0 };
+      CRITERIA.forEach(c => { if (picked.has(c.id)) count[c.rt]++; });
+
+      RT.forEach(rt => {
+        const row = document.querySelector(`#dep-list .row[data-rt="${rt}"]`);
+        const cnt = document.querySelector(`[data-cnt="${rt}"]`);
+        const st = document.querySelector(`[data-st="${rt}"]`);
+        if (cnt) cnt.textContent = count[rt];
+        if (!row) return;
+        if (count[rt] === 0) {
+          row.style.opacity = '.4';
+          st.textContent = '不需要';
+          st.className = 'st none';
+        } else {
+          row.style.opacity = '1';
+          st.textContent = '未检测';
+          st.className = 'st';
+        }
+      });
+
+      const need = ['dotnet'].concat(RT.filter(rt => count[rt] > 0));
+      const blank = picked.size === 0;
+
+      document.getElementById('say').innerHTML = blank
+        ? '一条都没勾。那就没有要装的东西 —— 但也就没有要查的东西了。'
+        : `当前要装：<b>${need.map(n => NAME[n]).join('、')}</b>`;
+
+      document.getElementById('cnt-deps').textContent = picked.size + ' / ' + CRITERIA.length;
+      document.getElementById('cnt-hook').textContent = picked.size + ' / ' + CRITERIA.length;
+
+      const only = CRITERIA.filter(c => picked.has(c.id)).map(c => `    "${c.id}"`);
+      document.getElementById('allow-pre').innerHTML =
+        '<button class="copy" type="button">复制</button>' +
+        '{\n  "only": ' + (only.length ? '[\n' + only.join(',\n') + '\n  ]' : '[]') + '\n}';
+    }
+
+    document.addEventListener('change', e => {
+      const i = e.target.closest('.crit input');
+      if (!i) return;
+      i.checked ? picked.add(i.dataset.id) : picked.delete(i.dataset.id);
+      refresh();
+    });
+
+    refresh();
+
+    /* ---------- 目录切换 ---------- */
+    const tocBtns = [...document.querySelectorAll('.toc button')];
+    const pages = [...document.querySelectorAll('.page')];
+
+    function go(key, silent) {
+      const [name, no] = PAGES[key];
+      pages.forEach(p => {
+        const on = p.dataset.page === key;
+        p.classList.toggle('on', on);
+        p.classList.remove('turn');
+        if (on && !silent) {
+          void p.offsetWidth;   /* 强制回流，动画才会重播 */
+          p.classList.add('turn');
+        }
+      });
+      tocBtns.forEach(b => b.setAttribute('aria-current', String(b.dataset.go === key)));
+      document.getElementById('head-name').textContent = name;
+      document.getElementById('page-no').textContent = `${no} / 05`;
+      document.querySelector('.sheet-body').scrollTop = 0;
+    }
+
+    document.addEventListener('click', e => {
+      const t = e.target.closest('[data-go]');
+      if (t) {
+        go(t.dataset.go);
+        history.replaceState(null, '', '#' + t.dataset.go);
+      }
+    });
+
+    /* 支持 /#hook 这种地址，方便把某一页发给别人 */
+    if (PAGES[location.hash.slice(1)]) go(location.hash.slice(1), true);
+
+    /* ---------- 复制 ---------- */
+    document.addEventListener('click', async e => {
+      const b = e.target.closest('.copy');
+      if (!b) return;
+      const text = b.parentElement.innerText.replace(/^复制\s*/, '');
+      try {
+        await navigator.clipboard.writeText(text);
+        b.textContent = '已复制';
+      } catch {
+        b.textContent = '复制失败';
+      }
+      setTimeout(() => { b.textContent = '复制'; }, 1400);
+    });
+  </script>
+</body>
+
+</html>
