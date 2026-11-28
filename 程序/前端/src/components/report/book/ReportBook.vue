@@ -175,6 +175,9 @@
                           <p v-else>这次没有查到问题。| { kind: 'empty'; total: number; passed: number }</p>
                         </div>
 
+                        <!-- 页码：印在这一页上，翻页时跟着纸一起走 -->
+                        <div class="page-no">{{ pad(i + 1) }} / {{ pad(pages.length) }}</div>
+
                       </div>
 
                       <!-- 轨迹线：画在笔下面，长度跟着滚动走 -->
@@ -182,9 +185,6 @@
 
                       <!-- 笔：代替滚动条。在滚动容器外面，所以内容滚它不滚 -->
                       <img ref="penEl" class="pen" :src="penUrl" alt="" />
-
-                      <!-- 页码：现在跟在内容后面，贴 CSS 后会固定到纸的右下角 -->
-                      <div class="page-no">{{ pad(cur + 1) }} / {{ pad(pages.length) }}</div>
 
                     </div>
                     <!-- 翻页按钮 -->
