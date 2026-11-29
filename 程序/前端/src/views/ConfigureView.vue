@@ -1,11 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import ConfigCover from '@/components/configure/ConfigCover.vue'
+import ConfigCover from '@/components/configure/book/ConfigCover.vue'
+import PageIntro from '@/components/configure/page/PageIntro.vue'
+import PageLocal from '@/components/configure/page/PageLocal.vue'
+import PageAgent from '@/components/configure/page/PageAgent.vue'
+import PageHook from '@/components/configure/page/PageHook.vue'
+import PageDeps from '@/components/configure/page/PageDeps.vue'
 import { SECTIONS, findSection } from '@/mock/setup/setup'
 
 // 全局样式，故意不加 scoped —— 后面五个页面组件共用同一套 cfg- 类
-import '@/components/configure/configure.css'
+import '@/components/configure/book/configure.css'
 
 const route = useRoute()
 const router = useRouter()
@@ -39,10 +44,18 @@ function go(key: string) {
         </header>
 
         <div class="cfg-body">
-          <!-- 第 1 步只有骨架。第 2 步把这里换成 <PageIntro /> 等五个组件 -->
-          <div class="cfg-eyebrow">{{ current.eyebrow }}</div>
-          <h1 class="cfg-h1">{{ current.title }}</h1>
-          <p class="cfg-lead">{{ current.lead }}</p>
+          <!-- 按章切换内容。现在只接了第一章，其余四章还是占位 -->
+
+          <PageIntro v-if="current.key === 'intro'" />
+          <PageLocal v-else-if="current.key === 'local'" />
+          <PageAgent v-else-if="current.key === 'agent'" />
+          <PageHook v-else-if="current.key === 'hook'" />
+          <PageDeps v-else-if="current.key === 'deps'" />
+          <template v-else>
+            <div class="cfg-eyebrow">{{ current.eyebrow }}</div>
+            <h1 class="cfg-h1">{{ current.title }}</h1>
+            <p class="cfg-lead">{{ current.lead }}</p>
+          </template>
         </div>
 
         <div class="cfg-no">{{ current.no }} / {{ total }}</div>

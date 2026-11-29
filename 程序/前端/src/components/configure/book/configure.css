@@ -32,6 +32,16 @@
     place-items: center;
     padding: 26px 24px 30px;
     background: #dcd5c5;
+
+    /* 版面骨架：这几个值在多处出现，抽出来免得改五次 */
+    --head-h: 46px;
+    /* 页眉高 */
+    --pad-r: 44px;
+    /* 纸页右留白 */
+    --cover-bright: #fbf7ec;
+    /* 书壳上最亮的字 */
+    --line: 1px solid var(--rule);
+    --line-firm: 1px solid var(--rule-firm);
 }
 
 /* ---------------- 书：壳 + 纸 ---------------- */
@@ -372,4 +382,315 @@
     line-height: 1.85;
     color: var(--ink-2);
     text-wrap: pretty;
+}
+
+/* =========================================================
+   正文排版（第一段：文字类 + 定义列表）
+   ========================================================= */
+
+/* 小节标题：上边一条细线，标题本身是宋体、中号。
+   线的意思是「换一个话题了」，不是装饰 */
+.cfg-body h2 {
+    margin-top: 38px;
+    padding-top: 24px;
+    border-top: 1px solid var(--rule);
+    font-family: var(--serif);
+    font-weight: 500;
+    font-size: 21px;
+    line-height: 1.5;
+    letter-spacing: .03em;
+    color: var(--ink);
+}
+
+/* 第一个 h2 上面就是导语，再画一条线会显得切断，去掉 */
+.cfg-body h2:first-of-type {
+    margin-top: 30px;
+    padding-top: 0;
+    border-top: 0;
+}
+
+.cfg-body p {
+    margin-top: 13px;
+    max-width: 36em;
+    /* 约 40 字一行，再宽会发飘 */
+    font-size: 15px;
+    line-height: 1.9;
+    color: var(--ink-2);
+    text-wrap: pretty;
+    /* 最后一行不出现孤零零一个字 */
+}
+
+.cfg-body strong {
+    font-weight: 600;
+    color: var(--ink);
+    /* 加粗的同时提亮一档，不然白加粗 */
+}
+
+/* 两列定义列表：左窄右宽，靠 1px 线排，不用项目符号 */
+.cfg-list {
+    margin: 18px 0 0;
+    border-top: 1px solid var(--rule-firm);
+    /* 顶线比内线深，像表格的表头线 */
+}
+
+.cfg-list>div {
+    display: grid;
+    grid-template-columns: 108px 1fr;
+    gap: 16px;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--rule);
+    align-items: baseline;
+    /* 按文字基线对齐，不按盒子顶 */
+}
+
+.cfg-list dt {
+    font-family: var(--serif);
+    /* 名字用宋体，和标题同族 */
+    font-size: 13.5px;
+    color: var(--ink);
+}
+
+.cfg-list dd {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.8;
+    color: var(--ink-2);
+}
+
+/* =========================================================
+   正文排版（第二段：对比表 / 编号步骤 / 规格条 / 脚注）
+   ========================================================= */
+
+/* 对比表。用 div 网格而不是 <table>：要精确控列宽，
+   窄屏（第 7 步）还要靠 min-width + 横向滚动，<table> 不好压 */
+.cfg-tbl {
+    margin-top: 18px;
+    border-top: 1px solid var(--rule-firm);
+    /* 顶线比内线深，当表头线 */
+}
+
+.cfg-tbl .tr {
+    display: grid;
+    grid-template-columns: 76px 1fr 1fr;
+    gap: 18px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--rule);
+    align-items: baseline;
+}
+
+.cfg-tbl .tr.hd {
+    padding-bottom: 8px;
+    border-bottom-color: var(--rule-firm);
+}
+
+/* 表头左上角那格是空的，右下两格写「手动 / 自动」 */
+.cfg-tbl .th {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: .1em;
+    color: var(--ink-4);
+}
+
+.cfg-tbl .tr.hd .cell {
+    font-size: 12px;
+    letter-spacing: .02em;
+    color: var(--ink);
+}
+
+.cfg-tbl .cell {
+    font-size: 13.5px;
+    line-height: 1.75;
+    color: var(--ink-2);
+}
+
+/* 编号步骤：编号挂在左边距里，不占正文宽度 */
+.cfg-steps {
+    margin: 16px 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: s;
+    /* 声明一个计数器，下面每 li 自增 */
+}
+
+.cfg-steps li {
+    position: relative;
+    padding-left: 38px;
+    margin-bottom: 10px;
+    counter-increment: s;
+    font-size: 14px;
+    line-height: 1.85;
+    color: var(--ink-2);
+}
+
+.cfg-steps li:last-child {
+    margin-bottom: 0;
+}
+
+.cfg-steps li::before {
+    content: counter(s, decimal-leading-zero);
+    /* 01 02 03 */
+    position: absolute;
+    left: 0;
+    top: 3px;
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: .1em;
+    color: var(--ink-4);
+}
+
+.cfg-steps li b {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+/* 规格条：四格，上下各一条线，中间竖线分隔。
+   用「线」分段而不是「间距」分段 —— 信息密度靠这个上来 */
+.cfg-req {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin-top: 18px;
+    border-top: 1px solid var(--rule-firm);
+    border-bottom: 1px solid var(--rule-firm);
+}
+
+.cfg-req>div {
+    padding: 12px 14px 12px 0;
+}
+
+.cfg-req>div+div {
+    padding-left: 14px;
+    border-left: 1px solid var(--rule);
+}
+
+.cfg-req .k {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .1em;
+    color: var(--ink-4);
+}
+
+.cfg-req .v {
+    margin-top: 5px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink);
+}
+
+/* 脚注。必须写成 .cfg-body .cfg-footnote：
+   .cfg-body p 的特异性比单独一个 .cfg-footnote 高，会盖掉字号 */
+.cfg-body .cfg-footnote {
+    margin-top: 34px;
+    padding-top: 14px;
+    border-top: 1px solid var(--rule);
+    max-width: none;
+    font-size: 11.5px;
+    line-height: 1.85;
+    color: var(--ink-4);
+}
+/* =========================================================
+   代码块（整本书唯一带交互的排版元素）
+   ========================================================= */
+
+.cfg-pre {
+  position: relative;              /* 复制按钮靠它定位 */
+  margin-top: 14px;
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  background: rgba(246, 244, 239, .72);   /* 比纸略深一档，看得出是「块」 */
+}
+
+.cfg-pre pre {
+  margin: 0;
+  padding: 14px 58px 14px 16px;    /* 右边留出按钮的位置，不然文字被压 */
+  overflow-x: auto;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: var(--ink-2);
+  scrollbar-width: none;
+}
+
+.cfg-pre pre::-webkit-scrollbar {
+  display: none;
+}
+
+.cfg-pre .copy {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .08em;
+  color: var(--ink-4);
+  cursor: pointer;
+  transition: color .15s, border-color .15s, background-color .15s;
+}
+
+/* 平时几乎隐身，鼠标进到代码块才显形 —— 它不该抢内容的注意力 */
+.cfg-pre:hover .copy {
+  border-color: var(--rule);
+  background: #fff;
+  color: var(--ink-3);
+}
+
+.cfg-pre .copy:hover {
+  color: var(--ink);
+  border-color: var(--rule-firm);
+}
+
+/* 复制成功：只把字变深，不用红色。
+   红在这本书里只表示「需要你看」，复制成功不是那个意思 */
+.cfg-pre .copy.done {
+  color: var(--ink);
+  border-color: var(--rule-firm);
+  background: #fff;
+}
+/* =========================================================
+   依赖行：勾选 + 卸载
+   ========================================================= */
+
+/* 四列变体：复选框 / 名字 / 说明 / 状态 */
+.cfg-list.cols-check > div {
+  grid-template-columns: 15px 96px 1fr auto;
+  align-items: start;              /* 说明换行时，勾选框留在第一行 */
+}
+
+.cfg-check {
+  width: 14px;
+  height: 14px;
+  margin: 4px 0 0;                 /* 和首行文字对齐，不是和整块居中 */
+  accent-color: var(--ink);         /* 勾上是深墨色，不是浏览器蓝 */
+  cursor: pointer;
+}
+
+/* 卸载：行内小字，不是按钮。它很少用，不该抢注意力 */
+.cfg-un {
+  margin-left: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 11px;
+  color: var(--ink-4);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  transition: color .15s;
+}
+
+.cfg-un:hover {
+  color: var(--red);               /* 破坏性动作，悬停时才变红 */
+}
+
+/* 没勾的行：整行退到背景里，一眼看出「这条不算」 */
+.cfg-list.cols-check > div.off dt,
+.cfg-list.cols-check > div.off dd {
+  color: var(--ink-4);
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgba(28, 27, 25, .25);
 }
