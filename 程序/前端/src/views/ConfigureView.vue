@@ -1,22 +1,52 @@
 <script setup lang="ts">
-import PageLayout from '@/components/common/PageLayout.vue';
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import ConfigCover from '@/components/configure/ConfigCover.vue'
+import { SECTIONS, findSection } from '@/mock/setup/setup'
 
+// 全局样式，故意不加 scoped —— 后面五个页面组件共用同一套 cfg- 类
+import '@/components/configure/configure.css'
 
+const route = useRoute()
+const router = useRouter()
 
+// 当前章：URL 里是什么就是什么，没有就回第一章。
+// 不用本地 ref —— 刷新、分享、后退键才不会丢章。
+const current = computed(() => findSection(route.params.tab as string | undefined))
+
+// 总页数补两位：5 → 05
+const total = String(SECTIONS.length).padStart(2, '0')
+
+function go(key: string) {
+  if (key === current.value.key) return   // 点自己就别多压一条历史记录
+  router.push({ name: 'configure', params: { tab: key } })
+}
 </script>
 
 <template>
-  <PageLayout bgColor="#dcd5c5" contentColor="transparent">
-    <h1 class="paper-title">配置</h1>
-    
-    <p class="paper-text">
-      给已经存在的项目装上检查。一次性动作，装完就不用再管。
-      当前可装的是「事后」这一档：Agent 干完活，自动跑一遍判据。
-      一键安装还没做（P4），现在需要手动放一个 hook 文件；
-      装好之后，它会在 Agent 收工时报一次红。
-    </p>
+  <div class="cfg-desk">
+    <div class="cfg-book">
+      <ConfigCover :sections="SECTIONS" :current="current.key" @pick="go" />
 
-  </PageLayout>
+      <section class="cfg-sheet">
+        <header class="cfg-head">
+          <span class="l">
+            <span>诘问</span>
+            <span class="sep"></span>
+            <span>{{ current.head }}</span>
+          </span>
+          <span>共 {{ total }} 页</span>
+        </header>
+
+        <div class="cfg-body">
+          <!-- 第 1 步只有骨架。第 2 步把这里换成 <PageIntro /> 等五个组件 -->
+          <div class="cfg-eyebrow">{{ current.eyebrow }}</div>
+          <h1 class="cfg-h1">{{ current.title }}</h1>
+          <p class="cfg-lead">{{ current.lead }}</p>
+        </div>
+
+        <div class="cfg-no">{{ current.no }} / {{ total }}</div>
+      </section>
+    </div>
+  </div>
 </template>
-
-<style scoped></style>

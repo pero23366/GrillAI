@@ -1,6 +1,6 @@
 import { httpGet, httpPost } from './request'
 import type { Report,CreateReportInput,CreateReportResult } from '@/types/report'
-import { mockFetchReport,mockSubmitReport } from '@/mock/report'
+import { mockFetchReport,mockSubmitReport } from '@/mock/report/report'
 
 const USE_MOCK = import.meta.env.VITE_USE_MOCK === '1'
 //是否使用假数据（后端没接的时候）
