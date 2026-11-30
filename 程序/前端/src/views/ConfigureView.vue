@@ -13,6 +13,8 @@ import { SECTIONS, findSection } from '@/mock/setup/setup'
 import '@/components/configure/book/configure.css'
 import '@/components/configure/book/prose.css' 
 
+import { pingHealth } from '@/api/system'
+pingHealth().then(console.log)
 const route = useRoute()
 const router = useRouter()
 
