@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { onMounted, ref } from 'vue'
+import { fetchDoctor } from '@/api/doctor'
+
 
 // 包名和子命令会随版本变，所以不写死一条。
 // 写死一条过期的，用户会在第三步卡住却不知道为什么。
@@ -20,6 +22,27 @@ async function copyCmd() {
   } catch {
     copied.value = false    // 非 https / 非 localhost，浏览器直接拒绝
   }
+}
+
+const cli = ref<'ok' | 'missing' | 'unknown'>('unknown')
+const cliVersion = ref('')
+
+async function check() {
+  try {
+    // 不传 projectPath：这一行只问"全局有没有 codebuddy"，
+    // 和项目无关，所以不需要先选项目
+    const r = await fetchDoctor()
+    cli.value = r.agent.cliInstalled ? 'ok' : 'missing'
+    cliVersion.value = r.agent.version
+  } catch {
+    cli.value = 'unknown'
+    cliVersion.value = ''
+  }
+}
+onMounted(check)
+
+function cliText() {
+  return cli.value === 'ok' ? '已安装' : cli.value === 'missing' ? '未安装' : '未检测'
 }
 </script>
 
@@ -62,10 +85,12 @@ async function copyCmd() {
 
     <h2>装好之后，三件事要成立</h2>
     <dl class="cfg-list cols-3">
-      <div>
+        <div>
         <dt>命令</dt>
         <dd><code>codebuddy --version</code> 能打印出版本号</dd>
-        <dd class="cfg-st">未检测</dd>
+        <dd class="cfg-st" :class="{ miss: cli === 'missing' }" :title="cliVersion">
+          {{ cliText() }}
+        </dd>
       </div>
       <div>
         <dt>落点</dt>
@@ -84,7 +109,7 @@ async function copyCmd() {
         前两件成立，才轮得到下一页。第三件本来就是空的。
       </div>
       <div class="acts">
-        <button class="cfg-btn ghost" type="button">重新检测</button>
+        <button class="cfg-btn ghost" type="button" @click="check">重新检测</button>
         <button class="cfg-btn" type="button" disabled title="先完成上一步">
           安装 hook
         </button>

@@ -4,6 +4,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers();
 builder.Services.AddScoped<CheckRunner>();
 builder.Services.AddSingleton<ReportStore>();
+builder.Services.AddScoped<Doctor>();
+
 
 
 var app = builder.Build();

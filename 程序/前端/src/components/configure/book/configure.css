@@ -324,6 +324,56 @@
     height: 1px;
     background: var(--rule-firm);
 }
+.cfg-head .sep {
+    width: 18px;
+    height: 1px;
+    background: var(--rule-firm);
+}
+/* 页眉右侧：本机服务状态。整块可点，点一下重探 */
+.cfg-ping {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;              /* 字号/字族跟页眉一致，不自己定 */
+    letter-spacing: inherit;    /* font 简写管不到字距，得单独继承 */
+    color: inherit;             /* button 默认是系统按钮色，不继承会变黑 */
+    cursor: pointer;
+}
+
+/* 小圆点 6px，不是 8px —— 页眉字只有 10px，点再大就抢字了 */
+.cfg-ping .dot {
+    flex: none;                 /* 不加这行，窄屏 flex 收缩时会把它压成 0 宽 */
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ink-3);   /* 已连接：安静的墨色，不新造绿 */
+    transition: background-color .2s;
+}
+
+/* 未连接：全书唯一的红，语义是"需要你处理" */
+.cfg-ping.off .dot {
+    background: var(--red);
+}
+
+/* 检测中：灰点呼吸。只动 opacity，不动 background ——
+   否则会和上面两条 background 规则抢优先级 */
+.cfg-ping.busy .dot {
+    background: var(--ink-4);
+    animation: cfg-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes cfg-pulse {
+    50% { opacity: .25; }
+}
+
+/* 页码和状态之间留一点距离，别粘成一串 */
+.cfg-ping .pages {
+    margin-left: 4px;
+    color: var(--ink-4);
+}
 
 /* 正文滚动区：用 inset 不用 padding —— 滚动条出现在区内侧，四周留白永远固定 */
 .cfg-body {

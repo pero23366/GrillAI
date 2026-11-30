@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ConfigCover from '@/components/configure/book/ConfigCover.vue'
 import PageIntro from '@/components/configure/page/PageIntro.vue'
@@ -8,15 +8,47 @@ import PageAgent from '@/components/configure/page/PageAgent.vue'
 import PageHook from '@/components/configure/page/PageHook.vue'
 import PageDeps from '@/components/configure/page/PageDeps.vue'
 import { SECTIONS, findSection } from '@/mock/setup/setup'
+import { pingHealth } from '@/api/system'   // S1-1 新建的那个探活函数
 
 // 全局样式，故意不加 scoped —— 后面五个页面组件共用同一套 cfg- 类
 import '@/components/configure/book/configure.css'
-import '@/components/configure/book/prose.css' 
+import '@/components/configure/book/prose.css'
 
-import { pingHealth } from '@/api/system'
-pingHealth().then(console.log)
+
 const route = useRoute()
 const router = useRouter()
+
+// 后端在不在。三态：null = 还没探过 / true / false。
+// 不能拿 false 当初始值 —— 页面一进来就会先闪一下"未连接"，那是假信息。
+const online = ref<boolean | null>(null)
+
+// 三态变成一句话。放进 computed，模板里就只剩一个插值，
+// 不用在 HTML 里套两层三元（`a ? : b ? : c` 那种读起来最费劲）
+const statusText = computed(() =>
+  online.value === null ? '检测中…'
+    : online.value ? '本机服务已连接'
+      : '本机服务未连接',
+)
+
+// 探一次。不写 try/catch —— pingHealth 内部已经把失败吞成 false 了，
+// 这里再包一层只是重复
+async function probe() {
+  const r = await pingHealth()
+  online.value = r.online
+}
+
+// 给状态点用：点一下重探。
+// 先把 online 放回 null，让界面立刻变回"检测中…"——
+// 否则用户点完 2 秒内界面一动不动，会以为没点上
+function retry() {
+  online.value = null
+  probe()
+}
+
+// 挂载后探一次。直接传函数引用，不要写成 onMounted(() => probe())；
+// probe 是 async，返回的 Promise 会被 onMounted 忽略，这是预期行为
+onMounted(probe)
+
 
 // 当前章：URL 里是什么就是什么，没有就回第一章。
 // 不用本地 ref —— 刷新、分享、后退键才不会丢章。
@@ -43,7 +75,19 @@ function go(key: string) {
             <span class="sep"></span>
             <span>{{ current.head }}</span>
           </span>
-          <span>共 {{ total }} 页</span>
+                  <button
+            class="cfg-ping"
+            :class="{ off: online === false, busy: online === null }"
+            type="button"
+            :title="online === false ? '点一下重试' : '点一下重新检测'"
+            @click="retry"
+          >
+            <span class="dot"></span>
+            {{ statusText }}
+            <span class="pages">共 {{ total }} 页</span>
+          </button>
+
+
         </header>
 
         <div class="cfg-body">
