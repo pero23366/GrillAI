@@ -18,8 +18,8 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/ReportPage.vue'),
   },
   {
-    path: '/configure',
-    name: 'configure',
+    path: '/configure/:tab?',
+    name:'configure',
     component: () => import('@/views/ConfigureView.vue'),
   },
   {
