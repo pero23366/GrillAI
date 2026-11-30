@@ -11,6 +11,7 @@ import { SECTIONS, findSection } from '@/mock/setup/setup'
 
 // 全局样式，故意不加 scoped —— 后面五个页面组件共用同一套 cfg- 类
 import '@/components/configure/book/configure.css'
+import '@/components/configure/book/prose.css' 
 
 const route = useRoute()
 const router = useRouter()
