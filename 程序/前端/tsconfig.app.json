@@ -6,7 +6,8 @@
     "allowArbitraryExtensions": true,
 
      "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@book/*": ["../../数据/book/*"]
     },
     /* Linting */
     "noUnusedLocals": true,

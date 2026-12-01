@@ -1,6 +1,8 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { fetchDoctor } from '@/api/doctor'
+import { planHook } from '@/api/hook'
 import { readProject, writeProject } from '@/utils/projectPath'
 
 // 包名和子命令会随版本变，所以不写死一条。
@@ -32,25 +34,41 @@ const projectPath = ref(readProject())
 
 const dir = ref<'ok' | 'missing' | 'unknown'>('unknown')
 
+// hook 装没装。plan 接口顺手就能回答，不用另开一个
+const hookInstalled = ref(false)
+const hookChecked = ref(false)      // 区分"没查过"和"查了但没装"
+
 
 async function check() {
   try {
-    // 不传 projectPath：这一行只问"全局有没有 codebuddy"，
-    // 和项目无关，所以不需要先选项目
-    const r = await fetchDoctor(projectPath.value || undefined)
-    
-    cli.value = r.agent.cliInstalled ? 'ok' : 'missing'
-    cliVersion.value = r.agent.version
+    // 两个请求并行：体检四项工具 + 读一下这个项目的 hook 现状。
+    // 串行的话用户要等两轮
+    const [doc, plan] = await Promise.all([
+      fetchDoctor(projectPath.value || undefined),
+      projectPath.value
+        ? planHook(projectPath.value).catch(() => null)   // plan 失败不能连累体检
+        : Promise.resolve(null),
+    ])
 
-     dir.value = projectPath.value
-      ? (r.agent.projectDirExists ? 'ok' : 'missing')
+    cli.value = doc.agent.cliInstalled ? 'ok' : 'missing'
+    cliVersion.value = doc.agent.version
+
+    dir.value = projectPath.value
+      ? (doc.agent.projectDirExists ? 'ok' : 'missing')
       : 'unknown'
+    hookChecked.value = plan !== null
+    hookInstalled.value = plan?.alreadyInstalled ?? false
   } catch {
     cli.value = 'unknown'
     cliVersion.value = ''
     dir.value = 'unknown'
+    hookChecked.value = false
+    hookInstalled.value = false
   }
+
 }
+
+onMounted(check)
 
 function saveProject() {
   const p = projectInput.value.trim()
@@ -67,13 +85,38 @@ function saveProject() {
   writeProject(p)
   check()
 }
+function hookText() {
+  if (!projectPath.value) return '未选项目'
+  if (!hookChecked.value) return '未检测'
+  return hookInstalled.value ? '已安装' : '未安装'
+}
+
+const router = useRouter()
+
+// 前两项为什么不成立。空串 = 都成立。
+// 做成 computed 而不是散在模板里，是因为按钮的 disabled、提示文案、
+// 跳转前的守卫要用同一个判断 —— 三处各写一遍迟早不一致
+const blocker = computed(() => {
+  if (cli.value === 'missing') return 'codebuddy 还没装'
+  if (cli.value === 'unknown') return '还没检测到 codebuddy'
+  if (!projectPath.value) return '还没选项目'
+  if (dir.value === 'missing') return '这个项目里还没有 .codebuddy'
+  if (dir.value === 'unknown') return '还没检查这个项目'
+  return ''
+})
+
+function goHook() {
+  if (blocker.value) return       // 兜底：按钮灰着也能被键盘触发，这里再挡一次
+  router.push('/configure/hook#configMethod')
+}
+
 function cliText() {
   return cli.value === 'ok' ? '已安装' : cli.value === 'missing' ? '未安装' : '未检测'
 }
 // 「未选项目」必须单独说，不能混进「未检测」——
 // 前者要用户去填路径，后者只要再点一次检测，是两种不同的下一步
 function dirText() {
-  if (!projectPath) return '未选项目'
+  if (!projectPath.value) return '未选项目'
   return dir.value === 'ok' ? '已就绪' : dir.value === 'missing' ? '未就绪' : '未检测'
 }
 
@@ -105,12 +148,7 @@ function dirText() {
     </p>
 
     <div class="cfg-pre">
-      <button
-        class="copy"
-        :class="{ done: copied }"
-        type="button"
-        @click="copyCmd"
-      >
+      <button class="copy" :class="{ done: copied }" type="button" @click="copyCmd">
         {{ copied ? '已复制' : '复制' }}
       </button>
       <pre>{{ CMD }}</pre>
@@ -123,14 +161,8 @@ function dirText() {
     </p>
 
     <div class="cfg-pick">
-      <input
-        v-model="projectInput"
-        class="cfg-pick-in"
-        type="text"
-        placeholder="D:\你的项目"
-        spellcheck="false"
-        @keyup.enter="saveProject"
-      />
+      <input v-model="projectInput" class="cfg-pick-in" type="text" placeholder="D:\你的项目" spellcheck="false"
+        @keyup.enter="saveProject" />
       <button type="button" @click="saveProject">用这个项目</button>
     </div>
 
@@ -139,14 +171,14 @@ function dirText() {
 
     <h2>装好之后，三件事要成立</h2>
     <dl class="cfg-list cols-3">
-        <div>
+      <div>
         <dt>命令</dt>
         <dd><code>codebuddy --version</code> 能打印出版本号</dd>
         <dd class="cfg-st" :class="{ miss: cli === 'missing' }" :title="cliVersion">
           {{ cliText() }}
         </dd>
       </div>
-       <div>
+      <div>
         <dt>落点</dt>
         <dd>项目里出现了 <code>.codebuddy/</code> —— hook 配置放这里</dd>
         <dd class="cfg-st" :class="{ miss: projectPath && dir === 'missing' }">
@@ -155,20 +187,31 @@ function dirText() {
       </div>
       <div>
         <dt>hook</dt>
-        <dd>还没装。那是下一页的事，这一页不做</dd>
-        <dd class="cfg-st">未检测</dd>
+        <dd>
+          <template v-if="hookInstalled">已经装好了，下一页可以看 diff 或移除</template>
+          <template v-else>还没装。下一页带你装，写之前先给你看 diff</template>
+        </dd>
+        <dd class="cfg-st" :class="{ miss: hookChecked && !hookInstalled }">
+          {{ hookText() }}
+        </dd>
       </div>
+
     </dl>
 
     <div class="cfg-result">
       <div class="say">
-        前两件成立，才轮得到下一页。第三件本来就是空的。
+        <template v-if="blocker">还差：{{ blocker }}</template>
+        <template v-else-if="hookInstalled">已经装好了。下一页可以看被修改了的内容，也可以只撤掉 hook。</template>
+        <template v-else>两项都成立，可以往下走了。</template>
       </div>
+
+
       <div class="acts">
         <button class="cfg-btn ghost" type="button" @click="check">重新检测</button>
-        <button class="cfg-btn" type="button" disabled title="先完成上一步">
-          安装 hook
+        <button class="cfg-btn" type="button" :disabled="!!blocker" :title="blocker || '去 05 页装 hook'" @click="goHook">
+          {{ hookInstalled ? '去看看已装的 hook' : '下一步：装 hook' }}
         </button>
+
       </div>
     </div>
 

@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Grill.Api.Models;
+using System.Text;
 
 namespace Grill.Api.Services;
 
@@ -15,6 +16,33 @@ public class HookInstaller
         _scriptPath = Path.GetFullPath(
             Path.Combine(env.ContentRootPath, "..", "..", "工具", "hook", "grill-stop.mjs"));
     }
+
+    // 全类共用一个选项：缩进 2 空格、中文不转义。
+    // 三处各写一份的话，迟早有一处忘了写 Encoder
+    private static readonly JsonSerializerOptions JsonOpts = new()
+    {
+        WriteIndented = true,
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
+    /// 先写 .tmp 再改名。同分区内 Move 是原子的，
+    /// 不会出现"写到一半，用户的配置文件成了半截"
+    private static void WriteAtomic(string target, string content)
+    {
+        var tmp = target + ".tmp";
+        try
+        {
+            // false = 不写 BOM。带 BOM 的 JSON 会让一部分解析器直接报错
+            File.WriteAllText(tmp, content, new UTF8Encoding(false));
+            File.Move(tmp, target, overwrite: true);
+        }
+        catch
+        {
+            try { File.Delete(tmp); } catch { /* 删不掉就算了，下次会覆盖 */ }
+            throw;      // 交给 Controller 决定怎么告诉用户
+        }
+    }
+
 
     public HookPlan Plan(string projectPath)
     {
@@ -35,16 +63,132 @@ public class HookInstaller
 
         InsertOurHook(root);
 
-        var after = root.ToJsonString(new JsonSerializerOptions
-        {
-            WriteIndented = true,
-            // 默认编码器会把中文全转成 \uXXXX，用户路径里的中文就没法看了。
-            // 这个 Encoder 只影响"输出是否转义"，写文件场景没有注入风险
-            Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        });
+        var after = root.ToJsonString(JsonOpts);
+
 
         return new HookPlan(target, before, after, true, false);
     }
+
+    public HookApplyResult Apply(string projectPath)
+    {
+        // 先走一遍 plan。预演和真写共用同一套逻辑，
+        // 才不会出现"预演说会变、实际没变"这种不一致
+        var plan = Plan(projectPath);
+
+        // 已经装过：一个字节都不动。幂等不是"小心重复"，是"绝不重复"
+        if (!plan.WillChange)
+            return new HookApplyResult(plan.Target, false, plan.AlreadyInstalled, false, plan.Before);
+
+        // .codebuddy 可能还不存在，这时才建目录 —— plan 阶段绝不建
+        var dir = Path.GetDirectoryName(plan.Target)!;   // 一定有值，路径是我们自己拼的
+        Directory.CreateDirectory(dir);
+
+        // 备份只在"原来就有文件"时做。原来没有，就没有可回滚的东西，
+        // 留一个空 .bak 只会让用户以为有备份
+        var backedUp = false;
+        if (File.Exists(plan.Target))
+        {
+            // 覆盖旧 bak：语义是"最近一次动手之前"。幂等保证了不会每 apply 一次就覆盖一次
+            File.Copy(plan.Target, plan.Target + ".bak", overwrite: true);
+            backedUp = true;
+        }
+
+        WriteAtomic(plan.Target, plan.After);
+
+        return new HookApplyResult(plan.Target, true, false, backedUp, plan.After);
+    }
+
+    public HookApplyResult Remove(string projectPath)
+    {
+        var target = Path.Combine(projectPath, ".codebuddy", "settings.json");
+
+        // 文件都没有，谈不上"移除成功"。changed=false 是实话
+        if (!File.Exists(target))
+            return new HookApplyResult(target, false, false, false, "");
+
+        var before = File.ReadAllText(target);
+
+        var root = JsonNode.Parse(before) as JsonObject
+            ?? throw new JsonException("根节点不是一个对象");
+
+        if (!RemoveOurHook(root))
+            return new HookApplyResult(target, false, false, false, before);
+
+        // 删空了就把容器一起收掉：留 {"hooks":{"Stop":[]}} 比没有更难解释
+        if (root["hooks"] is JsonObject hooks)
+        {
+            if (hooks["Stop"] is JsonArray stops && stops.Count == 0)
+                hooks.Remove("Stop");
+
+            if (hooks.Count == 0)
+                root.Remove("hooks");
+        }
+
+        // 整个文件空了 → 删文件，把项目恢复到"从来没有过这个文件"
+        if (root.Count == 0)
+        {
+            File.Delete(target);
+            return new HookApplyResult(target, true, false, false, "");
+        }
+
+        var after = root.ToJsonString(JsonOpts);
+
+        // 关键一步：如果删完之后的语义和我们动手之前完全一样，
+        // 直接把 .bak 拷回去。这样用户的原始缩进、字段顺序一个字节都没变 ——
+        // 验收第 5 条"逐字节相同"只有这条路能满足，重新序列化永远做不到
+        var bak = target + ".bak";
+        if (File.Exists(bak))
+        {
+            try
+            {
+                if (JsonNode.DeepEquals(root, JsonNode.Parse(File.ReadAllText(bak))))
+                {
+                    File.Copy(bak, target, overwrite: true);
+                    return new HookApplyResult(target, true, false, false, after);
+                }
+            }
+            catch
+            {
+                // .bak 本身坏了，就不走"整份拷回"这条路，按普通写回处理
+            }
+        }
+
+        WriteAtomic(target, after);
+        return new HookApplyResult(target, true, false, false, after);
+    }
+
+    /// 只删含 grill-stop.mjs 的条目。别人的 hook 一条都不能碰
+    private static bool RemoveOurHook(JsonObject root)
+    {
+        if (root["hooks"]?["Stop"] is not JsonArray stops) return false;
+
+        var removed = false;
+
+        // 倒着遍历：正着删会让后面的索引整体前移，跳过下一个元素 ——
+        // 这是所有"边遍历边删除"里最常见的 bug
+        for (var i = stops.Count - 1; i >= 0; i--)
+        {
+            if (stops[i]?["hooks"] is not JsonArray cmds) continue;
+
+            // 一组里可能混着别人的和我们自己的 command，逐个看
+            for (var j = cmds.Count - 1; j >= 0; j--)
+            {
+                var cmd = cmds[j]?["command"]?.GetValue<string>();
+                if (cmd is null || !cmd.Contains("grill-stop.mjs", StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                cmds.RemoveAt(j);
+                removed = true;
+            }
+
+            // 这一组的 hooks 空了 → 整组删掉，空组是垃圾
+            if (cmds.Count == 0) stops.RemoveAt(i);
+        }
+
+        return removed;
+    }
+
+
 
     /// 我们的 hook 在不在。只认 command 里含 grill-stop.mjs 的那条，
     /// 别的 hook 一律不算

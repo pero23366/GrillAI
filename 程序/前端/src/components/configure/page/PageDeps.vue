@@ -1,6 +1,17 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { fetchDoctor } from '@/api/doctor'
+import book from '@book/tier1.json'
+
+// tier1.json 里每条判据的形状（只用得到 id 和 tools）
+type BookPage = { id: string; tools?: string[] }
+
+// 这个工具被几条判据需要。
+// node 特殊：check.mjs 本身就跑在 node 上，所以是"全部"
+function needCount(tool: string) {
+  const pages = book as BookPage[]
+  return pages.filter((p) => tool === 'node' || (p.tools ?? []).includes(tool)).length
+}
 
 type Status = 'ok' | 'missing' | 'unknown'
 
@@ -15,10 +26,11 @@ interface DepRow {
 
 const META = [
   { id: 'dotnet', why: '本机服务：跑检测、出报告、写 hook 配置', group: 'product' as const },
-  { id: 'node', why: '8 条判据要靠它读文件、跑正则', group: 'judge' as const },
-  { id: 'git', why: '1 条：.env 有没有被提交进仓库', group: 'judge' as const },
-  { id: 'npm', why: '1 条：依赖里有没有已知漏洞', group: 'judge' as const },
+  { id: 'node', why: `全部 ${needCount('node')} 条判据都由它执行`, group: 'judge' as const },
+  { id: 'git', why: `${needCount('git')} 条：.env 有没有被提交进仓库`, group: 'judge' as const },
+  { id: 'npm', why: `${needCount('npm')} 条：依赖里有没有已知漏洞`, group: 'judge' as const },
 ]
+
 
 const rows = ref<DepRow[]>(
   META.map((m) => ({ ...m, label: m.id, status: 'unknown', version: '' })),
@@ -138,8 +150,8 @@ const missingText = computed(() => {
         <dd>{{ d.why }}</dd>
         <dd class="cfg-st" :class="{ miss: d.status === 'missing' }" :title="d.version">
           {{ statusText(d) }}
-          <button v-if="d.status === 'ok'" class="cfg-un" type="button">卸载</button>
         </dd>
+
 
       </div>
     </dl>
@@ -161,8 +173,9 @@ const missingText = computed(() => {
         失败就停在这一步，不会跳过。
       </li>
       <li>
-        <b>命令行</b> —— 复制命令，在自己的终端里跑一遍，回来点「重新检测」。
+        <b>命令行</b> —— 复制命令，在自己的终端里跑一遍，回来刷新这一页。
       </li>
+
     </ol>
 
     <div class="cfg-mv">
@@ -182,24 +195,25 @@ const missingText = computed(() => {
         </div>
         <div>
           <dt>回滚</dt>
-          <dd class="zh">每行右边的「卸载」，只撤销它装的那一个</dd>
+          <dd class="zh">用你自己装它的方式卸（控制面板、包管理器）。这一页不提供卸载</dd>
         </div>
       </dl>
     </div>
 
-    <h2>卸载</h2>
+    <h2>这一页不卸载任何东西</h2>
     <p>
-      装错了、或者哪天不用了：每一行右边有「卸载」。它只撤销自己装的那一个——
-      不删你的项目，也不动系统里别的东西。
+      上面列的 node、git、npm 大概率是你早就装好的，不是这一页装的。
+      谁装的谁卸——用系统控制面板或你自己的包管理器，比这里一个按钮可靠得多。
     </p>
     <p>
-      取消勾选不是卸载：勾选只影响「这次要装什么」，已装的不会因为你取消勾选就被删掉。
+      取消勾选也不会删掉任何东西：勾选只决定「这次要装哪几个」，
+      已经装好的照旧在那儿，你的其他项目还在用它们。
     </p>
 
+
     <p class="cfg-footnote">
-      本页是样张：状态和条数都是假的，勾选只改页面上的字，不会真的下载或卸载。
-      「8 条判据靠 Node.js」这个数要等 <code>tier1.json</code> 加上
-      <code>requires</code> 字段才是真的。
+      本页是样张：状态来自本机实际检测，但「一键下载」还是灰的，
+      点了不会真的跑命令；勾选只改页面上的字。
     </p>
   </article>
 </template>

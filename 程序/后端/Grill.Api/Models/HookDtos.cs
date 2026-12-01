@@ -14,3 +14,12 @@ public record HookPlan(
     string After,             // 合并之后的完整内容
     bool WillChange,          // 会不会真的改变文件
     bool AlreadyInstalled);   // 幂等命中的提示
+
+/// apply 和 plan 的结果不一样：plan 关心"会变成什么"，
+/// apply 还要交代"到底写没写、有没有留备份"
+public record HookApplyResult(
+    string Target,
+    bool Changed,            // 这次真的写盘了吗
+    bool AlreadyInstalled,   // 幂等命中，所以没写
+    bool BackedUp,           // 有没有生成 .bak
+    string After);           // 写完之后文件的内容

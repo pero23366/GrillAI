@@ -313,25 +313,6 @@
   cursor: pointer;
 }
 
-/* 卸载：行内小字，不是按钮。它很少用，不该抢注意力 */
-.cfg-un {
-  margin-left: 10px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  font-size: 11px;
-  color: var(--ink-4);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-  cursor: pointer;
-  transition: color .15s;
-}
-
-.cfg-un:hover {
-  color: var(--red);               /* 破坏性动作，悬停时才变红 */
-}
-
 /* 没勾的行：整行退到背景里，一眼看出「这条不算」 */
 .cfg-list.cols-check > div.off dt,
 .cfg-list.cols-check > div.off dd {
