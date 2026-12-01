@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { fetchDoctor } from '@/api/doctor'
-
+import { readProject, writeProject } from '@/utils/projectPath'
 
 // 包名和子命令会随版本变，所以不写死一条。
 // 写死一条过期的，用户会在第三步卡住却不知道为什么。
@@ -27,23 +27,56 @@ async function copyCmd() {
 const cli = ref<'ok' | 'missing' | 'unknown'>('unknown')
 const cliVersion = ref('')
 
+const projectInput = ref(readProject())
+const projectPath = ref(readProject())
+
+const dir = ref<'ok' | 'missing' | 'unknown'>('unknown')
+
+
 async function check() {
   try {
     // 不传 projectPath：这一行只问"全局有没有 codebuddy"，
     // 和项目无关，所以不需要先选项目
-    const r = await fetchDoctor()
+    const r = await fetchDoctor(projectPath.value || undefined)
+    
     cli.value = r.agent.cliInstalled ? 'ok' : 'missing'
     cliVersion.value = r.agent.version
+
+     dir.value = projectPath.value
+      ? (r.agent.projectDirExists ? 'ok' : 'missing')
+      : 'unknown'
   } catch {
     cli.value = 'unknown'
     cliVersion.value = ''
+    dir.value = 'unknown'
   }
 }
-onMounted(check)
 
+function saveProject() {
+  const p = projectInput.value.trim()
+
+  if (!p) {
+    // 清空也是一种合法操作：清掉回显，状态回到"未选项目"
+    projectPath.value = ''
+    writeProject('')
+    dir.value = 'unknown'
+    return
+  }
+
+  projectPath.value = p
+  writeProject(p)
+  check()
+}
 function cliText() {
   return cli.value === 'ok' ? '已安装' : cli.value === 'missing' ? '未安装' : '未检测'
 }
+// 「未选项目」必须单独说，不能混进「未检测」——
+// 前者要用户去填路径，后者只要再点一次检测，是两种不同的下一步
+function dirText() {
+  if (!projectPath) return '未选项目'
+  return dir.value === 'ok' ? '已就绪' : dir.value === 'missing' ? '未就绪' : '未检测'
+}
+
 </script>
 
 <template>
@@ -83,6 +116,27 @@ function cliText() {
       <pre>{{ CMD }}</pre>
     </div>
 
+    <h2>先选项目</h2>
+    <p>
+      hook 是写进项目里的，所以得先知道是哪个项目。
+      这里选的路径，05 页会接着用，不用再填一次。
+    </p>
+
+    <div class="cfg-pick">
+      <input
+        v-model="projectInput"
+        class="cfg-pick-in"
+        type="text"
+        placeholder="D:\你的项目"
+        spellcheck="false"
+        @keyup.enter="saveProject"
+      />
+      <button type="button" @click="saveProject">用这个项目</button>
+    </div>
+
+    <p v-if="projectPath" class="cfg-pick-echo">当前：{{ projectPath }}</p>
+
+
     <h2>装好之后，三件事要成立</h2>
     <dl class="cfg-list cols-3">
         <div>
@@ -92,10 +146,12 @@ function cliText() {
           {{ cliText() }}
         </dd>
       </div>
-      <div>
+       <div>
         <dt>落点</dt>
         <dd>项目里出现了 <code>.codebuddy/</code> —— hook 配置放这里</dd>
-        <dd class="cfg-st">未检测</dd>
+        <dd class="cfg-st" :class="{ miss: projectPath && dir === 'missing' }">
+          {{ dirText() }}
+        </dd>
       </div>
       <div>
         <dt>hook</dt>

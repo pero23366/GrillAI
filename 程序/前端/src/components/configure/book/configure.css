@@ -405,6 +405,53 @@
     z-index: 4;
 }
 
+/* ---------------- 选项目：输入框 + 按钮 ---------------- */
+
+.cfg-pick {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.cfg-pick-in {
+    flex: 1;
+    min-width: 0;                 /* 不加这行，一条长路径会把整行顶出纸外 */
+    padding: 8px 10px;
+    border: 1px solid var(--rule-firm);
+    border-radius: 3px;
+    background: #fff;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--ink);
+}
+
+.cfg-pick-in:focus {
+    outline: none;
+    border-color: var(--ink-3);
+}
+
+/* 路径回显：小字。Windows 路径没有空格，靠 break-all 才换行 */
+.cfg-pick-echo {
+    margin-top: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-4);
+    word-break: break-all;
+}
+
+/* 临时：等 .cfg-btn 补齐后删掉 */
+.cfg-pick button {
+    flex: none;
+    padding: 0 14px;
+    border: 1px solid var(--ink);
+    border-radius: 3px;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+
 /* ===== ≤720：摊开 → 竖起来。装订从上边进，孔沿上边缘横排 ===== */
 @media (max-width: 720px) {
   .cfg-desk {
