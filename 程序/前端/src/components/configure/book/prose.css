@@ -233,122 +233,208 @@
     line-height: 1.85;
     color: var(--ink-4);
 }
+
 /* =========================================================
    代码块（整本书唯一带交互的排版元素）
    ========================================================= */
 
 .cfg-pre {
-  position: relative;              /* 复制按钮靠它定位 */
-  margin-top: 14px;
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  background: rgba(246, 244, 239, .72);   /* 比纸略深一档，看得出是「块」 */
+    position: relative;
+    margin-top: 16px;
+    /* 不要四边框和圆角：那是卡片，不是书里的引文。
+       一条左侧竖线就够，靠底色和纸区分 */
+    border-left: 2px solid var(--rule-firm);
+    background: rgba(28, 27, 25, .045);
 }
+
 
 .cfg-pre pre {
-  margin: 0;
-  padding: 14px 58px 14px 16px;    /* 右边留出按钮的位置，不然文字被压 */
-  overflow-x: auto;
-  font-family: var(--mono);
-  font-size: 12.5px;
-  line-height: 1.75;
-  color: var(--ink-2);
-  scrollbar-width: none;
+    margin: 0;
+    padding: 15px 58px 15px 18px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.95;
+    /* 1.75 → 1.95：JSON 的层级靠行距分块，挤在一起就成了一坨 */
+    color: #33302a;
+    /* 比 --ink-2 深一档，代码要比正文实 */
+    scrollbar-width: none;
 }
 
+
 .cfg-pre pre::-webkit-scrollbar {
-  display: none;
+    display: none;
 }
 
 .cfg-pre .copy {
-  position: absolute;
-  top: 7px;
-  right: 7px;
-  padding: 4px 9px;
-  border: 1px solid transparent;
-  border-radius: 3px;
-  background: transparent;
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: .08em;
-  color: var(--ink-4);
-  cursor: pointer;
-  transition: color .15s, border-color .15s, background-color .15s;
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    padding: 4px 9px;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    background: transparent;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .08em;
+    color: var(--ink-4);
+    cursor: pointer;
+    transition: color .15s, border-color .15s, background-color .15s;
 }
 
 /* 平时几乎隐身，鼠标进到代码块才显形 —— 它不该抢内容的注意力 */
 .cfg-pre:hover .copy {
-  border-color: var(--rule);
-  background: #fff;
-  color: var(--ink-3);
+    border-color: var(--rule);
+    background: #fff;
+    color: var(--ink-3);
 }
 
 .cfg-pre .copy:hover {
-  color: var(--ink);
-  border-color: var(--rule-firm);
+    color: var(--ink);
+    border-color: var(--rule-firm);
 }
 
 /* 复制成功：只把字变深，不用红色。
    红在这本书里只表示「需要你看」，复制成功不是那个意思 */
 .cfg-pre .copy.done {
-  color: var(--ink);
-  border-color: var(--rule-firm);
-  background: #fff;
+    color: var(--ink);
+    border-color: var(--rule-firm);
+    background: #fff;
 }
+
 /* =========================================================
    依赖行：勾选 + 卸载
    ========================================================= */
 
 /* 四列变体：复选框 / 名字 / 说明 / 状态 */
-.cfg-list.cols-check > div {
-  grid-template-columns: 15px 96px 1fr auto;
-  align-items: start;              /* 说明换行时，勾选框留在第一行 */
+.cfg-list.cols-check>div {
+    grid-template-columns: 15px 96px 1fr auto;
+    align-items: start;
+    /* 说明换行时，勾选框留在第一行 */
 }
 
 .cfg-check {
-  width: 14px;
-  height: 14px;
-  margin: 4px 0 0;                 /* 和首行文字对齐，不是和整块居中 */
-  accent-color: var(--ink);         /* 勾上是深墨色，不是浏览器蓝 */
-  cursor: pointer;
+    width: 14px;
+    height: 14px;
+    margin: 4px 0 0;
+    /* 和首行文字对齐，不是和整块居中 */
+    accent-color: var(--ink);
+    /* 勾上是深墨色，不是浏览器蓝 */
+    cursor: pointer;
 }
 
 /* 没勾的行：整行退到背景里，一眼看出「这条不算」 */
-.cfg-list.cols-check > div.off dt,
-.cfg-list.cols-check > div.off dd {
-  color: var(--ink-4);
-  text-decoration: line-through;
-  text-decoration-thickness: 1px;
-  text-decoration-color: rgba(28, 27, 25, .25);
+.cfg-list.cols-check>div.off dt,
+.cfg-list.cols-check>div.off dd {
+    color: var(--ink-4);
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+    text-decoration-color: rgba(28, 27, 25, .25);
 }
 
 /* ===== 721–1000：书壳收窄，别把纸挤死 ===== */
 @media (min-width: 721px) and (max-width: 1000px) {
-  .cfg-desk { --gutter: 66px; }          /* 只在 desk 上覆盖，桌面档的 96 不动 */
-  .cfg-cover { width: 210px; padding: 32px 18px 26px 22px; }
-  .cfg-cover-title { font-size: 21px; }
-  .cfg-cover-rule { margin: 16px 0 20px; }
-  .cfg-toc button { grid-template-columns: 22px 1fr auto; gap: 8px;
-                    padding: 11px 8px 11px 10px; margin-left: -10px; }
-  .cfg-toc .t { font-size: 14px; }
-  .cfg-quote { margin-top: 30px; font-size: 12.5px; line-height: 1.9; }
-  .cfg-head { right: 26px; }
-  .cfg-body { inset: 46px 26px 56px var(--gutter); }   /* 左边跟 gutter 走 */
-  .cfg-no { right: 26px; }
-  .cfg-list > div { grid-template-columns: 96px 1fr; gap: 14px; }
-  .cfg-tbl .tr { grid-template-columns: 72px 1fr 1fr; gap: 12px; }
+    .cfg-desk {
+        --gutter: 66px;
+    }
+
+    /* 只在 desk 上覆盖，桌面档的 96 不动 */
+    .cfg-cover {
+        width: 210px;
+        padding: 32px 18px 26px 22px;
+    }
+
+    .cfg-cover-title {
+        font-size: 21px;
+    }
+
+    .cfg-cover-rule {
+        margin: 16px 0 20px;
+    }
+
+    .cfg-toc button {
+        grid-template-columns: 22px 1fr auto;
+        gap: 8px;
+        padding: 11px 8px 11px 10px;
+        margin-left: -10px;
+    }
+
+    .cfg-toc .t {
+        font-size: 14px;
+    }
+
+    .cfg-quote {
+        margin-top: 30px;
+        font-size: 12.5px;
+        line-height: 1.9;
+    }
+
+    .cfg-head {
+        right: 26px;
+    }
+
+    .cfg-body {
+        inset: 46px 26px 56px var(--gutter);
+    }
+
+    /* 左边跟 gutter 走 */
+    .cfg-no {
+        right: 26px;
+    }
+
+    .cfg-list>div {
+        grid-template-columns: 96px 1fr;
+        gap: 14px;
+    }
+
+    .cfg-tbl .tr {
+        grid-template-columns: 72px 1fr 1fr;
+        gap: 12px;
+    }
 }
-@media(max-width:720px){
-     /* 排版降级 */
-  .cfg-list > div { grid-template-columns: 1fr; gap: 3px; }   /* 名字/说明上下排 */
-  .cfg-list.cols-check > div { grid-template-columns: 15px 1fr; }
-  .cfg-list.cols-check > div > dt,
-  .cfg-list.cols-check > div > dd { grid-column: 2; }         /* 全部压到勾选框右侧 */
 
-  .cfg-req { grid-template-columns: 1fr 1fr; }                /* 四格 → 2×2 */
-  .cfg-req > div:nth-child(3) { padding-left: 0; border-left: 0; }
-  .cfg-req > div:nth-child(n+3) { border-top: 1px solid var(--rule); }
+@media(max-width:720px) {
 
-  .cfg-tbl { overflow-x: auto; }                              /* 三列压不下，允许横滑 */
-  .cfg-tbl .tr { min-width: 430px; grid-template-columns: 64px 1fr 1fr; gap: 12px; }
+    /* 排版降级 */
+    .cfg-list>div {
+        grid-template-columns: 1fr;
+        gap: 3px;
+    }
+
+    /* 名字/说明上下排 */
+    .cfg-list.cols-check>div {
+        grid-template-columns: 15px 1fr;
+    }
+
+    .cfg-list.cols-check>div>dt,
+    .cfg-list.cols-check>div>dd {
+        grid-column: 2;
+    }
+
+    /* 全部压到勾选框右侧 */
+
+    .cfg-req {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    /* 四格 → 2×2 */
+    .cfg-req>div:nth-child(3) {
+        padding-left: 0;
+        border-left: 0;
+    }
+
+    .cfg-req>div:nth-child(n+3) {
+        border-top: 1px solid var(--rule);
+    }
+
+    .cfg-tbl {
+        overflow-x: auto;
+    }
+
+    /* 三列压不下，允许横滑 */
+    .cfg-tbl .tr {
+        min-width: 430px;
+        grid-template-columns: 64px 1fr 1fr;
+        gap: 12px;
+    }
 }

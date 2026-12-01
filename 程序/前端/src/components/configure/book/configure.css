@@ -121,12 +121,37 @@
 /* ---------------- 目录 ---------------- */
 
 .cfg-toc {
+    position: relative;
     list-style: none;
     margin: 0;
     padding: 0;
     display: flex;
     flex-direction: column;
 }
+
+/* 目录里的红线：一根独立的线，靠 transform 滑动 */
+.cfg-toc-ink {
+    position: absolute;
+    left: -12px;
+    /* 对齐 button 左边缘（button 有 margin-left: -12px） */
+    top: 0;
+    width: 2px;
+    height: 0;
+    background: var(--red);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        transform .3s cubic-bezier(.22, .61, .36, 1),
+        height .3s cubic-bezier(.22, .61, .36, 1),
+        width .3s cubic-bezier(.22, .61, .36, 1),
+        opacity .2s ease;
+}
+
+
+.cfg-toc.ready .cfg-toc-ink {
+    opacity: 1;
+}
+
 
 .cfg-toc button {
     width: 100%;
@@ -153,12 +178,11 @@
     background: rgba(255, 255, 255, .035);
 }
 
-/* 当前章：红色竖条 + 略亮的底。红是全书唯一的强调色 */
 .cfg-toc button.is-on {
     color: #fbf7ec;
-    border-left-color: var(--red);
-    /* 只改颜色，宽度沿用基础的 2px */
     background: rgba(255, 255, 255, .05);
+    border-left-color: transparent;
+    /* 线交给 .cfg-toc-ink，这里只留 2px 占位 */
 }
 
 .cfg-toc button.is-on .no {
@@ -247,6 +271,8 @@
 
 .cfg-sheet {
     position: relative;
+    --pen-top: 46px;
+    --pen-right: 10px;
     flex: 1;
     min-width: 0;
     /* 不加这行，长内容会把 flex 子项撑破容器 */
@@ -259,6 +285,38 @@
     background-blend-mode: multiply;
     box-shadow: 0 26px 60px -34px rgba(72, 58, 34, .55);
 }
+
+/* 笔：沿纸的右缘上下滑，代替滚动条 */
+.cfg-pen {
+    position: absolute;
+    right: 10px;
+    top: 46px;
+    width: 20px;
+    height: 22px;
+    /* ⚠️ 改这里必须同步改脚本里的 PEN_H */
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0;
+    will-change: transform;
+}
+
+/* 笔走过的墨迹：越靠近笔尖越深，像刚写完还没干 */
+.cfg-pen-ink {
+    position: absolute;
+    right: 22px;
+    top: 40px;
+    width: 2px;
+    height: 0;
+    z-index: 2;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(to bottom,
+            rgba(84, 70, 46, .02) 0,
+            rgba(84, 70, 46, .12) 55%,
+            rgba(84, 70, 46, .30) 92%,
+            rgba(84, 70, 46, .42) 100%);
+}
+
 
 /* 装订暗部：靠脊那一侧背光。没这道渐变，纸就是一块贴屏幕上的纯色 */
 .cfg-sheet::before {
@@ -319,11 +377,6 @@
     gap: 10px;
 }
 
-.cfg-head .sep {
-    width: 18px;
-    height: 1px;
-    background: var(--rule-firm);
-}
 
 .cfg-head .sep {
     width: 18px;
@@ -805,9 +858,16 @@
 
     .cfg-toc button.is-on {
         border-left-color: transparent;
-        border-bottom-color: var(--red);
-        /* 红条跟着书一起转 90° */
+        border-bottom-color: transparent;
+        /* 同样交给 ink */
         background: none;
+    }
+
+    .cfg-toc-ink {
+        left: 0;
+        top: auto;
+        bottom: 0;
+        /* 竖条转横条：贴到字底下 */
     }
 
     .cfg-toc .p {
@@ -816,8 +876,10 @@
 
     /* p.03 这种页码，横条里太挤 */
     .cfg-sheet {
-        border-radius: 0 0 2px 2px;
+        --pen-top: calc(var(--gutter) + 38px);
+        --pen-right: 2px;
     }
+
 
     /* 装订暗部：从左往右 → 从上往下 */
     .cfg-sheet::before {
@@ -879,4 +941,40 @@
         gap: 2px;
     }
 
+    .cfg-pen {
+        top: var(--pen-top);
+        right: var(--pen-right);
+    }
+
+    .cfg-pen-ink {
+        top: calc(var(--pen-top) - 6px);
+        /* 这 6px 就是"线尾收进笔身"的那一下 */
+        right: calc(var(--pen-right) + 12px);
+    }
+
+    /* 选项目：375 下输入框+按钮会挤，按钮换到下一行 */
+    .cfg-pick {
+        flex-wrap: wrap;
+    }
+
+    .cfg-pick-in {
+        flex: 1 1 100%;
+        /* 输入框独占一行 */
+    }
+
+    /* diff 的「收起」是 absolute 定位，窄屏会压住下面的 JSON */
+    .cfg-diff .close {
+        position: static;
+        display: block;
+        margin: 0 12px 12px auto;
+    }
+
+    /* 结果区的按钮：小屏上让它占满，别挤成两个小方块 */
+    .cfg-result .acts {
+        width: 100%;
+    }
+
+    .cfg-result .acts .cfg-btn {
+        flex: 1;
+    }
 }
