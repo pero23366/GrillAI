@@ -325,6 +325,65 @@
     background: var(--rule-firm);
 }
 
+.cfg-head .sep {
+    width: 18px;
+    height: 1px;
+    background: var(--rule-firm);
+}
+
+/* 页眉右侧：本机服务状态。整块可点，点一下重探 */
+.cfg-ping {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    /* 字号/字族跟页眉一致，不自己定 */
+    letter-spacing: inherit;
+    /* font 简写管不到字距，得单独继承 */
+    color: inherit;
+    /* button 默认是系统按钮色，不继承会变黑 */
+    cursor: pointer;
+}
+
+/* 小圆点 6px，不是 8px —— 页眉字只有 10px，点再大就抢字了 */
+.cfg-ping .dot {
+    flex: none;
+    /* 不加这行，窄屏 flex 收缩时会把它压成 0 宽 */
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ink-3);
+    /* 已连接：安静的墨色，不新造绿 */
+    transition: background-color .2s;
+}
+
+/* 未连接：全书唯一的红，语义是"需要你处理" */
+.cfg-ping.off .dot {
+    background: var(--red);
+}
+
+/* 检测中：灰点呼吸。只动 opacity，不动 background ——
+   否则会和上面两条 background 规则抢优先级 */
+.cfg-ping.busy .dot {
+    background: var(--ink-4);
+    animation: cfg-pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes cfg-pulse {
+    50% {
+        opacity: .25;
+    }
+}
+
+/* 页码和状态之间留一点距离，别粘成一串 */
+.cfg-ping .pages {
+    margin-left: 4px;
+    color: var(--ink-4);
+}
+
 /* 正文滚动区：用 inset 不用 padding —— 滚动条出现在区内侧，四周留白永远固定 */
 .cfg-body {
     position: absolute;
@@ -355,85 +414,469 @@
     z-index: 4;
 }
 
+/* ---------------- 选项目：输入框 + 按钮 ---------------- */
+
+.cfg-pick {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.cfg-pick-in {
+    flex: 1;
+    min-width: 0;
+    /* 不加这行，一条长路径会把整行顶出纸外 */
+    padding: 8px 10px;
+    border: 1px solid var(--rule-firm);
+    border-radius: 3px;
+    background: #fff;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--ink);
+}
+
+.cfg-pick-in:focus {
+    outline: none;
+    border-color: var(--ink-3);
+}
+
+/* 路径回显：小字。Windows 路径没有空格，靠 break-all 才换行 */
+.cfg-pick-echo {
+    margin-top: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-4);
+    word-break: break-all;
+}
+
+/* 临时：等 .cfg-btn 补齐后删掉 */
+.cfg-pick button {
+    flex: none;
+    padding: 0 14px;
+    border: 1px solid var(--ink);
+    border-radius: 3px;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 12.5px;
+    cursor: pointer;
+}
+
+/* ---------------- 结果区 + 按钮（03/04/05 共用） ---------------- */
+
+.cfg-result {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 20px;
+    padding: 12px 14px;
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    background: rgba(246, 244, 239, .6);
+}
+
+.cfg-result .say {
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--ink-2);
+}
+
+.cfg-result .acts {
+    display: flex;
+    flex: none;
+    gap: 8px;
+}
+
+/* ---------------- 「这一步会动什么」小表 ---------------- */
+
+.cfg-mv {
+    margin-top: 16px;
+    border-top: 1px solid var(--rule-firm);
+    border-bottom: 1px solid var(--rule);
+}
+
+.cfg-mv .hd {
+    padding: 10px 0 8px;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .2em;
+    color: var(--ink-4);
+}
+
+.cfg-mv dl {
+    margin: 0;
+}
+
+.cfg-mv dl>div {
+    display: grid;
+    grid-template-columns: 76px 1fr;
+    gap: 14px;
+    padding: 9px 0;
+    border-top: 1px solid var(--rule);
+    align-items: baseline;
+}
+
+.cfg-mv dt {
+    font-family: var(--serif);
+    font-size: 13px;
+    color: var(--ink);
+}
+
+.cfg-mv dd {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--ink-2);
+    word-break: break-all;
+    /* 路径不换行会把纸撑宽 */
+}
+
+
+.cfg-btn {
+    padding: 8px 16px;
+    border: 1px solid var(--ink);
+    border-radius: 3px;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+    transition: opacity .15s, background-color .15s, border-color .15s;
+}
+
+/* 灰掉的按钮必须真的不响应鼠标，否则等于骗人 */
+.cfg-btn:disabled {
+    opacity: .38;
+    cursor: not-allowed;
+}
+
+.cfg-btn.ghost {
+    border-color: var(--rule-firm);
+    background: none;
+    color: var(--ink-2);
+}
+
+.cfg-btn.ghost:hover:not(:disabled) {
+    border-color: var(--ink-3);
+    color: var(--ink);
+}
+
+/* 移除：破坏性动作，红边不填色。填满红太吓人，它不该比"注入"更显眼 */
+.cfg-btn.danger {
+    border-color: var(--red);
+    background: none;
+    color: var(--red);
+}
+
+/* 操作成功的一句话。和 .cfg-note 对称：一个红边一个灰边 */
+.cfg-ok {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-left: 2px solid var(--rule-firm);
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--ink-2);
+}
+
+
+/* ---------------- 05 页：目标项目 / diff 面板 ---------------- */
+
+/* 目标项目：一行小字，跟在导语后面 */
+.cfg-target {
+    margin-top: 18px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--ink-4);
+    word-break: break-all;
+}
+
+.cfg-target code {
+    color: var(--ink-2);
+}
+
+/* 没选项目时的引导。左边一条线，和正文区分开 */
+.cfg-note {
+    margin-top: 18px;
+    padding: 12px 14px;
+    border-left: 2px solid var(--red);
+    background: rgba(178, 58, 46, .04);
+    font-size: 13.5px;
+    line-height: 1.8;
+    color: var(--ink-2);
+}
+
+.cfg-note a {
+    color: var(--red);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+/* 请求失败：红字，不占太大空间 */
+.cfg-err {
+    margin-top: 14px;
+    font-size: 13px;
+    line-height: 1.8;
+    color: var(--red);
+    word-break: break-all;
+}
+
+/* diff 面板：一个框，里面左右两栏 */
+.cfg-diff {
+    position: relative;
+    margin-top: 16px;
+    border: 1px solid var(--rule-firm);
+    border-radius: 3px;
+    background: rgba(246, 244, 239, .72);
+}
+
+.cfg-diff .hd {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--rule);
+}
+
+.cfg-diff .path {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--ink-3);
+    word-break: break-all;
+}
+
+/* 结论标签：红只用在"会新增"，其他两种是灰的 */
+.cfg-diff .tag {
+    flex: none;
+    padding: 2px 7px;
+    border: 1px solid var(--rule-firm);
+    border-radius: 2px;
+    font-size: 10.5px;
+    color: var(--ink-4);
+}
+
+.cfg-diff .tag.hot {
+    border-color: var(--red);
+    color: var(--red);
+}
+
+.cfg-diff .cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+}
+
+.cfg-diff .col {
+    min-width: 0;
+    /* 不加这行，长 JSON 会把两列撑到不等宽 */
+}
+
+.cfg-diff .col+.col {
+    border-left: 1px solid var(--rule);
+}
+
+.cfg-diff .k {
+    padding: 8px 12px 0;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .1em;
+    color: var(--ink-4);
+}
+
+.cfg-diff pre {
+    margin: 6px 0 0;
+    padding: 0 12px 12px;
+    max-height: 240px;
+    overflow: auto;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    line-height: 1.7;
+    color: var(--ink-2);
+    white-space: pre;
+    /* 保 JSON 缩进，长行横向滚而不是折 */
+}
+
+.cfg-diff .close {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    padding: 3px 8px;
+    border: 1px solid var(--rule);
+    border-radius: 2px;
+    background: #fff;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--ink-4);
+    cursor: pointer;
+}
+
+/* 表格里的跳转入口。不抢正文，但要一眼看出能点 */
+.jump {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--red);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+/* 锚点跳转时标题别贴到正文区顶边（.cfg-body 是独立滚动容器） */
+.cfg-body h2 {
+    scroll-margin-top: 14px;
+}
+
+
 /* ===== ≤720：摊开 → 竖起来。装订从上边进，孔沿上边缘横排 ===== */
 @media (max-width: 720px) {
-  .cfg-desk {
-    --gutter: 42px;
-    padding: 10px 10px 14px;
-    place-items: stretch;      /* center 会按内容宽，横条撑不满整屏 */
-  }
+    .cfg-desk {
+        --gutter: 42px;
+        padding: 10px 10px 14px;
+        place-items: stretch;
+        /* center 会按内容宽，横条撑不满整屏 */
+    }
 
-  .cfg-book {
-    flex-direction: column;    /* 左壳+右纸 → 上壳+下纸 */
-    width: 100%;
-    min-width: 0;              /* 目录 nowrap，不给 0 会按 max-content 把整本书撑宽 */
-    max-height: none;
-    min-height: 420px;         /* 高度交给 desk 的 flex:1 拉伸，不写死 dvh */
-  }
+    .cfg-book {
+        flex-direction: column;
+        /* 左壳+右纸 → 上壳+下纸 */
+        width: 100%;
+        min-width: 0;
+        /* 目录 nowrap，不给 0 会按 max-content 把整本书撑宽 */
+        max-height: none;
+        min-height: 420px;
+        /* 高度交给 desk 的 flex:1 拉伸，不写死 dvh */
+    }
 
-  .cfg-cover {
-    width: 100%; min-width: 0;
-    padding: 10px 12px 0;
-    border-radius: 2px 2px 0 0;
-  }
-  .cfg-cover::after { display: none; }   /* 那条竖缝，横过来就没意义了 */
+    .cfg-cover {
+        width: 100%;
+        min-width: 0;
+        padding: 10px 12px 0;
+        border-radius: 2px 2px 0 0;
+    }
 
-  /* 竖起来后壳上只留目录 */
-  .cfg-kicker, .cfg-cover-title, .cfg-cover-rule, .cfg-toc-label,
-  .cfg-toc-group, .cfg-quote, .cfg-cover-foot { display: none; }
+    .cfg-cover::after {
+        display: none;
+    }
 
-  .cfg-toc {
-    flex-direction: row;       /* 目录从竖排改横排 */
-    gap: 2px;
-    max-width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .cfg-toc::-webkit-scrollbar { display: none; }
-  .cfg-toc li { flex: none; }  /* 不许压窄，宁可横向滚 */
+    /* 那条竖缝，横过来就没意义了 */
 
-  .cfg-toc button {
-    width: auto;               /* 基础规则是 100%，横排时会每项撑满 */
-    display: flex; align-items: baseline; gap: 7px;
-    padding: 10px 11px;
-    margin-left: 0;
-    border-left: 0;            /* 左边那根红条不存在了 */
-    border-bottom: 2px solid transparent;   /* 换到底下 */
-    white-space: nowrap;
-  }
-  .cfg-toc button.is-on {
-    border-left-color: transparent;
-    border-bottom-color: var(--red);        /* 红条跟着书一起转 90° */
-    background: none;
-  }
-  .cfg-toc .p { display: none; }            /* p.03 这种页码，横条里太挤 */
-  .cfg-sheet { border-radius: 0 0 2px 2px; }
+    /* 竖起来后壳上只留目录 */
+    .cfg-kicker,
+    .cfg-cover-title,
+    .cfg-cover-rule,
+    .cfg-toc-label,
+    .cfg-toc-group,
+    .cfg-quote,
+    .cfg-cover-foot {
+        display: none;
+    }
 
-  /* 装订暗部：从左往右 → 从上往下 */
-  .cfg-sheet::before {
-    left: 0; right: 0; top: 0; bottom: auto;
-    width: auto;
-    height: var(--gutter);     /* 42px 的带子 */
-    background: linear-gradient(180deg,
-      rgba(118,102,74,.10), rgba(118,102,74,.03) 58%, transparent);
-  }
+    .cfg-toc {
+        flex-direction: row;
+        /* 目录从竖排改横排 */
+        gap: 2px;
+        max-width: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
 
-  /* 活页孔：4 个圆点从竖排改横排，半径 6.5→5 */
-  .cfg-sheet::after {
-    left: 0; right: 0; top: 0; bottom: auto;
-    width: auto;
-    height: calc(var(--gutter) * 2 / 3);
-    background-image:
-      radial-gradient(circle at 15% 50%, var(--cover) 0 5px, rgba(0,0,0,.28) 5px 6px, transparent 7px),
-      radial-gradient(circle at 38% 50%, var(--cover) 0 5px, rgba(0,0,0,.28) 5px 6px, transparent 7px),
-      radial-gradient(circle at 61% 50%, var(--cover) 0 5px, rgba(0,0,0,.28) 5px 6px, transparent 7px),
-      radial-gradient(circle at 84% 50%, var(--cover) 0 5px, rgba(0,0,0,.28) 5px 6px, transparent 7px);
-  }
+    .cfg-toc::-webkit-scrollbar {
+        display: none;
+    }
 
-  /* 页眉让到孔带下面，正文跟着下移 */
-  .cfg-head { left: 18px; right: 18px; top: var(--gutter); height: 38px; }
-  .cfg-body { inset: calc(var(--gutter) + 38px) 18px 46px 18px; padding-top: 22px; }
-  .cfg-no { right: 18px; bottom: 14px; }
+    .cfg-toc li {
+        flex: none;
+    }
 
- 
+    /* 不许压窄，宁可横向滚 */
+
+    .cfg-toc button {
+        width: auto;
+        /* 基础规则是 100%，横排时会每项撑满 */
+        display: flex;
+        align-items: baseline;
+        gap: 7px;
+        padding: 10px 11px;
+        margin-left: 0;
+        border-left: 0;
+        /* 左边那根红条不存在了 */
+        border-bottom: 2px solid transparent;
+        /* 换到底下 */
+        white-space: nowrap;
+    }
+
+    .cfg-toc button.is-on {
+        border-left-color: transparent;
+        border-bottom-color: var(--red);
+        /* 红条跟着书一起转 90° */
+        background: none;
+    }
+
+    .cfg-toc .p {
+        display: none;
+    }
+
+    /* p.03 这种页码，横条里太挤 */
+    .cfg-sheet {
+        border-radius: 0 0 2px 2px;
+    }
+
+    /* 装订暗部：从左往右 → 从上往下 */
+    .cfg-sheet::before {
+        left: 0;
+        right: 0;
+        top: 0;
+        bottom: auto;
+        width: auto;
+        height: var(--gutter);
+        /* 42px 的带子 */
+        background: linear-gradient(180deg,
+                rgba(118, 102, 74, .10), rgba(118, 102, 74, .03) 58%, transparent);
+    }
+
+    /* 活页孔：4 个圆点从竖排改横排，半径 6.5→5 */
+    .cfg-sheet::after {
+        left: 0;
+        right: 0;
+        top: 0;
+        bottom: auto;
+        width: auto;
+        height: calc(var(--gutter) * 2 / 3);
+        background-image:
+            radial-gradient(circle at 15% 50%, var(--cover) 0 5px, rgba(0, 0, 0, .28) 5px 6px, transparent 7px),
+            radial-gradient(circle at 38% 50%, var(--cover) 0 5px, rgba(0, 0, 0, .28) 5px 6px, transparent 7px),
+            radial-gradient(circle at 61% 50%, var(--cover) 0 5px, rgba(0, 0, 0, .28) 5px 6px, transparent 7px),
+            radial-gradient(circle at 84% 50%, var(--cover) 0 5px, rgba(0, 0, 0, .28) 5px 6px, transparent 7px);
+    }
+
+    /* 页眉让到孔带下面，正文跟着下移 */
+    .cfg-head {
+        left: 18px;
+        right: 18px;
+        top: var(--gutter);
+        height: 38px;
+    }
+
+    .cfg-body {
+        inset: calc(var(--gutter) + 38px) 18px 46px 18px;
+        padding-top: 22px;
+    }
+
+    .cfg-no {
+        right: 18px;
+        bottom: 14px;
+    }
+
+    .cfg-diff .cols {
+        grid-template-columns: 1fr;
+    }
+
+    .cfg-diff .col+.col {
+        border-left: 0;
+        border-top: 1px solid var(--rule);
+    }
+
+    .cfg-mv dl>div {
+        grid-template-columns: 1fr;
+        gap: 2px;
+    }
+
 }

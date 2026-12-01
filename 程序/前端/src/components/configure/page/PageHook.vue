@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick,ref, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
+import { applyHook, planHook, removeHook } from '@/api/hook'
+import { readProject } from '@/utils/projectPath'
+import type { HookPlan } from '@/types/hook'
+
 
 // JSON 不从 JS 字符串里拼 —— 那样每层引号都要转义，改一次错一次。
 // 直接放在模板的 <pre> 里，复制时读 DOM 的纯文本。
@@ -16,6 +21,102 @@ async function copyJson() {
     copied.value = false
   }
 }
+
+const route = useRoute()
+
+// 目标项目来自 04 页存进 sessionStorage 的值。
+// 切章是 v-if 重新挂载，所以这里读一次就是最新的，不需要监听变化
+const projectPath = ref(readProject())
+
+// 三种界面状态：没事 / 读着 / 出错。plan 结果单独放着
+const plan = ref<HookPlan | null>(null)
+const loading = ref(false)
+const error = ref('')
+
+async function showPlan() {
+  if (!projectPath.value) return
+
+  loading.value = true
+  error.value = ''
+  plan.value = null          // 先把上一次的结果清掉，避免旧 diff 配新路径
+
+  try {
+    plan.value = await planHook(projectPath.value)
+  } catch (e) {
+    // 拦截器已经把后端的 message 转成了 Error.message，
+    // 这里直接显示就行（"目录不存在：..."）
+    error.value = e instanceof Error ? e.message : '请求失败'
+  } finally {
+    loading.value = false
+  }
+}
+
+// 装没装，以最近一次 plan/apply 的结果为准
+const installed = ref(false)
+const installing = ref(false)
+const notice = ref('')
+
+// 进页面先静默问一次"装过没"，只为了决定按钮显示"注入"还是"移除"。
+// 不设 plan.value —— 一进来就展开 diff 太吵
+async function refresh() {
+  if (!projectPath.value) return
+  try {
+    const p = await planHook(projectPath.value)
+    installed.value = p.alreadyInstalled
+  } catch {
+    installed.value = false      // 问不到就当没装，用户点一下就会看到真实错误
+  }
+}
+
+onMounted(async () => {
+  await refresh()
+
+  // 从 04 页带着 #inject 过来的：滚到操作区。
+  // 必须等 refresh 完、再等一次 DOM 更新，否则 #inject 可能还没渲染
+  if (!route.hash) return
+  await nextTick()
+  
+  const id = decodeURIComponent(route.hash.slice(1))
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+})
+
+
+async function doInject() {
+  installing.value = true
+  error.value = ''
+  notice.value = ''
+
+  try {
+    const r = await applyHook(projectPath.value)
+    installed.value = r.changed || r.alreadyInstalled
+    notice.value = r.changed
+      ? `已写入${r.backedUp ? '，原文件备份为 settings.json.bak' : ''}。`
+      : '已经装过了，这次没有改动。'
+    plan.value = null            // 收掉 diff：写完了还留着，会让人以为能再点一次
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : '注入失败'
+  } finally {
+    installing.value = false
+  }
+}
+
+async function doRemove() {
+  installing.value = true
+  error.value = ''
+  notice.value = ''
+
+  try {
+    const r = await removeHook(projectPath.value)
+    installed.value = false
+    notice.value = r.changed ? '已移除，其他 hook 一条没动。' : '本来就没装，什么都没改。'
+    plan.value = null
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : '移除失败'
+  } finally {
+    installing.value = false
+  }
+}
+
 </script>
 
 <template>
@@ -48,7 +149,7 @@ async function copyJson() {
       <span class="r">/book →</span>
     </RouterLink>
 
-    <h2>两种注入方式</h2>
+    <h2 id="configMethod">两种注入方式</h2>
     <div class="cfg-tbl">
       <div class="tr hd">
         <div class="th"></div>
@@ -66,10 +167,11 @@ async function copyJson() {
         <div class="cell">粘进去，再选文件夹</div>
       </div>
       <div class="tr">
-        <div class="th">现在能用吗</div>
-        <div class="cell">还不能，要打包版</div>
-        <div class="cell">能，诘作页已经可以粘</div>
+        <div class="th">从哪开始</div>
+        <div class="cell"><a class="jump" href="#inject">↓ 跳到下面动手（推荐）</a></div>
+        <div class="cell"><a class="jump" href="#manual">↓ 看手动步骤</a></div>
       </div>
+
     </div>
 
     <h2>要注入的内容</h2>
@@ -79,12 +181,7 @@ async function copyJson() {
     </p>
 
     <div class="cfg-pre">
-      <button
-        class="copy"
-        :class="{ done: copied }"
-        type="button"
-        @click="copyJson"
-      >
+      <button class="copy" :class="{ done: copied }" type="button" @click="copyJson">
         {{ copied ? '已复制' : '复制' }}
       </button>
       <pre ref="jsonEl">{
@@ -103,7 +200,7 @@ async function copyJson() {
 }</pre>
     </div>
 
-    <h2>手动怎么粘</h2>
+    <h2 id="manual">手动怎么粘</h2>
     <ol class="cfg-steps">
       <li><b>复制上面那段 JSON</b>。</li>
       <li>打开<b>诘作</b>页，点桌宠旁边的输入栏。</li>
@@ -142,17 +239,69 @@ async function copyJson() {
       </dl>
     </div>
 
-    <div class="cfg-result">
-      <div class="say">
-        装好之后，这一步会替你往项目里写 <b>.codebuddy/settings.json</b>。
-      </div>
-      <div class="acts">
-        <button class="cfg-btn ghost" type="button">先看要改什么</button>
-        <button class="cfg-btn" type="button" disabled title="本机服务未接通">
-          一键注入
-        </button>
-      </div>
+    <!-- 没选项目时，整块换成一句引导。别让按钮灰着却不说为什么 -->
+    <div v-if="!projectPath" class="cfg-note">
+      还没选项目。
+      <RouterLink to="/configure/agent">去 04 页选一个</RouterLink>，再回来。
     </div>
+
+        <template v-else>
+      <h2 id="inject">动手：给这个项目装上</h2>
+      <p>
+        先点左边那个按钮，看清 diff 再决定。写完之后这里会变成「移除」——
+        随时可以只撤掉 hook，判据一条都不会动。
+      </p>
+      <p class="cfg-target">目标项目：<code>{{ projectPath }}</code></p>
+
+      <div class="cfg-result">
+        <div class="say">
+          装好之后，这一步会替你往项目里写 <b>.codebuddy/settings.json</b>。
+        </div>
+        <div class="acts">
+          <button class="cfg-btn ghost" type="button" :disabled="loading || installing" @click="showPlan">
+            {{ loading ? '读取中…' : '先看要改什么' }}
+          </button>
+
+          <!-- 没装：必须先看过 diff 才能点。这行 disabled 就是那条产品边界 -->
+          <button v-if="!installed" class="cfg-btn" type="button" :disabled="installing || !plan?.willChange"
+            @click="doInject">
+            {{ installing ? '写入中…' : '确认注入' }}
+          </button>
+
+          <button v-else class="cfg-btn danger" type="button" :disabled="installing" @click="doRemove">
+            {{ installing ? '移除中…' : '移除' }}
+          </button>
+        </div>
+
+      </div>
+
+      <p v-if="notice" class="cfg-ok">{{ notice }}</p>
+
+      <p v-if="error" class="cfg-err">{{ error }}</p>
+
+      <div v-if="plan" class="cfg-diff">
+        <div class="hd">
+          <span class="path">{{ plan.target }}</span>
+          <span v-if="plan.alreadyInstalled" class="tag">已经装过，不会重复写</span>
+          <span v-else-if="!plan.willChange" class="tag">内容一致，无需改动</span>
+          <span v-else class="tag hot">会新增一条</span>
+        </div>
+
+        <div class="cols">
+          <div class="col">
+            <div class="k">现在</div>
+            <pre>{{ plan.before || '（文件还不存在）' }}</pre>
+          </div>
+          <div class="col">
+            <div class="k">改完之后</div>
+            <pre>{{ plan.after }}</pre>
+          </div>
+        </div>
+
+        <button class="close" type="button" @click="plan = null">收起</button>
+      </div>
+    </template>
+
 
     <h2>删除</h2>
     <p>两种删除，作用不同：</p>
@@ -169,7 +318,8 @@ async function copyJson() {
 
     <p class="cfg-footnote">
       建议先只删 hook，观察一周再决定要不要去书里关判据 ——
-      大部分「误报」其实是偶尔一次。本页是样张，JSON 是假的，不会写任何文件。
+      大部分「误报」其实是偶尔一次。上面那段 JSON 是模板，
+      实际写进去的内容以你在 diff 里看到的为准。
     </p>
   </article>
 </template>

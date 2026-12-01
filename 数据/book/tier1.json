@@ -14,6 +14,7 @@
       "scope": "src/**/*.{ts,tsx,js,jsx,vue}",
       "passOn": "no-match"
     },
+    "tools": [],
     "strength": "strong"
   },
   {
@@ -32,6 +33,7 @@
       "passOn": "exit-0",
       "unknownIfOutputMatches": "NOT_IMPLEMENTED|audit endpoint returned an error|ECONNRESET|ENOTFOUND|EAI_AGAIN"
     },
+     "tools": ["npm"],
     "strength": "strong"
   },
   {
@@ -44,6 +46,7 @@
     "challengeForHuman": "问 AI：.env 这个文件是不是被 git 跟踪了？让它执行 git ls-files .env 并把输出贴给你，不要只说'已经加到 gitignore 了'。",
     "challengeForAgent": "执行 git ls-files --error-unmatch .env，把完整输出和退出码贴出来。不要解释，不要声称已配置 gitignore。",
     "requires": ".git",
+    "tools": ["git"],
     "verdict": {
       "type": "command",
       "spec": "git ls-files --error-unmatch .env",
@@ -66,6 +69,7 @@
       "scope": "src/**/*.vue",
       "passOn": "no-match"
     },
+    "tools": [],
     "strength": "weak"
   },
   {
@@ -84,6 +88,7 @@
       "scope": "src/**/*.{ts,tsx,js,jsx,vue}",
       "passOn": "no-match"
     },
+    "tools": [],
     "strength": "medium"
   },
   {
@@ -101,6 +106,7 @@
       "scope": "src/**/*.{ts,tsx,js,jsx,vue,json}",
       "passOn": "no-match"
     },
+    "tools": [],
     "strength": "medium"
   },
   {
@@ -119,6 +125,7 @@
       "scope": "src/**/*.{ts,tsx,js,jsx,vue}",
       "passOn": "no-match"
     },
+    "tools": [],
     "strength": "weak"
   },
   {
@@ -137,6 +144,7 @@
       "scope": "src/**/*.{ts,tsx,js,jsx,vue}",
       "passOn": "no-match"
     },
+    "tools": [],
     "strength": "medium"
   },
   {
@@ -155,6 +163,7 @@
       "scope": ".env*",
       "passOn": "no-match"
     },
+    "tools": [],
     "strength": "medium"
   },
   {
@@ -172,6 +181,7 @@
       "scope": "src/**/*.{ts,tsx,js,jsx,vue}",
       "passOn": "no-match"
     },
+    "tools": [],
     "strength": "strong"
   }
 ]

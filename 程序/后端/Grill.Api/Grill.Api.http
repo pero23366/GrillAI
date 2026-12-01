@@ -46,3 +46,6 @@ Content-Type: application/json
 { "projectPath": "D:/Program/GrillAI/诘问/程序/前端" }
 ###前端测试1
 GET {{host}}/api/reports/run-20261122-203149-678b15
+###doctoc 
+
+GET {{host}}/api/doctor
