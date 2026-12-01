@@ -6,10 +6,7 @@
                 import ItemPage from '../pages/ItemPage.vue'
                 import ColophonPage from '../pages/ColophonPage.vue'
                 import penUrl from '@/assets/pen.svg'
-
-                // 笔的高度，必须和 CSS 里 .pen 的 height 一致
-                const PEN_H = 22
-
+                import { usePen } from '@/composables/usePen'
                 // 笔这个 DOM 元素，模板里的 ref="penEl" 会填进来
                 const penEl = ref<HTMLElement | null>(null)
                 //  轨迹线
@@ -30,6 +27,14 @@
 
                 // 现在停在第几页。用"下标"而不是"页码"，因为数组是从 0 数的
                 const cur = ref(0)
+
+                const { update: updatePen } = usePen({
+                  listenOn: bookEl,
+                  getBox: currentScroller,          // ← 直接用，别再抄一遍选择器
+                  pen: penEl,
+                  ink: inkEl,
+                })
+
 
                 // 页数变少时（比如从 12 页的书切到 3 页），把页码夹回有效范围，
                 // 否则 current 会是 undefined，整个书区空白
@@ -65,38 +70,40 @@
 
 
                 // 每次滚动都调一次：算出滚到哪，把笔挪过去
-                function updatePen() {
-                  const box = currentScroller()
-                  const pen = penEl.value
-                  const ink = inkEl.value
-                  if (!box || !pen || !ink) return
-
-                  // 这一页还能滚多远。<= 0 说明内容装得下，没有滚动条可言
-                  const scrollable = box.scrollHeight - box.clientHeight
-                  if (scrollable <= 0) {
-                    pen.style.opacity = '0'      // 没有可滚的，笔和线都不出现
-                    ink.style.opacity = '0'
-                    return
-                  }
-                  pen.style.opacity = '0.75'
-                  ink.style.opacity = '1'
-
-                  // 滚动比例：0 = 顶部，1 = 底部。夹住，防亚像素算出 -0.001 或 1.0001
-                  const ratio = Math.min(1, Math.max(0, box.scrollTop / scrollable))
-
-                  // 笔能走的距离 = 可视高度 - 笔自身高度，否则笔会冲出下边界
-                  const travel = box.clientHeight - PEN_H
-
-                  pen.style.transform = `translateY(${ratio * travel}px)`
-
-                  // 线长 = 笔走过的距离 + 笔自身高度（这样线正好画到笔的底边）
-                  ink.style.height = `${ratio * travel + PEN_H}px`
-                }
-
-
 
                 // 页码要两位数：1 → 01
                 const pad = (n: number) => String(n).padStart(2, '0')
+
+                // 上一次触摸的起点。只记坐标，不在 touchstart 里做判断 ——
+                // 那时候还不知道用户要往哪划
+                let tx = 0
+                let ty = 0
+
+                function onTouchStart(e: TouchEvent) {
+                  const t = e.changedTouches[0]
+                  if (!t) return
+                  tx = t.clientX
+                  ty = t.clientY
+                }
+
+                function onTouchEnd(e: TouchEvent) {
+                  const t = e.changedTouches[0]
+                  if (!t) return
+
+                  const dx = t.clientX - tx
+                  const dy = t.clientY - ty
+
+                  // ① 横向位移不够 48px：可能是误触，不翻
+                  if (Math.abs(dx) < 48) return
+
+                  // ② 纵向比横向还大（或接近）：用户在上下滚正文，不是翻页。
+                  //    1.4 是方向比，没有它的话斜着划会又滚又翻
+                  if (Math.abs(dx) < Math.abs(dy) * 1.4) return
+
+                  go(dx < 0 ? cur.value + 1 : cur.value - 1)
+                }
+
+
 
                 //e.preventDefault() 阻止默认浏览器设置方向键干扰（全屏动）
                 // 方向键翻页
@@ -112,35 +119,16 @@
                   if (e.key === 'Home') { e.preventDefault(); go(0) }
                   if (e.key === 'End') { e.preventDefault(); go(pages.value.length - 1) }
                 }
-                //滑动功能实现
-                let tx = 0;
-                let ty = 0;
 
-                function onTouchStart(e: TouchEvent) {
-                  tx = e.changedTouches[0].clientX;
-                  ty = e.changedTouches[0].clientY;
-                }
-
-                function onTouchEnd(e: TouchEvent) {
-                  const dx = e.changedTouches[0].clientX - tx;
-                  const dy = e.changedTouches[0].clientY - ty;
-
-                  if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
-                  //点按钮之类的轻微颤动不处发
-                  go(dx < 0 ? cur.value + 1 : cur.value - 1)
-                }
                 // 挂上去：窗口级监听，焦点在哪都能用
                 onMounted(() => {
+                  
                   window.addEventListener('keydown', onKey)
-
-                  // passive: true 告诉浏览器"这里不会 preventDefault"，滚动更顺
-                  bookEl.value?.addEventListener('scroll', updatePen, { passive: true ,capture: true})
 
                   // 窗口缩放时行程会变
                   window.addEventListener('resize', updatePen)
 
-                  bookEl.value?.addEventListener('touchstart', onTouchStart, { passive: true })
-                  bookEl.value?.addEventListener('touchend', onTouchEnd, { passive: true })
+
                   updatePen()   // 首帧先算一次：可能一进来内容就溢出了
                 })
                 // 摘下来：不加这句，你每进一次这个页面就多挂一个监听，
@@ -148,15 +136,15 @@
                 onBeforeUnmount(() => {
                   window.removeEventListener('keydown', onKey)
                   window.removeEventListener('resize', updatePen)
-                  bookEl.value?.removeEventListener('touchstart', onTouchStart)
-                  bookEl.value?.removeEventListener('touchend', onTouchEnd)
+
                 })
 
 </script>
 
                 <template>
                   <div class="book-wrap">
-                    <div class="book" ref="bookEl">
+                    <div class="book" ref="bookEl" @touchstart.passive="onTouchStart" @touchend.passive="onTouchEnd">
+
                       <!-- kind 决定用哪个组件渲染。只渲染当前这一页，其余的压根不存在于页面上 -->
 
                       <div v-for="(p, i) in pages" :key="i" class="page"

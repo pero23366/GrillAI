@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import penUrl from '@/assets/pen.svg'
 import { useRoute, useRouter } from 'vue-router'
 import ConfigCover from '@/components/configure/book/ConfigCover.vue'
 import PageIntro from '@/components/configure/page/PageIntro.vue'
@@ -9,7 +10,7 @@ import PageHook from '@/components/configure/page/PageHook.vue'
 import PageDeps from '@/components/configure/page/PageDeps.vue'
 import { SECTIONS, findSection } from '@/mock/setup/setup'
 import { pingHealth } from '@/api/system'   // S1-1 新建的那个探活函数
-
+import { usePen } from '@/composables/usePen'
 // 全局样式，故意不加 scoped —— 后面五个页面组件共用同一套 cfg- 类
 import '@/components/configure/book/configure.css'
 import '@/components/configure/book/prose.css'
@@ -57,10 +58,27 @@ const current = computed(() => findSection(route.params.tab as string | undefine
 // 总页数补两位：5 → 05
 const total = String(SECTIONS.length).padStart(2, '0')
 
+const bodyEl = ref<HTMLElement | null>(null)
+const penEl = ref<HTMLElement | null>(null)
+const inkEl = ref<HTMLElement | null>(null)
+
+const { reset } = usePen({
+  listenOn: bodyEl,
+  getBox: () => bodyEl.value,
+  pen: penEl,
+  ink: inkEl,
+})
+
+
+// 切章：内容换了、高度也变了，归零重算
+watch(() => route.params.tab, () => nextTick(reset))
+
+
 function go(key: string) {
   if (key === current.value.key) return   // 点自己就别多压一条历史记录
   router.push({ name: 'configure', params: { tab: key } })
 }
+
 </script>
 
 <template>
@@ -75,13 +93,8 @@ function go(key: string) {
             <span class="sep"></span>
             <span>{{ current.head }}</span>
           </span>
-                  <button
-            class="cfg-ping"
-            :class="{ off: online === false, busy: online === null }"
-            type="button"
-            :title="online === false ? '点一下重试' : '点一下重新检测'"
-            @click="retry"
-          >
+          <button class="cfg-ping" :class="{ off: online === false, busy: online === null }" type="button"
+            :title="online === false ? '点一下重试' : '点一下重新检测'" @click="retry">
             <span class="dot"></span>
             {{ statusText }}
             <span class="pages">共 {{ total }} 页</span>
@@ -90,7 +103,8 @@ function go(key: string) {
 
         </header>
 
-        <div class="cfg-body">
+        <div ref="bodyEl" class="cfg-body">
+
           <!-- 按章切换内容。现在只接了第一章，其余四章还是占位 -->
 
           <PageIntro v-if="current.key === 'intro'" />
@@ -104,6 +118,8 @@ function go(key: string) {
             <p class="cfg-lead">{{ current.lead }}</p>
           </template>
         </div>
+        <div ref="inkEl" class="cfg-pen-ink"></div>
+        <img ref="penEl" class="cfg-pen" :src="penUrl" alt="" />
 
         <div class="cfg-no">{{ current.no }} / {{ total }}</div>
       </section>
