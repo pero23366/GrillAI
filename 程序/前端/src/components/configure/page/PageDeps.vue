@@ -2,7 +2,8 @@
 import { computed, onMounted, ref } from 'vue'
 import { fetchDoctor } from '@/api/doctor'
 import book from '@book/tier1.json'
-
+import InstallGuide from '@/components/configure/install/InstallGuide.vue'
+import { INSTALL, type InstallSpec } from '@/utils/installCommands'
 // tier1.json 里每条判据的形状（只用得到 id 和 tools）
 type BookPage = { id: string; tools?: string[] }
 
@@ -27,7 +28,7 @@ interface DepRow {
 const META = [
   { id: 'dotnet', why: '本机服务：跑检测、出报告、写 hook 配置', group: 'product' as const },
   { id: 'node', why: `全部 ${needCount('node')} 条判据都由它执行`, group: 'judge' as const },
-  { id: 'git', why: `${needCount('git')} 条：.env 有没有被提交进仓库`, group: 'judge' as const },
+  { id: 'git', why: `自动化必装：hook 由 Git Bash 执行；另有 ${needCount('git')} 条判据查 .env`, group: 'product' as const },
   { id: 'npm', why: `${needCount('npm')} 条：依赖里有没有已知漏洞`, group: 'judge' as const },
 ]
 
@@ -85,10 +86,42 @@ const unknownCount = computed(() => rows.value.filter((d) => d.status === 'unkno
 
 const missingText = computed(() => {
   if (loading.value) return '检测中…'
-  if (missing.value.length) return missing.value.length ? missing.value.map((d) => d.label).join('、') : '什么都不缺'
+  if (missing.value.length) return missing.value.map((d) => d.label).join('、')
   if (unknownCount.value) return `还有 ${unknownCount.value} 项没检测出来`
   return '什么都不缺'
 })
+const installGuides = computed(() => {
+  const out: InstallSpec[] = []
+  const seen = new Set<string>()
+  for (const d of missing.value) {
+    const spec = INSTALL[d.id]
+    if (!spec || seen.has(spec.command)) continue   // node/npm 共用同一条命令，只显示一次
+    seen.add(spec.command)
+    out.push(spec)
+  }
+  return out
+})
+
+const copiedAll = ref(false)
+async function copyInstall() {
+  const text = installGuides.value.map(s => s.command).join('\r\n')
+  if (!text) return
+  try {
+    await navigator.clipboard.writeText(text)
+    copiedAll.value = true
+    setTimeout(() => { copiedAll.value = false }, 1600)
+  } catch { copiedAll.value = false }
+}
+
+const copyLabel = computed(() => {
+  if (loading.value) return '检测中…'
+  if (installGuides.value.length) return copiedAll.value ? '已复制' : '复制安装命令'
+  if (unknownCount.value) return `还有 ${unknownCount.value} 项未检测`
+  return '已全部安装'
+})
+const canCopy = computed(() => !loading.value && installGuides.value.length > 0)
+
+
 </script>
 
 <template>
@@ -157,14 +190,37 @@ const missingText = computed(() => {
     </dl>
 
     <div class="cfg-result">
-      <div class="say">还缺：<b>{{ missingText }}</b></div>
+      <div class="say">
+        <template v-if="loading">检测中…</template>
+        <template v-else-if="missing.length">
+          还缺：<b class="cfg-miss">{{ missingText }}</b>
+        </template>
+        <template v-else-if="unknownCount">
+          还有 {{ unknownCount }} 项没检测出来，点「重新检测」再试一次。
+        </template>
+        <template v-else>环境齐全，没有要装的。</template>
+      </div>
+
       <div class="acts">
-        <button class="cfg-btn ghost" type="button">复制安装命令</button>
-        <button class="cfg-btn" type="button" disabled title="本机服务未接通">
+        <button class="cfg-btn ghost" type="button" :disabled="!canCopy"
+          :title="canCopy ? '复制勾选且未安装的命令' : copyLabel" @click="copyInstall">
+          {{ copyLabel }}
+        </button>
+
+        <button class="cfg-btn ghost" type="button" :disabled="loading" @click="load">
+          重新检测
+        </button>
+
+        <button class="cfg-btn ghost" type="button" disabled title="这一版还没做，先用上面的命令">
           一键下载
         </button>
       </div>
     </div>
+
+    <div v-if="installGuides.length" class="igu-list">
+      <InstallGuide v-for="s in installGuides" :key="s.command" :command="s.command" :check="s.check" :note="s.note" />
+    </div>
+
 
     <h2>怎么装</h2>
     <ol class="cfg-steps">

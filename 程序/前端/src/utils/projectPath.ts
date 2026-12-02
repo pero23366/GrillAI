@@ -1,3 +1,36 @@
+export type ProjectPathCheck =
+  | { ok: true; value: string }
+  | { ok: false; value: string; message: string }
+
+
+const SHAPE = /^[A-Za-z]:[\\/][^\\/:*?"<>|\r\n]+(?:[\\/][^\\/:*?"<>|\r\n]+)*[\\/]?$/
+
+export function checkProjectPath(raw: string): ProjectPathCheck {
+  const value = raw.trim()
+
+  // ① 空值：trim 之后才算空，纯空格也拦
+  if (!value) {
+    return { ok: false, value, message: '请先填一个项目的文件夹路径' }
+  }
+
+  // ② 只到盘符根：D:\ 是合法目录，但不是“项目文件夹”，单独给一句话
+  if (/^[A-Za-z]:[\\/]$/.test(value)) {
+    return { ok: false, value, message: '还差一层文件夹，例如 D:\\code\\my-app' }
+  }
+
+  // ③ 必须从盘符开始（相对路径、UNC 现在都不支持）
+  if (!/^[A-Za-z]:[\\/]/.test(value)) {
+    return { ok: false, value, message: '请从盘符开始，例如 D:\\code\\my-app' }
+  }
+
+  // ④ 完整形状：层与层之间不能有连续分隔符，也不能出现 Windows 禁用字符
+  if (!SHAPE.test(value)) {
+    return { ok: false, value, message: '这个路径的写法不对：不要有空层，也不要包含 < > : " | ? *' }
+  }
+
+  return { ok: true, value }
+}
+
 const KEY = 'grill.projectPath'
 
 export function readProject(): string {

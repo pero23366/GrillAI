@@ -51,11 +51,13 @@ export function usePen(o: UsePenOptions) {
 
   onMounted(() => {
     o.listenOn.value?.addEventListener('scroll', update, opts)
+    window.addEventListener('resize', update)
     update()
   })
 
   onBeforeUnmount(() => {
     o.listenOn.value?.removeEventListener('scroll', update, opts)
+    window.removeEventListener('resize', update)
   })
 
   return { update, reset }
