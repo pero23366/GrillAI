@@ -122,21 +122,12 @@
 
                 // 挂上去：窗口级监听，焦点在哪都能用
                 onMounted(() => {
-                  
                   window.addEventListener('keydown', onKey)
-
-                  // 窗口缩放时行程会变
-                  window.addEventListener('resize', updatePen)
-
-
-                  updatePen()   // 首帧先算一次：可能一进来内容就溢出了
                 })
                 // 摘下来：不加这句，你每进一次这个页面就多挂一个监听，
                 // 结果按一下方向键翻两页、三页、四页……越翻越离谱
                 onBeforeUnmount(() => {
                   window.removeEventListener('keydown', onKey)
-                  window.removeEventListener('resize', updatePen)
-
                 })
 
 </script>

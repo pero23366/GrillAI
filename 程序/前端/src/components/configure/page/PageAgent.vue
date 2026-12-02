@@ -163,7 +163,7 @@ function dirText() {
     <div class="cfg-pick">
       <input v-model="projectInput" class="cfg-pick-in" type="text" placeholder="D:\你的项目" spellcheck="false"
         @keyup.enter="saveProject" />
-      <button type="button" @click="saveProject">用这个项目</button>
+      <button class="cfg-btn" @click="saveProject">用这个项目</button>
     </div>
 
     <p v-if="projectPath" class="cfg-pick-echo">当前：{{ projectPath }}</p>

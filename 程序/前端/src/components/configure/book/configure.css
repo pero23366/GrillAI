@@ -289,8 +289,8 @@
 /* 笔：沿纸的右缘上下滑，代替滚动条 */
 .cfg-pen {
     position: absolute;
-    right: 10px;
-    top: 46px;
+    right: var(--pen-right, 10px);
+    top: var(--pen-top, 46px); 
     width: 20px;
     height: 22px;
     /* ⚠️ 改这里必须同步改脚本里的 PEN_H */
@@ -303,8 +303,8 @@
 /* 笔走过的墨迹：越靠近笔尖越深，像刚写完还没干 */
 .cfg-pen-ink {
     position: absolute;
-    right: 22px;
-    top: 40px;
+    right: calc(var(--pen-right, 10px) + 12px);
+    top: calc(var(--pen-top, 46px) - 6px);
     width: 2px;
     height: 0;
     z-index: 2;
@@ -502,17 +502,7 @@
     word-break: break-all;
 }
 
-/* 临时：等 .cfg-btn 补齐后删掉 */
-.cfg-pick button {
-    flex: none;
-    padding: 0 14px;
-    border: 1px solid var(--ink);
-    border-radius: 3px;
-    background: var(--ink);
-    color: var(--paper);
-    font-size: 12.5px;
-    cursor: pointer;
-}
+
 
 /* ---------------- 结果区 + 按钮（03/04/05 共用） ---------------- */
 
@@ -939,17 +929,6 @@
     .cfg-mv dl>div {
         grid-template-columns: 1fr;
         gap: 2px;
-    }
-
-    .cfg-pen {
-        top: var(--pen-top);
-        right: var(--pen-right);
-    }
-
-    .cfg-pen-ink {
-        top: calc(var(--pen-top) - 6px);
-        /* 这 6px 就是"线尾收进笔身"的那一下 */
-        right: calc(var(--pen-right) + 12px);
     }
 
     /* 选项目：375 下输入框+按钮会挤，按钮换到下一行 */
