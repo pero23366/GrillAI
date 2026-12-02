@@ -3,7 +3,9 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { fetchDoctor } from '@/api/doctor'
 import { planHook } from '@/api/hook'
-import { readProject, writeProject } from '@/utils/projectPath'
+import { checkProjectPath, readProject, writeProject } from '@/utils/projectPath'
+
+const saveError = ref('')
 
 // 包名和子命令会随版本变，所以不写死一条。
 // 写死一条过期的，用户会在第三步卡住却不知道为什么。
@@ -71,20 +73,27 @@ async function check() {
 onMounted(check)
 
 function saveProject() {
-  const p = projectInput.value.trim()
-
-  if (!p) {
-    // 清空也是一种合法操作：清掉回显，状态回到"未选项目"
-    projectPath.value = ''
-    writeProject('')
-    dir.value = 'unknown'
+  const r = checkProjectPath(projectInput.value)
+  if (!r.ok) {
+    saveError.value = r.message
     return
   }
 
-  projectPath.value = p
-  writeProject(p)
+  saveError.value = ''
+  projectInput.value = r.value     // 输入框和保存值一致，避免看着一个值存另一个
+  projectPath.value = r.value
+  writeProject(r.value)
   check()
 }
+
+function clearProject() {
+  projectInput.value = ''
+  projectPath.value = ''
+  saveError.value = ''
+  dir.value = 'unknown'
+  writeProject('')
+}
+
 function hookText() {
   if (!projectPath.value) return '未选项目'
   if (!hookChecked.value) return '未检测'
@@ -161,13 +170,17 @@ function dirText() {
     </p>
 
     <div class="cfg-pick">
-      <input v-model="projectInput" class="cfg-pick-in" type="text" placeholder="D:\你的项目" spellcheck="false"
-        @keyup.enter="saveProject" />
-      <button class="cfg-btn" @click="saveProject">用这个项目</button>
+      <input v-model="projectInput" class="cfg-pick-in" type="text" aria-label="项目路径" placeholder="D:\你的项目"
+        spellcheck="false" @input="saveError = ''" @keyup.enter="saveProject" />
+      <button class="cfg-btn" type="button" @click="saveProject">用这个项目</button>
     </div>
 
-    <p v-if="projectPath" class="cfg-pick-echo">当前：{{ projectPath }}</p>
+    <p v-if="saveError" id="project-path-error" class="cfg-pick-error">{{ saveError }}</p>
 
+    <p v-if="projectPath" class="cfg-pick-echo">
+      当前：{{ projectPath }}
+      <button class="cfg-pick-clear" type="button" @click="clearProject">清空</button>
+    </p>
 
     <h2>装好之后，三件事要成立</h2>
     <dl class="cfg-list cols-3">
@@ -200,7 +213,7 @@ function dirText() {
 
     <div class="cfg-result">
       <div class="say">
-        <template v-if="blocker">还差：{{ blocker }}</template>
+        <template v-if="blocker"> 还差：<b class="cfg-miss">{{ blocker }}</b></template>
         <template v-else-if="hookInstalled">已经装好了。下一页可以看被修改了的内容，也可以只撤掉 hook。</template>
         <template v-else>两项都成立，可以往下走了。</template>
       </div>

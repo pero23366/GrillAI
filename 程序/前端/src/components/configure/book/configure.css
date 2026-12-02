@@ -290,7 +290,7 @@
 .cfg-pen {
     position: absolute;
     right: var(--pen-right, 10px);
-    top: var(--pen-top, 46px); 
+    top: var(--pen-top, 46px);
     width: 20px;
     height: 22px;
     /* ⚠️ 改这里必须同步改脚本里的 PEN_H */
@@ -488,6 +488,26 @@
     color: var(--ink);
 }
 
+.cfg-pick-error {
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--red);
+}
+
+.cfg-pick-clear {
+    margin-left: 8px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    color: var(--ink-4);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    cursor: pointer;
+}
+
+
 .cfg-pick-in:focus {
     outline: none;
     border-color: var(--ink-3);
@@ -529,6 +549,11 @@
     display: flex;
     flex: none;
     gap: 8px;
+}
+
+.cfg-result .cfg-miss {
+    color: var(--red);   
+    font-weight: 600;
 }
 
 /* ---------------- 「这一步会动什么」小表 ---------------- */

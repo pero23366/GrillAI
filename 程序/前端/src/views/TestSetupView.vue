@@ -15,17 +15,12 @@ const hint = ref('')            // 错误提示；空字符串表示没有错误
 const IS_MOCK = import.meta.env.VITE_USE_MOCK === '1'
 
 
-async function start() {
-  // trim 去掉首尾空格：用户复制路径时经常会带上一个空格，肉眼看不出来
-  const path = projectPath.value.trim()
+import { checkProjectPath } from '@/utils/projectPath'
 
-  if (!path) {
-    hint.value = '请先填一个项目的文件夹路径'
-    return
-  }
-  // 形状不对就当场拦下：省一次网络往返，也让 demo 模式不至于「输 2 也出书」
-  if (!looksLikePath(path)) {
-    hint.value = '这不像一个完整的文件夹路径，请从盘符开始，例如 D:\\code\\my-app'
+async function start() {
+  const r = checkProjectPath(projectPath.value)
+  if (!r.ok) {
+    hint.value = r.message
     return
   }
 
@@ -33,20 +28,13 @@ async function start() {
   submitting.value = true
 
   try {
-    const { runId } = await submitReport({ projectPath: path })
-    // 跳转用 name 不拼字符串：以后路由再改名，只改 router，这里不会漏
+    const { runId } = await submitReport({ projectPath: r.value })
     router.push({ name: 'report', params: { runId } })
   } catch (e) {
     hint.value = e instanceof Error ? e.message : '提交失败，请稍后再试'
   } finally {
-    // 不管成败都要解锁，否则失败一次按钮就永远点不动了
     submitting.value = false
   }
-}
-// 只判"长得像不像一个绝对路径"，不判它是否真的存在 ——
-// 浏览器没有文件系统权限，存在性只能由后端用 Directory.Exists 判断。
-function looksLikePath(p: string): boolean {
-  return /^([A-Za-z]:[\\/])/.test(p)
 }
 
 </script>
