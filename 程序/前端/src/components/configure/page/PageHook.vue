@@ -1,26 +1,12 @@
 <script setup lang="ts">
-import { nextTick,ref, onMounted } from 'vue'
+import { nextTick, ref, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { applyHook, planHook, removeHook } from '@/api/hook'
 import { readProject } from '@/utils/projectPath'
 import type { HookPlan } from '@/types/hook'
 
 
-// JSON 不从 JS 字符串里拼 —— 那样每层引号都要转义，改一次错一次。
-// 直接放在模板的 <pre> 里，复制时读 DOM 的纯文本。
-const jsonEl = ref<HTMLElement | null>(null)
-const copied = ref(false)
 
-async function copyJson() {
-  const text = jsonEl.value?.textContent ?? ''
-  try {
-    await navigator.clipboard.writeText(text)
-    copied.value = true
-    setTimeout(() => { copied.value = false }, 1600)
-  } catch {
-    copied.value = false
-  }
-}
 
 const route = useRoute()
 
@@ -33,13 +19,30 @@ const plan = ref<HookPlan | null>(null)
 const loading = ref(false)
 const error = ref('')
 
+const planCopied = ref(false)
+const planCopyFailed = ref(false)
+
+async function copyPlan() {
+  if (!plan.value) return
+  try {
+    await navigator.clipboard.writeText(plan.value.after)
+    planCopied.value = true
+    planCopyFailed.value = false
+    setTimeout(() => { planCopied.value = false }, 1600)
+  } catch {
+    planCopied.value = false
+    planCopyFailed.value = true   // 不假装成功
+  }
+}
+
 async function showPlan() {
   if (!projectPath.value) return
 
   loading.value = true
   error.value = ''
   plan.value = null          // 先把上一次的结果清掉，避免旧 diff 配新路径
-
+  planCopied.value = false
+  planCopyFailed.value = false
   try {
     plan.value = await planHook(projectPath.value)
   } catch (e) {
@@ -68,17 +71,21 @@ async function refresh() {
   }
 }
 
-onMounted(async () => {
-  await refresh()
-
-  // 从 04 页带着 #inject 过来的：滚到操作区。
-  // 必须等 refresh 完、再等一次 DOM 更新，否则 #inject 可能还没渲染
+function scrollToHash(behavior: ScrollBehavior = 'smooth') {
   if (!route.hash) return
-  await nextTick()
-  
   const id = decodeURIComponent(route.hash.slice(1))
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  const el = document.getElementById(id)
+  if (!el) return
+  el.scrollIntoView({ behavior, block: 'start' })
+}
+
+onMounted(() => {
+  refresh()                               // 不 await：它不决定 #inject 在不在
+  nextTick(() => scrollToHash('auto'))    // 首屏直接到位，不做动画
 })
+
+watch(() => route.hash, () => nextTick(() => scrollToHash()))
+
 
 
 async function doInject() {
@@ -154,12 +161,12 @@ async function doRemove() {
       <div class="tr hd">
         <div class="th"></div>
         <div class="cell">一键注入</div>
-        <div class="cell">手动粘贴</div>
+        <div class="cell">在 diff 里复制「改完之后」</div>
       </div>
       <div class="tr">
         <div class="th">你要做什么</div>
         <div class="cell">选一个项目文件夹</div>
-        <div class="cell">复制下面那段 JSON</div>
+        <div class="cell">在 diff 里复制「改完之后」</div>
       </div>
       <div class="tr">
         <div class="th">你会看到</div>
@@ -176,33 +183,19 @@ async function doRemove() {
 
     <h2>要注入的内容</h2>
     <p>
-      写进项目的 <code>.codebuddy/settings.json</code>。
-      命令里的安装路径由本机服务填，不需要你改。
+      写进项目的 <code>.codebuddy/settings.json</code>：一条 <code>Stop</code> hook，
+      命令指向本仓库的 <code>程序/工具/hook/grill-stop.mjs</code>。
+      它会合并进你原有的配置，原有 hook 一条不动。
+    </p>
+    <p class="cfg-footnote">
+      这里不再放模板：安装路径和你已有的 hooks 都要参与合并。
+      点下面的「先看要改什么」，在「改完之后」那一栏复制真实结果。
     </p>
 
-    <div class="cfg-pre">
-      <button class="copy" :class="{ done: copied }" type="button" @click="copyJson">
-        {{ copied ? '已复制' : '复制' }}
-      </button>
-      <pre ref="jsonEl">{
-  "hooks": {
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node \"&lt;安装目录&gt;/程序/工具/hook/grill-stop.mjs\""
-          }
-        ]
-      }
-    ]
-  }
-}</pre>
-    </div>
 
     <h2 id="manual">手动怎么粘</h2>
     <ol class="cfg-steps">
-      <li><b>复制上面那段 JSON</b>。</li>
+      <li><b>点「先看要改什么」</b>，在「改完之后」那一栏点「复制」。</li>
       <li>打开<b>诘作</b>页，点桌宠旁边的输入栏。</li>
       <li>粘贴，然后选项目文件夹。</li>
       <li>它先显示 diff，你确认之后才写。</li>
@@ -238,15 +231,15 @@ async function doRemove() {
         </div>
       </dl>
     </div>
-
+    <h2 id="inject">动手：给这个项目装上</h2>
     <!-- 没选项目时，整块换成一句引导。别让按钮灰着却不说为什么 -->
     <div v-if="!projectPath" class="cfg-note">
       还没选项目。
       <RouterLink to="/configure/agent">去 04 页选一个</RouterLink>，再回来。
     </div>
 
-        <template v-else>
-      <h2 id="inject">动手：给这个项目装上</h2>
+    <template v-else>
+
       <p>
         先点左边那个按钮，看清 diff 再决定。写完之后这里会变成「移除」——
         随时可以只撤掉 hook，判据一条都不会动。
@@ -287,16 +280,24 @@ async function doRemove() {
           <span v-else class="tag hot">会新增一条</span>
         </div>
 
-        <div class="cols">
+                <div class="cols">
           <div class="col">
-            <div class="k">现在</div>
-            <pre>{{ plan.before || '（文件还不存在）' }}</pre>
+            <div class="k">改之前</div>
+            <pre v-if="plan.before.trim()">{{ plan.before }}</pre>
+            <p v-else class="empty">文件还不存在，会新建。</p>
           </div>
+
           <div class="col">
-            <div class="k">改完之后</div>
+            <div class="k">
+              改完之后
+              <button class="copy-plan" type="button" title="复制合并后的完整 JSON" @click="copyPlan">
+                {{ planCopied ? '已复制' : planCopyFailed ? '复制失败' : '复制' }}
+              </button>
+            </div>
             <pre>{{ plan.after }}</pre>
           </div>
         </div>
+
 
         <button class="close" type="button" @click="plan = null">收起</button>
       </div>

@@ -4,29 +4,10 @@ import { useRouter } from 'vue-router'
 import { fetchDoctor } from '@/api/doctor'
 import { planHook } from '@/api/hook'
 import { checkProjectPath, readProject, writeProject } from '@/utils/projectPath'
+import InstallGuide from '@/components/configure/install/InstallGuide.vue'
+import { CODEBUDDY } from '@/utils/installCommands'
 
 const saveError = ref('')
-
-// 包名和子命令会随版本变，所以不写死一条。
-// 写死一条过期的，用户会在第三步卡住却不知道为什么。
-const CMD = `# 包名与子命令以官方文档为准
-npm install -g <官方包名>
-
-codebuddy --version
-
-codebuddy init`
-
-const copied = ref(false)
-
-async function copyCmd() {
-  try {
-    await navigator.clipboard.writeText(CMD)
-    copied.value = true
-    setTimeout(() => { copied.value = false }, 1600)
-  } catch {
-    copied.value = false    // 非 https / 非 localhost，浏览器直接拒绝
-  }
-}
 
 const cli = ref<'ok' | 'missing' | 'unknown'>('unknown')
 const cliVersion = ref('')
@@ -109,14 +90,13 @@ const blocker = computed(() => {
   if (cli.value === 'missing') return 'codebuddy 还没装'
   if (cli.value === 'unknown') return '还没检测到 codebuddy'
   if (!projectPath.value) return '还没选项目'
-  if (dir.value === 'missing') return '这个项目里还没有 .codebuddy'
   if (dir.value === 'unknown') return '还没检查这个项目'
   return ''
 })
 
 function goHook() {
   if (blocker.value) return       // 兜底：按钮灰着也能被键盘触发，这里再挡一次
-  router.push('/configure/hook#configMethod')
+  router.push({ name: 'configure', params: { tab: 'hook' }, hash: '#inject' })
 }
 
 function cliText() {
@@ -126,7 +106,7 @@ function cliText() {
 // 前者要用户去填路径，后者只要再点一次检测，是两种不同的下一步
 function dirText() {
   if (!projectPath.value) return '未选项目'
-  return dir.value === 'ok' ? '已就绪' : dir.value === 'missing' ? '未就绪' : '未检测'
+  return dir.value === 'ok' ? '已就绪' : dir.value === 'missing' ? '将由 05 页创建' : '未检测'
 }
 
 </script>
@@ -152,16 +132,13 @@ function dirText() {
 
     <h2>装 CLI</h2>
     <p>
-      命令我不代填：包名和子命令会随版本变。下面是三步的形状，
-      你照着官方文档把第一步的包名换掉就行。
+      复制下面这条命令，粘进 PowerShell。装完用 codebuddy --version 确认。
+      第一次运行 codebuddy 会让你选登录方式；/init 是进去之后的斜杠命令，不是 shell 命令。
     </p>
 
-    <div class="cfg-pre">
-      <button class="copy" :class="{ done: copied }" type="button" @click="copyCmd">
-        {{ copied ? '已复制' : '复制' }}
-      </button>
-      <pre>{{ CMD }}</pre>
-    </div>
+    <InstallGuide :command="CODEBUDDY.command" :check="CODEBUDDY.check" :note="CODEBUDDY.note"
+      after="回到这一页点「重新检测」，“CodeBuddy CLI”会从「未安装」变成「已安装」。" />
+
 
     <h2>先选项目</h2>
     <p>
@@ -187,14 +164,14 @@ function dirText() {
       <div>
         <dt>命令</dt>
         <dd><code>codebuddy --version</code> 能打印出版本号</dd>
-        <dd class="cfg-st" :class="{ miss: cli === 'missing' }" :title="cliVersion">
+        <dd class="cfg-st">
           {{ cliText() }}
         </dd>
       </div>
       <div>
         <dt>落点</dt>
-        <dd>项目里出现了 <code>.codebuddy/</code> —— hook 配置放这里</dd>
-        <dd class="cfg-st" :class="{ miss: projectPath && dir === 'missing' }">
+        <dd><code>.codebuddy/</code> 在 05 页装 hook 时自动创建，不用手动建</dd>
+        <dd class="cfg-st">
           {{ dirText() }}
         </dd>
       </div>
@@ -234,7 +211,7 @@ function dirText() {
       <dl>
         <div>
           <dt>命令</dt>
-          <dd>npm install -g &lt;官方包名&gt;</dd>
+          <dd><code>npm install -g @tencent-ai/codebuddy-code</code></dd>
         </div>
         <div>
           <dt>目录</dt>
@@ -246,14 +223,14 @@ function dirText() {
         </div>
         <div>
           <dt>回滚</dt>
-          <dd>npm uninstall -g &lt;官方包名&gt;</dd>
+          <dd><code>npm uninstall -g @tencent-ai/codebuddy-code</code></dd>
         </div>
       </dl>
     </div>
 
     <p class="cfg-footnote">
-      本页是样张：状态是假的，「安装 hook」按钮按不动。
-      真正的检测要等本机服务接通。
+      本页状态来自本机实际检测；05 页真正写入前会先给你看 diff，
+      写入和回滚需要本机服务接通。
     </p>
   </article>
 </template>

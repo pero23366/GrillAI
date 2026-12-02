@@ -62,7 +62,7 @@ const bodyEl = ref<HTMLElement | null>(null)
 const penEl = ref<HTMLElement | null>(null)
 const inkEl = ref<HTMLElement | null>(null)
 
-const { reset } = usePen({
+const { reset,update } = usePen({
   listenOn: bodyEl,
   getBox: () => bodyEl.value,
   pen: penEl,
@@ -70,9 +70,14 @@ const { reset } = usePen({
 })
 
 
-// 切章：内容换了、高度也变了，归零重算
-watch(() => route.params.tab, () => nextTick(reset))
-
+watch(() => route.params.tab, () => nextTick(() => {
+  if (route.hash) {
+    update()
+    return
+  }
+  reset()
+}))
+//避免reset()在页面切换时被调用，导致笔迹消失
 
 function go(key: string) {
   if (key === current.value.key) return   // 点自己就别多压一条历史记录
