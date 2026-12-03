@@ -1,0 +1,39 @@
+{
+    "compilerOptions": {
+        // 【CommonJS + ES2022】Electron 主进程本身支持 ESM，但 preload 在 sandbox 下
+        // 对 ESM 支持有限，统一走 CJS 最省事：package.json 没写 type，默认就是 CJS
+        "target": "ES2022",
+        "module": "CommonJS",
+        "moduleResolution": "node",
+        // 【为什么 rootDir 是 src、outDir 是 dist】
+        // src/main/index.ts  →  dist/main/index.js，正好对上 package.json 的 "main"
+        // src/preload/index.ts → dist/preload/index.js
+        // 目录层级必须保持，否则 main 里算 preload 路径会算错
+        "rootDir": "src",
+        "outDir": "dist",
+        // 【strict 开着】c#8.0+默认是 Nullable enable，前端开了严格模式，这里不放松，
+        // 免得「进程起来了但参数是 undefined」这种错留到运行时
+        "strict": true,
+        //让你能用 ESM（import）的语法，去引入 CJS（module.exports）的老旧模块。
+        "esModuleInterop": true,
+        //跳过对 node_modules 里所有第三方依赖包（.d.ts 声明文件）的类型检查。
+        "skipLibCheck": true,
+        // 渲染进程（Renderer）：跑在浏览器内核里，有 window、有 document。
+        //主进程（Main）：纯纯的 Node.js 环境，根本没有 window，也没有 document！
+        "types": [
+            "node"
+        ],
+        "lib": [
+            "ES2022"
+        ],
+        // 【noEmitOnError】编译有错就不产出 js。
+        // 否则旧的 dist/main/index.js 还在，npm start 会启动上一版代码，
+        // 表现为「明明改了却没生效」—— 这个坑很难认
+        "noEmitOnError": true,
+        //能直接把错误精准定位到你写的 .ts 源码的具体某一行。
+        "sourceMap": true
+    },
+    "include": [
+        "src"
+    ]
+}
