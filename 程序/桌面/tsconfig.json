@@ -3,8 +3,10 @@
         // 【CommonJS + ES2022】Electron 主进程本身支持 ESM，但 preload 在 sandbox 下
         // 对 ESM 支持有限，统一走 CJS 最省事：package.json 没写 type，默认就是 CJS
         "target": "ES2022",
-        "module": "CommonJS",
-        "moduleResolution": "node",
+        //node16 package.json 里没写（默认情况） 👉 TS 就会把 .ts 编译成 CJS（require）。
+        //同时做到TypeScript 会启动“最现代化的严格模式”
+        "module": "node16",
+        "moduleResolution": "node16",
         // 【为什么 rootDir 是 src、outDir 是 dist】
         // src/main/index.ts  →  dist/main/index.js，正好对上 package.json 的 "main"
         // src/preload/index.ts → dist/preload/index.js
