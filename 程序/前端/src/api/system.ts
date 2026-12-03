@@ -2,7 +2,7 @@ import axios from 'axios'
 import { API_BASE } from './base'
 
 const ping = axios.create({
-baseURL:import.meta.env.VITE_API_BASE_URL||'/api',
+baseURL:API_BASE,
 timeout:2000,
 })
 
