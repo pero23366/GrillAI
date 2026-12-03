@@ -1,4 +1,5 @@
 import axios from "axios";
+import { API_BASE } from './base'
 
 export interface ApiEnvelope<T> {
   code: number
@@ -7,7 +8,7 @@ export interface ApiEnvelope<T> {
 }
 
 const http = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL||'/api',
+  baseURL: API_BASE,
   timeout: 15000,
 })
 
