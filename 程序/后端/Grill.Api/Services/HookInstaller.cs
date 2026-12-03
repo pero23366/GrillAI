@@ -2,19 +2,21 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Grill.Api.Models;
 using System.Text;
+using Grill.Api.Options;
 
 namespace Grill.Api.Services;
 
 public class HookInstaller
 {
     private readonly string _scriptPath;
+    private readonly string _nodeExe;
 
     // 命令里的路径必须指向**本仓库**的 grill-stop.mjs，
     // 不是用户项目里的。装到别人的项目时，脚本仍然在我们这边
-    public HookInstaller(IWebHostEnvironment env)
+    public HookInstaller(AppPaths paths)
     {
-        _scriptPath = Path.GetFullPath(
-            Path.Combine(env.ContentRootPath, "..", "..", "工具", "hook", "grill-stop.mjs"));
+        _scriptPath = Path.Combine(paths.ToolsDir, "hook", "grill-stop.mjs");
+        _nodeExe = paths.NodeExe;
     }
 
     // 全类共用一个选项：缩进 2 空格、中文不转义。
@@ -241,7 +243,7 @@ public class HookInstaller
                 {
                     ["type"] = "command",
                     // 正斜杠：JSON 里不用转义，node 在 Windows 上也认
-                    ["command"] = $"node \"{_scriptPath.Replace('\\', '/')}\"",
+                    ["command"] = $"\"{_nodeExe.Replace('\\', '/')}\" \"{_scriptPath.Replace('\\', '/')}\"",
                 },
             },
         });

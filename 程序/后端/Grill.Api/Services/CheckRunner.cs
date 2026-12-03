@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using Grill.Api.Options;
 
 namespace Grill.Api.Services;
 
@@ -9,21 +10,24 @@ public record ToolResult(int ExitCode, string StdOut, string StdErr);
 public class CheckRunner
 {
     private readonly string _scriptPath;
+    private readonly string _nodeExe;
     //先跑起来，并不一定是符合生产过程
-    public CheckRunner(IWebHostEnvironment env)
+    public CheckRunner(AppPaths paths)
     {
         // ContentRootPath = .../程序/后端/Grill.Api
         // 往上两级 = 程序/，再进 工具/
         _scriptPath = Path.GetFullPath(
-            Path.Combine(env.ContentRootPath, "..", "..", "工具", "check.mjs"));
+            Path.Combine(paths.ToolsDir, "check.mjs"));
+        _nodeExe = paths.NodeExe;
     }
+    
 
     public async Task<ToolResult> RunAsync(string projectPath)
     {
         // ProcessStartInfo 描述「要启动什么进程、怎么启动」
         var psi = new ProcessStartInfo
         {
-            FileName = "node",                    // 从 PATH 里找 node
+            FileName = _nodeExe,                  // 使用配置的 node 可执行文件
             RedirectStandardOutput = true,        // 把子进程的 stdout 接管过来
             RedirectStandardError = true,         // stderr 同理
             UseShellExecute = false,              // 必须 false，否则无法重定向
