@@ -1,0 +1,20 @@
+{
+  "name": "grillai-desktop",
+  "version": "0.0.1",
+  "private": true,
+  "description": "诘问 GrillAI 桌面版：窗口 + C# 后端子进程",
+  "main": "dist/main/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "start": "npm run build && electron ."
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0",
+    "typescript": "^7.0.2"
+  },
+  "allowScripts": {
+    "electron-winstaller@5.4.0": true
+  }
+}
