@@ -7,7 +7,11 @@ import { fileURLToPath } from 'node:url';
 
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const DEFAULT_BOOK = path.resolve(HERE, '../../数据/book/tier1.json')
+const BOOK_CANDIDATES = [
+  path.resolve(HERE, '../book/tier1.json'),
+  path.resolve(HERE, '../../数据/book/tier1.json'),
+]
+const DEFAULT_BOOK = BOOK_CANDIDATES.find((p) => fs.existsSync(p)) ?? BOOK_CANDIDATES[1]
 
 // console.log('脚本所在目录:', HERE);
 // console.log('默认书路径 :',DEFAULT_BOOK)

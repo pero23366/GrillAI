@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 using Grill.Api.Models;
+using Grill.Api.Options;
 
 namespace Grill.Api.Services;
 
@@ -23,10 +24,10 @@ public class ReportStore
 
     private ReportDto? _latest;
 
-    public ReportStore(ILogger<ReportStore> log)
+    public ReportStore(ILogger<ReportStore> log, AppPaths paths)
     {
         _log = log;
-        _dir = ResolveRunDir();
+        _dir = Path.Combine(paths.DataDir, "runs");
 
         // 不存在就建。省掉「先手动准备目录」这一步，clone 下来直接能跑
         Directory.CreateDirectory(_dir);
@@ -90,7 +91,7 @@ public class ReportStore
         var newest = Directory.EnumerateFiles(_dir, "run-*.json")
             //在 _dir 目录下枚举所有符合 run-*.json 通配符的文件完整路径。
             .OrderByDescending(p => Path.GetFileName(p))
-            //取出每个路径的纯文件名（Path.GetFileName(p)），按降序排序。
+                       //取出每个路径的纯文件名（Path.GetFileName(p)），按降序排序。
                        .FirstOrDefault();
         //拿排序后的第一个文件路径；如果一个文件都没有，就得到 null
 
@@ -108,24 +109,5 @@ public class ReportStore
             _log.LogWarning(ex, "报告文件损坏，跳过：{File}", newest);
             return null;
         }
-    }
-
-    /// <summary>
-    /// 从当前目录向上找含「数据」文件夹的那一层，当作仓库根。
-    /// dotnet run 的当前目录是 程序/后端/Grill.Api，往上三层就是仓库根。
-    /// 找不到就退回当前目录下新建，至少不会崩。
-    /// </summary>
-    private static string ResolveRunDir()
-    {
-        var dir = new DirectoryInfo(Directory.GetCurrentDirectory());
-
-        while (dir is not null)
-        {
-            var data = Path.Combine(dir.FullName, "数据");
-            if (Directory.Exists(data)) return Path.Combine(data, "runs");
-            dir = dir.Parent;
-        }
-
-        return Path.Combine(Directory.GetCurrentDirectory(), "数据", "runs");
     }
 }

@@ -1,0 +1,40 @@
+#定义应用身份与输出目录
+electronDist: node_modules/electron/dist
+appId: com.grillai.desktop
+productName: GrillAI
+
+directories:
+  output: release      # 安装包产物，和 dist（编译产物）分开
+
+# 筛选只属于 Electron 壳子本身的打包文件
+files:
+  - dist/**/*
+  - package.json
+
+#把“外部依赖”一起随包带走并对齐路径
+# 【extraResources 是这次打包的核心】
+# 这三样现在还在「借」开发机，必须随包走，路径与 backend.ts / index.ts 里已经写死的查找位置一一对应
+extraResources:
+  - from: resources/server   # → resources/server/Grill.Api.exe
+    to: server
+  - from: resources/tools    # → resources/tools/check.mjs、hook/grill-stop.mjs
+    to: tools
+  - from: resources/web      # → resources/web/index.html（前端 dist）
+    to: web
+  - from: ../../数据/book
+    to: book
+
+
+#指定 Windows 安装包格式与安装交互（win、nsis）
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+
+# 【不用 zip 的原因】卸载能清干净，且以后 electron-updater 只认 NSIS
+nsis:
+  oneClick: false                        # 有安装向导，不是双击就装
+  perMachine: false                      # 装到当前用户，不需要管理员权限
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: 诘问 GrillAI

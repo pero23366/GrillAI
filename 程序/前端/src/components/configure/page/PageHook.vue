@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref, onMounted, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute,useRouter } from 'vue-router'
 import { applyHook, planHook, removeHook } from '@/api/hook'
 import { readProject } from '@/utils/projectPath'
 import type { HookPlan } from '@/types/hook'
@@ -9,6 +9,7 @@ import type { HookPlan } from '@/types/hook'
 
 
 const route = useRoute()
+const router = useRouter()
 
 // 目标项目来自 04 页存进 sessionStorage 的值。
 // 切章是 v-if 重新挂载，所以这里读一次就是最新的，不需要监听变化
@@ -175,7 +176,7 @@ async function doRemove() {
       </div>
       <div class="tr">
         <div class="th">从哪开始</div>
-        <div class="cell"><a class="jump" href="#inject">↓ 跳到下面动手（推荐）</a></div>
+        <a class="jump" href="#" @click.prevent="router.push({ hash: '#inject' })">↓ 跳到下面动手（推荐）</a>
         <div class="cell"><a class="jump" href="#manual">↓ 看手动步骤</a></div>
       </div>
 
