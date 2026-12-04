@@ -16,4 +16,4 @@ const runtime = (window as any).__API_BASE__ as string | undefined
 // axios 把空 baseURL 当「相对当前页」，在 file:// 下就是 file:///api/health。
 // || 保证空串也继续往下兜，最后一定落到 '/api'。
 export const API_BASE: string =
-  runtime || import.meta.env.VITE_API_BASE_URL || '/api'
+  runtime ?`${runtime.replace(/\/$/, '')}/api` : import.meta.env.VITE_API_BASE_URL || '/api'

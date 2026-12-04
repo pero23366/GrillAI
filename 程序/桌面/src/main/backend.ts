@@ -13,9 +13,7 @@ const toolsDir = app.isPackaged
     ? path.join(process.resourcesPath, 'tools')
     : path.join(__dirname, '..', '..', '..', '工具')
 
-const nodeExe = app.isPackaged
-    ? path.join(process.resourcesPath, 'node', 'node.exe')
-    : 'node'
+const nodeExe = app.isPackaged ? process.execPath : 'node'
 
 //获取到操作系统为当前用户和应用分配的安全沙盒目录
 const dataDir = path.join(app.getPath('userData'), '数据')
@@ -30,7 +28,12 @@ export function start(): Promise<string> {
             '--data-dir', dataDir,
         ]
 
-        child = spawn(serverExe, args, { windowsHide: true })
+        child = spawn(serverExe, args,
+            {
+                windowsHide: true,
+                env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }
+            }
+        )
 
         let settled = false
         let buf = ''

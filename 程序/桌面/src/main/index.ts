@@ -1,5 +1,5 @@
 import path from 'node:path'
-import { app, BrowserWindow, dialog } from 'electron'
+import { app, BrowserWindow, dialog,ipcMain } from 'electron'
 import { start, stop } from './backend'
 
 let win: BrowserWindow | null = null
@@ -29,11 +29,14 @@ if (!app.requestSingleInstanceLock()) {
 // 等c#后端 stop() 清理完再真正退出，同时用 quitting 防止重入。
 
 
+let apiBase = ''
 
+ipcMain.on('api:base', (e) => {
+  e.returnValue = apiBase
+})
 async function boot() {
-  let base: string
   try {
-    base = await start()
+     apiBase = await start()
   } catch (err) {
     // 【为什么弹窗】双击安装的版本没有控制台。
     // 只 console.error 的话用户看到的是白屏/闪退，而你看不到任何线索。
@@ -41,7 +44,7 @@ async function boot() {
     app.quit()
     return
   }
-  createWindow(base)
+  createWindow(apiBase)
 }
 
 function createWindow(base: string) {
@@ -52,7 +55,7 @@ function createWindow(base: string) {
     backgroundColor: '#f4efe6',   // 书的纸色，开窗瞬间不白闪
     show: false,                  // 等页面渲染好再显示
     webPreferences: {
-      preload: path.join(__dirname, '..','..', 'preload', 'index.js'),
+      preload: path.join(__dirname, '..', 'preload', 'index.js'),
      //前端页面无法直接访问 require 或 Node 全局对象，preload 是唯一通道
       contextIsolation: true,
       nodeIntegration: false,
