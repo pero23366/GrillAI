@@ -1,5 +1,6 @@
 {
   "name": "grillai-desktop",
+  "productName": "GrillAI",
   "version": "0.0.1",
   "private": true,
   "description": "诘问 GrillAI 桌面版：窗口 + C# 后端子进程",

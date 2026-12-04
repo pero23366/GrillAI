@@ -52,7 +52,7 @@ function createWindow(base: string) {
     backgroundColor: '#f4efe6',   // 书的纸色，开窗瞬间不白闪
     show: false,                  // 等页面渲染好再显示
     webPreferences: {
-      preload: path.join(__dirname, '..', 'preload', 'index.js'),
+      preload: path.join(__dirname, '..','..', 'preload', 'index.js'),
      //前端页面无法直接访问 require 或 Node 全局对象，preload 是唯一通道
       contextIsolation: true,
       nodeIntegration: false,
