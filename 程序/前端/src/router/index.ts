@@ -1,4 +1,4 @@
-import { createRouter, createWebHashHistory  } from 'vue-router'
+import { createRouter, createWebHashHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 
 const routes: RouteRecordRaw[] = [
@@ -19,18 +19,23 @@ const routes: RouteRecordRaw[] = [
   },
   {
     path: '/configure/:tab?',
-    name:'configure',
+    name: 'configure',
     component: () => import('@/views/ConfigureView.vue'),
   },
   {
-    path: '/work',                             
+    path: '/work',
     name: 'work',
-    component: () => import('@/views/WorkView.vue'), 
+    component: () => import('@/views/WorkView.vue'),
   },
   {
     path: '/book',
     name: 'book',
     component: () => import('@/views/BookView.vue'),
+  },
+  {
+    path: '/download',
+    name: 'download',
+    component: () => import('@/views/DownloadView.vue'),
   },
   {
     path: '/:pathMatch(.*)*',

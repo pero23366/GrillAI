@@ -3,7 +3,7 @@
     <nav class="nav-inner">
 
       <RouterLink to="/" class="brand">
-        <span class="brand-mark">诘</span>
+        <span class="brand-mark" aria-hidden="true" />
         <span class="brand-name">诘问</span>
       </RouterLink>
 
@@ -16,6 +16,7 @@
         <!-- nav-end：靠右 -->
         <RouterLink to="/book">质疑之书</RouterLink>
       </div>
+      <RouterLink to="/download" class="nav-download">下载</RouterLink>
     </nav>
   </header>
 </template>
@@ -49,15 +50,15 @@
 
 .brand-mark {
   width: 24px;
-  height: 24px;
-  border-radius: var(--radius-sm);
-  background: var(--c-ink-strong);
-  color: #fff;
-  font-size: 13px;
+  height: 26px;
+  background: url('../../assets/logo-w.svg') no-repeat center / contain;
+}
 
-  display: grid;
-  place-items: center;
-  /*网格布局实现绝对居中*/
+.brand-name {
+  font-size: 14px;
+  /* 15 → 14，和导航一致 */
+  font-weight: 400;
+  /* 500 → 400，把文字的重量降到接近线稿 */
 }
 
 /* ---------- 导航项：药丸，无边框 ---------- */
@@ -98,6 +99,19 @@
   margin-left: 32px;
 }
 
+.nav-download {
+  padding: 7px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--c-ink-strong);
+  color: #fff;
+  font-size: 14px;
+  transition: background-color 0.15s ease;
+}
+
+.nav-download:hover {
+  background: var(--c-ink);
+}
+
 @media(max-width:720px) {
   .nav-inner {
     padding: 0 12px;
@@ -115,6 +129,11 @@
 
   .nav-links .nav-wide {
     margin-left: 8px;
+  }
+
+  .nav-download {
+    padding: 6px 10px;
+    font-size: 13px;
   }
 }
 </style>

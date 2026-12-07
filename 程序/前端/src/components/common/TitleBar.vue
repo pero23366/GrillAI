@@ -48,7 +48,7 @@ const wc = (window as any).windowControl as WinCtl | undefined
 .tb-logo {
   width: 16px;
   height: 16px;
-  background: url('../../assets/icon-32.png') no-repeat center / contain;
+  background: url('../../assets/logo-z.svg') no-repeat center / contain;
 }
 
 .tb-name {

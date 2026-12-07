@@ -1,5 +1,5 @@
 import path from 'node:path'
-import { app, BrowserWindow, dialog, ipcMain } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { start, stop } from './backend'
 
 let win: BrowserWindow | null = null
@@ -85,5 +85,14 @@ function createWindow(base: string) {
   const indexHtml = app.isPackaged
     ? path.join(process.resourcesPath, 'web', 'index.html')
     : path.join(__dirname, '..', '..', '..', '前端', 'dist', 'index.html')
+
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('http://') || url.startsWith('https://')) {
+      shell.openExternal(url)
+    }
+    return { action: 'deny' }  
+
+
+  })
   win.loadFile(indexHtml)
 }

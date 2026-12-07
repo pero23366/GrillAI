@@ -29,7 +29,7 @@ async function copyCmd() {
     <div class="cfg-eyebrow">第二章 · 把整套东西放到这台机器上</div>
     <h1 class="cfg-h1">本地部署</h1>
     <p class="cfg-lead">
-      打包版把前端、后端、工具、数据装成一个目录。解压、双击 start.bat，
+      安装包把前端、后端、工具、判据书装进一个目录。装完双击桌面图标，
       它就在你机器上跑起来了。
     </p>
 
@@ -43,27 +43,34 @@ async function copyCmd() {
       不是因为它好用，是因为它得能碰你的磁盘。
     </p>
 
-    <h2>当前阶段怎么启动</h2>
+    <h2>两条启动方式</h2>
     <p>
-      打包版还没发布。现在只能从源码起：<strong>两个终端，各跑一组</strong>。
-      第一组出书的页面，第二组是本机服务。
+      日常用走第一条，双击就行。<strong>第二条只在你要改代码时才需要</strong>，
+      它要求这台机器上有 Node 和 .NET。
+    </p>
+
+    <p>
+      <strong>
+        <RouterLink to="/download">去下载桌面版 →</RouterLink>
+      </strong>
+    </p>
+
+    <p>
+      从源码起：<strong>两个终端，各跑一组</strong>。第一组出书的页面，第二组是本机服务。
     </p>
 
     <div class="cfg-pre">
-      <button
-        class="copy"
-        :class="{ done: copied }"
-        type="button"
-        @click="copyCmd"
-      >
+      <button class="copy" :class="{ done: copied }" type="button" @click="copyCmd">
         {{ copied ? '已复制' : '复制' }}
       </button>
       <pre>{{ CMD }}</pre>
     </div>
 
+
     <p class="cfg-footnote">
-      源码跑起来只适合开发和给别人演示。日常用等打包版 —— 那条路是双击一个图标。
+      源码跑起来只适合开发。日常用装好的那个 —— 双击一个图标，不用开终端。
     </p>
+
 
     <h2>装好之后你会得到什么</h2>
     <p>一个目录，四样东西：</p>
