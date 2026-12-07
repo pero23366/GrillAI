@@ -1,7 +1,8 @@
 {
   "name": "grillai-desktop",
   "productName": "GrillAI",
-  "version": "0.0.1",
+  "version": "0.0.2",
+  "author": "pero",
   "private": true,
   "description": "诘问 GrillAI 桌面版：窗口 + C# 后端子进程",
   "main": "dist/main/index.js",
