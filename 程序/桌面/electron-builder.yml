@@ -18,6 +18,7 @@ files:
 # 这四样现在还在「借」开发机，必须随包走，路径与 backend.ts / index.ts 里已经写死的查找位置一一对应
 extraResources:
   - from: resources/server   # →server.mjs（Node 后端 bundle）
+    to: server
   - from: resources/tools    # → resources/tools/check.mjs、hook/grill-stop.mjs
     to: tools
   - from: resources/web      # → resources/web/index.html（前端 dist）
