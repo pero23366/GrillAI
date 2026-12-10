@@ -23,10 +23,11 @@ interface DepRow {
   group: 'product' | 'judge'
   status: Status
   version: string
+  builtin?: boolean
 }
 
 const META = [
-  { id: 'node', why: `全部 ${needCount('node')} 条判据都由它执行，下载了本软件即自带`, group: 'judge' as const },
+  { id: 'node', why: `全部 ${needCount('node')} 条判据都由它执行，下载了本软件即自带`, group: 'judge' as const, builtin: true },
   { id: 'git', why: `自动化必装：hook 由 Git Bash 执行；另有 ${needCount('git')} 条判据查 .env`, group: 'product' as const },
   { id: 'npm', why: `${needCount('npm')} 条：依赖里有没有已知漏洞`, group: 'judge' as const },
 ]
@@ -63,7 +64,6 @@ async function load() {
 onMounted(load)
 // 勾选状态：默认全勾（用户只做减法）
 const on = ref<Record<string, boolean>>({
-  dotnet: true,
   node: true,
   git: true,
   npm: true,
@@ -74,10 +74,11 @@ const judgeDeps = computed(() => rows.value.filter((d) => d.group === 'judge'))
 
 // 还缺什么 = 勾了 + 没装。已装的不算
 const missing = computed(() =>
-  rows.value.filter((d) => on.value[d.id] && d.status === 'missing'),
+  rows.value.filter((d) => !d.builtin && on.value[d.id] && d.status === 'missing'),
 )
 
 function statusText(d: DepRow) {
+  if (d.builtin) return '自带'
   return d.status === 'ok' ? '已安装' : d.status === 'missing' ? '未安装' : '未检测'
 }
 
@@ -125,7 +126,7 @@ const canCopy = computed(() => !loading.value && installGuides.value.length > 0)
 
 <template>
   <article>
-    <div class="cfg-eyebrow">第三章 · 只负责把工具装上</div>
+    <div class="cfg-eyebrow">第三章 · 可选，只装你要用的工具</div>
     <h1 class="cfg-h1">依赖选择</h1>
     <p class="cfg-lead">
       这一页不管「查什么」，只管「拿什么去查」。判据在质疑之书里挑；
@@ -157,22 +158,6 @@ const canCopy = computed(() => !loading.value && installGuides.value.length > 0)
       <span class="r">/book →</span>
     </RouterLink>
 
-    <h2>产品依赖</h2>
-    <p>
-      这一项不是某条判据要用的，是整个产品要用的：
-      <strong>浏览器读不到你的磁盘</strong>，得有个本机进程替它读。
-    </p>
-    <dl class="cfg-list cols-check">
-      <div v-for="d in productDeps" :key="d.id" :class="{ off: !on[d.id] }">
-        <input v-model="on[d.id]" class="cfg-check" type="checkbox" />
-        <dt>{{ d.label }}</dt>
-        <dd>{{ d.why }}</dd>
-        <dd class="cfg-st" :class="{ miss: d.status === 'missing' }" :title="d.version">
-          {{ statusText(d) }}
-        </dd>
-      </div>
-    </dl>
-
     <h2>判据依赖</h2>
     <p>按书里全部判据算出来的。你在书里关掉某一条，这里会跟着少。</p>
     <dl class="cfg-list cols-check">
@@ -185,6 +170,23 @@ const canCopy = computed(() => !loading.value && installGuides.value.length > 0)
         </dd>
 
 
+      </div>
+    </dl>
+
+    <h2>自动化依赖</h2>
+    <p>
+      「收工自动跑」靠的是 hook，而 hook 由 Git Bash 执行；<strong>另外还有
+        {{ needCount('git') }} 条判据</strong>要查 .env 有没有被提交。没有 git，这两件事都不成立。
+    </p>
+    <dl class="cfg-list cols-check">
+      <div v-for="d in productDeps" :key="d.id" :class="{ off: !on[d.id] }">
+        <input v-if="!d.builtin" v-model="on[d.id]" class="cfg-check" type="checkbox" />
+        <span v-else class="cfg-check" aria-hidden="true"></span>
+        <dt>{{ d.label }}</dt>
+        <dd>{{ d.why }}</dd>
+        <dd class="cfg-st" :class="{ miss: d.status === 'missing' }" :title="d.version">
+          {{ statusText(d) }}
+        </dd>
       </div>
     </dl>
 
@@ -201,8 +203,8 @@ const canCopy = computed(() => !loading.value && installGuides.value.length > 0)
       </div>
 
       <div class="acts">
-        <button class="cfg-btn ghost" type="button" :disabled="!canCopy"
-          :title="canCopy ? '复制勾选且未安装的命令' : copyLabel" @click="copyInstall">
+        <button class="cfg-btn ghost" type="button" :disabled="!canCopy" :title="canCopy ? '复制勾选且未安装的命令' : copyLabel"
+          @click="copyInstall">
           {{ copyLabel }}
         </button>
 
@@ -228,7 +230,8 @@ const canCopy = computed(() => !loading.value && installGuides.value.length > 0)
         失败就停在这一步，不会跳过。
       </li>
       <li>
-        <b>命令行</b> —— 复制命令，在自己的终端里跑一遍，回来刷新这一页。
+        <b>粘进 PowerShell 回车</b> —— 装完回来点「重新检测」，
+        上面的状态会变。
       </li>
 
     </ol>

@@ -9,7 +9,7 @@ export interface Section {
   eyebrow: string  // 正文顶上那行小字
   lead: string     // 一句话导语
   head: string     // 页眉里显示的章名
-  group?: string   // 可选。只有 04 有值，用来在它前面插一个分组标签
+  group?: string   // 可选。可选。有值就在这一章前面插一行分组标签；同组只有第一章写它
 }
 
 /** 五章。顺序 = 阅读顺序 = 左侧书壳的顺序。 */
@@ -21,6 +21,7 @@ export const SECTIONS: Section[] = [
     eyebrow: '第一章 · 先弄清楚五个入口',
     lead: '这一页不装任何东西。它只让你知道左边五项各自管什么，以及你打算用哪一种方式跑检查。',
     head: '配置必看',
+    group: '本地部署',
   },
   {
     key: 'local',
@@ -37,6 +38,7 @@ export const SECTIONS: Section[] = [
     eyebrow: '第三章 · 只负责把工具装上',
     lead: '这一页不管「查什么」，只管「拿什么去查」。判据在质疑之书里挑，这里只算要哪几样工具。',
     head: '依赖选择',
+    group: '个性化选择',
   },
   {
     key: 'agent',
@@ -45,7 +47,7 @@ export const SECTIONS: Section[] = [
     eyebrow: '第四章 · 把检查挂到收工那一刻',
     lead: '先只接 CodeBuddy CLI。hook 只能挂在 Agent 上，不装它就没有「收工自动跑」这件事。',
     head: '安装 Agent',
-    group: '自动化必配',
+    group: '自动化配置',
   },
   {
     key: 'hook',
