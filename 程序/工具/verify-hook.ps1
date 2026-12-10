@@ -8,7 +8,7 @@ $bak  = "$file.bak"
 $fail = 0
 
 try { Invoke-RestMethod "$base/health" | Out-Null }
-catch { Write-Host '后端没起来，先 dotnet run' -ForegroundColor Red; exit 1 }
+catch { Write-Host '后端没起来，先 cd 程序/桌面/server && npm run build && node ../resources/server/server.mjs' -ForegroundColor Red; exit 1 }
 
 function Post($path, $proj) {
     $b = @{ projectPath = $proj } | ConvertTo-Json

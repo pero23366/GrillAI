@@ -118,7 +118,7 @@ AI 时代这本书没消失，只是**没人替你翻到那一页**。这个项�
 
 ## 怎么跑
 
-需要 **Node 20+**、**.NET 10 SDK**。
+需要 **Node 20+**。后端起服务也用同一份 Node——安装包已自带运行时，装完不用另装任何东西。
 
 ### 只看长什么样（不用装东西）
 
@@ -144,8 +144,10 @@ npm run dev:demo        # http://localhost:5173
 
 ```bash
 # 终端 1：后端
-cd 程序/后端/Grill.Api
-dotnet run              # http://localhost:5000
+cd 程序/桌面/server
+npm install
+npm run build                          # 产物 → ../resources/server/server.mjs
+node ../resources/server/server.mjs    # http://localhost:5000
 
 # 终端 2：前端
 cd 程序/前端
@@ -183,7 +185,7 @@ npm run dev             # http://localhost:5173
 | 路径 | 是什么 |
 |---|---|
 | `程序/前端` | Vue 3 应用。`npm run dev` 启动 |
-| `程序/后端` | ASP.NET Core 服务。`dotnet run` 启动 |
+| `程序/桌面/server` | Node + Express 后端，esbuild 打成单文件随 Electron 分发；V1 的 C# 实现留在 `程序/后端`，仅作对照 |
 | `程序/工具` | 检测器 `check.mjs`，被后端以子进程调用 |
 | `数据/book` | 十条判据本体，`tier1.json` |
 | `业务/` | 立项、ADR、术语表、进度与踩坑记录 |
@@ -212,7 +214,7 @@ Vercel / Netlify / Cloudflare Pages →  /*  /index.html  200
 | 层 | 用的什么 |
 |---|---|
 | 前端 | Vue 3 + TypeScript + Vite + Vue Router |
-| 后端 | ASP.NET Core（.NET 10） |
+| 后端 | Node.js + Express（TypeScript，esbuild 单文件，随 Electron 分发） |
 | 检测器 | Node.js 脚本，读 JSON 判据、输出 JSON 结论 |
 | 数据 | 判据在 `数据/book/`，报告快照在 `程序/前端/src/mock/` |
 
@@ -221,7 +223,7 @@ Vercel / Netlify / Cloudflare Pages →  /*  /index.html  200
 | 文档 | 内容 |
 |---|---|
 | [`业务/CONTEXT.md`](业务/CONTEXT.md) | 术语表与八条产品准则 |
-| [`业务/docs/adr/`](业务/docs/adr/) | 八个架构决策，记录为什么这样选 |
+| [`业务/docs/adr/`](业务/docs/adr/) | 十个架构决策，记录为什么这样选 |
 | [`业务/进度/总结规划/`](业务/进度/总结规划/) | 各阶段进度与下一步 |
 | [`业务/difficult/`](业务/difficult/) | 踩过的坑 |
 
