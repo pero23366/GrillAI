@@ -1,14 +1,15 @@
 {
   "name": "grillai-desktop",
   "productName": "GrillAI",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "pero",
   "private": true,
   "description": "发现那些你未曾注意到且AI可能会欺骗你的事情",
   "main": "dist/main/index.js",
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "start": "npm run build && electron ."
+    "build:server": "npm --prefix server run build",
+    "start": "npm run build:server && npm run build && electron ."
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

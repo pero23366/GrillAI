@@ -5,30 +5,29 @@ import { app } from 'electron'
 let child: ChildProcess | null = null
 
 //区分开发环境和生产环境
-const serverExe = app.isPackaged
-    ? path.join(process.resourcesPath, 'server', 'Grill.Api.exe')
-    : path.join(__dirname, '..', '..', 'resources', 'server', 'Grill.Api.exe')
+const serverEntry  = app.isPackaged
+    ? path.join(process.resourcesPath, 'server', 'server.mjs')
+    : path.join(__dirname, '..', '..', 'resources', 'server', 'server.mjs')
 
 const toolsDir = app.isPackaged
     ? path.join(process.resourcesPath, 'tools')
     : path.join(__dirname, '..', '..', '..', '工具')
 
-const nodeExe = app.isPackaged ? process.execPath : 'node'
-
 //获取到操作系统为当前用户和应用分配的安全沙盒目录
 const dataDir = path.join(app.getPath('userData'), '数据')
 
-//异步处理c#子进程
+
 export function start(): Promise<string> {
     return new Promise((resolve, reject) => {
         const args = [
-            '--urls', 'http://127.0.0.1:0',
-            '--node', nodeExe,
+            serverEntry,
+            '--port', '0',
+            '--node', process.execPath,
             '--tools-dir', toolsDir,
             '--data-dir', dataDir,
         ]
 
-        child = spawn(serverExe, args,
+        child = spawn(process.execPath, args,
             {
                 windowsHide: true,
                 env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }
@@ -48,15 +47,19 @@ export function start(): Promise<string> {
         child.stdout?.on('data', (chunk: string) => {
             buf += chunk
 
-            const m = buf.match(/Now listening on:\s+(http:\/\/[^\s]+)/)
+            const m = buf.match(/GRILL_LISTENING (\d+)/)
             if (!m || settled) return
             settled = true
             //防止循环
             clearTimeout(timer)
-            resolve(m[1])
+            resolve(`http://127.0.0.1:${m[1]}`)
         })
 
-        child.stderr?.on('data', (c) => process.stderr.write(c))
+        child.stderr?.on('data', (c) => {
+            const s = String(c)
+            buf += s            // 失败线索往往只在 stderr，不并进 buf 等于没记录
+            process.stderr.write(s)
+        })
 
         //兜底，防止子进程异常退出
         child.on('exit', (code) => {

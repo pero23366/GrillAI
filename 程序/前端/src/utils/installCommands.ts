@@ -6,16 +6,6 @@ export interface InstallSpec {
 }
 
 export const INSTALL: Record<string, InstallSpec> = {
-  dotnet: {
-    label: '.NET SDK 10',
-    command: 'winget install --id Microsoft.DotNet.SDK.10 -e --accept-source-agreements --accept-package-agreements',
-    check: 'dotnet --version',
-  },
-  node: {
-    label: 'Node.js 22',
-    command: 'winget install --id OpenJS.NodeJS.22 -e --accept-source-agreements --accept-package-agreements',
-    check: 'node -v',
-  },
   git: {
     label: 'Git',
     command: 'winget install --id Git.Git -e --accept-source-agreements --accept-package-agreements',

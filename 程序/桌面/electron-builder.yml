@@ -15,10 +15,9 @@ files:
 
 #把“外部依赖”一起随包带走并对齐路径
 # 【extraResources 是这次打包的核心】
-# 这三样现在还在「借」开发机，必须随包走，路径与 backend.ts / index.ts 里已经写死的查找位置一一对应
+# 这四样现在还在「借」开发机，必须随包走，路径与 backend.ts / index.ts 里已经写死的查找位置一一对应
 extraResources:
-  - from: resources/server   # → resources/server/Grill.Api.exe
-    to: server
+  - from: resources/server   # →server.mjs（Node 后端 bundle）
   - from: resources/tools    # → resources/tools/check.mjs、hook/grill-stop.mjs
     to: tools
   - from: resources/web      # → resources/web/index.html（前端 dist）

@@ -8,7 +8,7 @@ npm install
 npm run dev
 
 cd 程序\\后端
-dotnet run`
+npm --prefix server run build&&node resources/server/server.mjs`
 
 const copied = ref(false)
 
