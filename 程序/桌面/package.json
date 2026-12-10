@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "author": "pero",
   "private": true,
-  "description": "诘问 GrillAI 桌面版：窗口 + C# 后端子进程",
+  "description": "发现那些你未曾注意到且AI可能会欺骗你的事情",
   "main": "dist/main/index.js",
   "scripts": {
     "build": "tsc -p tsconfig.json",
