@@ -6,7 +6,7 @@ await build({
   platform: 'node',
   format: 'esm',
   target: 'node22',
-  outfile: 'dist/server.mjs',
+  outfile: '../resources/server/server.mjs',
   sourcemap: true,
 
   // 【为什么必须有这一段】
