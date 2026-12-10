@@ -3,6 +3,8 @@
   /* 主色（目前沿用你选的浅蓝，改这一行全站跟着变） */
   --c-brand: #8fbee7;
 
+  --c-titlebar: #6ba0cb;
+
   /* 文字三档：正文 / 次要 / 强调 */
   --c-ink: #123a5c;
   --c-ink-muted: #3f6b93;
@@ -34,6 +36,10 @@
 
   --gutter: 96px;
 
+}
+
+#app {
+  padding-top: env(titlebar-area-height, 0px);
 }
 
 *,

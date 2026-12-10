@@ -2,6 +2,8 @@
 electronDist: node_modules/electron/dist
 appId: com.grillai.desktop
 productName: GrillAI
+artifactName: "GrillAI-Setup-${version}.${ext}"
+
 
 directories:
   output: release      # 安装包产物，和 dist（编译产物）分开
