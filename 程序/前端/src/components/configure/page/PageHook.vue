@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref, onMounted, watch } from 'vue'
-import { useRoute,useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { applyHook, planHook, removeHook } from '@/api/hook'
 import { readProject } from '@/utils/projectPath'
 import type { HookPlan } from '@/types/hook'
@@ -146,9 +146,9 @@ async function doRemove() {
       配了之后，退出码不撒谎：检查没过，这一轮就不算结束，它得回去改。
     </p>
 
-    <h2>注入什么</h2>
+    <h2>要装进去的是什么</h2>
     <p>
-      判据在质疑之书里挑，这一页不重复问。要注入的其实只有一件事：
+      判据在质疑之书里挑，这一页不重复问。要装的其实只有一件事：
       让 Agent 在收工时，把书里那些判据跑一遍。
     </p>
 
@@ -157,30 +157,31 @@ async function doRemove() {
       <span class="r">/book →</span>
     </RouterLink>
 
-    <h2 id="configMethod">两种注入方式</h2>
+    <h2 id="configMethod">两种装法</h2>
+    <h2>两种装法</h2>
     <div class="cfg-tbl">
       <div class="tr hd">
         <div class="th"></div>
-        <div class="cell">一键注入</div>
-        <div class="cell">在 diff 里复制「改完之后」</div>
+        <div class="cell">一键装（推荐）</div>
+        <div class="cell">手动复制</div>
       </div>
       <div class="tr">
         <div class="th">你要做什么</div>
         <div class="cell">选一个项目文件夹</div>
-        <div class="cell">在 diff 里复制「改完之后」</div>
+        <div class="cell">把「改完之后」的内容复制走，粘进 CodeBuddy</div>
       </div>
       <div class="tr">
         <div class="th">你会看到</div>
-        <div class="cell">diff，确认之后才写</div>
-        <div class="cell">粘进去，再选文件夹</div>
+        <div class="cell">改之前 / 改完之后对照，你点确认才写</div>
+        <div class="cell">自己粘，这一页不替你写</div>
       </div>
       <div class="tr">
         <div class="th">从哪开始</div>
         <a class="jump" href="#" @click.prevent="router.push({ hash: '#inject' })">↓ 跳到下面动手（推荐）</a>
-        <div class="cell"><a class="jump" href="#manual">↓ 看手动步骤</a></div>
+        <div class="cell"><a class="jump" href="#" @click.prevent="router.push({ hash: '#manual' })">↓ 看手动步骤</a></div>
       </div>
-
     </div>
+
 
     <h2>要注入的内容</h2>
     <p>
@@ -199,7 +200,7 @@ async function doRemove() {
       <li><b>点「先看要改什么」</b>，在「改完之后」那一栏点「复制」。</li>
       <li>打开<b>诘作</b>页，点桌宠旁边的输入栏。</li>
       <li>粘贴，然后选项目文件夹。</li>
-      <li>它先显示 diff，你确认之后才写。</li>
+      <li>它会先显示改动，你确认之后才写。</li>
     </ol>
 
     <h2>这一步会动什么</h2>
@@ -242,7 +243,7 @@ async function doRemove() {
     <template v-else>
 
       <p>
-        先点左边那个按钮，看清 diff 再决定。写完之后这里会变成「移除」——
+        先点左边那个按钮，看清改动再决定。写完之后这里会变成「移除」——
         随时可以只撤掉 hook，判据一条都不会动。
       </p>
       <p class="cfg-target">目标项目：<code>{{ projectPath }}</code></p>
@@ -259,7 +260,7 @@ async function doRemove() {
           <!-- 没装：必须先看过 diff 才能点。这行 disabled 就是那条产品边界 -->
           <button v-if="!installed" class="cfg-btn" type="button" :disabled="installing || !plan?.willChange"
             @click="doInject">
-            {{ installing ? '写入中…' : '确认注入' }}
+            {{ installing ? '写入中…' : '确认写入' }}
           </button>
 
           <button v-else class="cfg-btn danger" type="button" :disabled="installing" @click="doRemove">
@@ -281,7 +282,7 @@ async function doRemove() {
           <span v-else class="tag hot">会新增一条</span>
         </div>
 
-                <div class="cols">
+        <div class="cols">
           <div class="col">
             <div class="k">改之前</div>
             <pre v-if="plan.before.trim()">{{ plan.before }}</pre>
@@ -320,8 +321,7 @@ async function doRemove() {
 
     <p class="cfg-footnote">
       建议先只删 hook，观察一周再决定要不要去书里关判据 ——
-      大部分「误报」其实是偶尔一次。上面那段 JSON 是模板，
-      实际写进去的内容以你在 diff 里看到的为准。
+      大部分「误报」其实是偶尔一次。
     </p>
   </article>
 </template>
