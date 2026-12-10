@@ -1,7 +1,7 @@
 {
   "name": "grillai-desktop",
   "productName": "GrillAI",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "pero",
   "private": true,
   "description": "发现那些你未曾注意到且AI可能会欺骗你的事情",
