@@ -26,8 +26,7 @@ interface DepRow {
 }
 
 const META = [
-  { id: 'dotnet', why: '本机服务：跑检测、出报告、写 hook 配置', group: 'product' as const },
-  { id: 'node', why: `全部 ${needCount('node')} 条判据都由它执行`, group: 'judge' as const },
+  { id: 'node', why: `全部 ${needCount('node')} 条判据都由它执行，下载了本软件即自带`, group: 'judge' as const },
   { id: 'git', why: `自动化必装：hook 由 Git Bash 执行；另有 ${needCount('git')} 条判据查 .env`, group: 'product' as const },
   { id: 'npm', why: `${needCount('npm')} 条：依赖里有没有已知漏洞`, group: 'judge' as const },
 ]
