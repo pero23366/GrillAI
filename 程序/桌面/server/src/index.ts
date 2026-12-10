@@ -6,6 +6,8 @@ import { createRunner } from './runner.js'
 import { reportsRouter } from './http/routes/reports.js'
 import { fail,ok } from './http/envelope.js'
 import { runDoctor } from './services/doctor.js'
+import { hookRouter } from './http/routes/hook.js'
+import { createHookInstaller } from './services/hookInstaller.js'
 
 const cfg = loadConfig()
 const app = express()
@@ -27,6 +29,9 @@ app.get('/api/doctor', async (req, res) => {
   const p = req.query.projectPath
   ok(res, await runDoctor(typeof p === 'string' ? p : undefined))
 })
+
+const installer = createHookInstaller(cfg.nodeExe, cfg.toolsDir)
+app.use('/api/hook', hookRouter({ installer }))
 
 // 兜底 404，信封形状照抄 ApiResult
 app.use((_req, res) => fail(res, 404, 'not found'))
