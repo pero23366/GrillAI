@@ -4,7 +4,8 @@ import { loadConfig } from './config.js'
 import { createStore } from './store.js'
 import { createRunner } from './runner.js'
 import { reportsRouter } from './http/routes/reports.js'
-import { fail } from './http/envelope.js'
+import { fail,ok } from './http/envelope.js'
+import { runDoctor } from './services/doctor.js'
 
 const cfg = loadConfig()
 const app = express()
@@ -21,6 +22,11 @@ app.get('/api/health', (_req, res) => {
 })
 
 app.use('/api/reports', reportsRouter({ store, runner }))
+
+app.get('/api/doctor', async (req, res) => {
+  const p = req.query.projectPath
+  ok(res, await runDoctor(typeof p === 'string' ? p : undefined))
+})
 
 // 兜底 404，信封形状照抄 ApiResult
 app.use((_req, res) => fail(res, 404, 'not found'))
