@@ -57,3 +57,13 @@ export const NOTE = {
   exited: '报告由 check.mjs 跑完 10 条判据生成。桌宠只念报告里的数字，不替你下结论。',
   report: '这十条是 check.mjs 判的，不是我说的。要改哪条，回到 04 再跑一次。',
 } as const
+
+// 页眉右侧那句状态。它不是台词，不带情绪地产：说的是本机此刻在干什么。
+// 唯独 exited 不写死在表里 —— 退出码必须来自 exitCode，写死 0 会和停止态打架
+export const RUN_STATE = {
+  idle: '本机 127.0.0.1 · 未开始',
+  running: '本机 Agent 运行中',
+  stopped: '已停止 · 无退出码',
+  exited: '本机 Agent 已退出',
+  report: '报告已生成',
+} as const

@@ -1,25 +1,64 @@
 <script setup lang="ts">
-// 这个页面现在没有任何逻辑，只需要渲染一段诚实的说明。
-// 留空 script 也行，但保留它说明「这里将来要有东西」，不会被误当成纯静态页删掉。
-import PageLayout from '@/components/common/PageLayout.vue'
+import { computed } from 'vue'
+import WorkCover from '@/components/work/book/WorkCover.vue'
+import { useWorkSession } from '@/composables/useWorkSession'
+import { RUN_STATE, WORK_STEPS } from '@/mock/work/work'
+// 书壳必须在页面样式之前：book.css 给结构，work.css 才盖得住
+import '@/components/common/book/book.css'
+import '@/components/work/book/work.css'
+
+// 一定要解构。写成 const w = useWorkSession() 的话，模板里的 w.status 是 Ref 对象本身，
+// 不会自动解包，会渲染成 [object Object]
+const {
+  status, steps, folio, say, note, session, lines, exitLabel, clockText,
+  openReport, back,
+} = useWorkSession()
+
+// exited 单独拼：退出码必须来自 exitCode，不能用常量冒充
+const runState = computed(() =>
+  status.value === 'exited'
+    ? `本机 Agent 已退出 · 码 ${exitLabel.value}`
+    : RUN_STATE[status.value],
+)
+
+// 目录即翻页：05 只有出过报告才翻得动，其余步骤从报告页退回工作页
+function onPick(key: (typeof WORK_STEPS)[number]['key']) {
+  if (key === 'report') { openReport(); return }
+  back()
+}
 </script>
 
 <template>
-  <!-- 纸色 #dcd5c5 复用书封的纸色，让空壳页看起来仍属于同一本书 -->
-  <PageLayout bgColor="#dcd5c5" contentColor="transparent">
-    <div class="paper">
-      <!-- 标题直接说清楚它是谁，不用「诘作」以外的词 -->
-      <h1 class="paper-title">诘作</h1>
-      <p class="paper-lead">
-        这里将来做的事是：你在浏览器里给本机 Agent 派一个活，看着它改完，收工时自动出一份体检单。
-      </p>
-      <!-- 关键的一句：不装成「正在开发中」也不装成「已完成」 -->
-      <p class="paper-state">
-        当前未接通。它需要一条从浏览器到本机进程的通道（中继），
-        这条通道还没开始做——因为它的不确定性最大，不排在前面。
-      </p>
-      <!-- 给一个此刻就能用的替代动作，不让用户空手离开 -->
-      <RouterLink to="/test" class="paper-link">先去体检一个已有项目 →</RouterLink>
+  <div class="bk-desk wk-desk">
+    <div class="bk-book">
+      <WorkCover :steps="WORK_STEPS" :states="steps" :session-id="session.sessionId" :line-count="lines.length"
+        :exit-label="exitLabel" :say="say" @pick="onPick" />
+
+      <!-- st-* 挂在纸上：后面所有"按状态变样子"的规则都以它为前提 -->
+      <section class="bk-sheet" :class="`st-${status}`">
+        <header class="bk-head">
+          <span class="l">
+            <span>诘问</span>
+            <span class="sep"></span>
+            <span>诘作</span>
+          </span>
+          <span class="wk-head-r">
+            <i class="wk-dot"></i>
+            <span>{{ runState }}</span>
+            <i class="wk-mid">·</i>
+            <span class="wk-clock">{{ clockText }}</span>
+          </span>
+        </header>
+
+        <div class="bk-body wk-body">
+          <!-- 第 7 步把这里换成 WorkPaper / WorkReport。
+               现在只放两样真实存在的东西：会话号和脚注 -->
+          <p class="wk-eyebrow">WORK · {{ session.sessionId }}</p>
+          <p class="wk-note">{{ note }}</p>
+        </div>
+
+        <div class="bk-folio">{{ folio }} / 05</div>
+      </section>
     </div>
-  </PageLayout>
+  </div>
 </template>

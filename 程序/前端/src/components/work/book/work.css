@@ -1,0 +1,230 @@
+/* =========================================================
+   诘作页 · 这一页自己的排面
+   书壳（桌面 / 壳 / 纸 / 活页孔 / 页眉条 / 滚动框 / 页码）
+   全在 common/book/book.css，这里一个字都不重抄。
+
+   约定：本文件是全局样式（无 scoped），SPA 里注入后不会卸载，
+   所以绝不直接写 .bk-* —— 一律用只在本页出现的 wk- 类名。
+   ========================================================= */
+
+/* ---------- 封面：壳不给留白，这一页自己给 ---------- */
+.wk-cover {
+  /* 左 34 / 右 26：左边离脊远一点，字才不会挤进装订暗部 */
+  padding: 36px 26px 0 34px;
+  /* 封面要压在纸上面：桌宠的下半截得跨过书脊落到纸上 */
+  z-index: 3;
+}
+
+.wk-kicker {
+  margin: 0;
+  font-family: var(--mono); font-size: 10px; letter-spacing: .22em;
+  color: var(--cover-ink-2);
+}
+.wk-cover-title {
+  margin: 12px 0 0;
+  font-family: var(--serif); font-weight: 500;
+  font-size: 26px; line-height: 1.3; letter-spacing: .1em;
+  color: var(--cover-bright);
+}
+.wk-cover-rule {
+  height: 1px; margin: 20px 0 22px;
+  background: linear-gradient(90deg, rgba(207,198,180,.4), rgba(207,198,180,.03));
+}
+.wk-toc-label {
+  margin: 0 0 12px;
+  font-family: var(--mono); font-size: 10px; letter-spacing: .22em;
+  color: var(--cover-ink-2);
+}
+
+/* ---------- 五步目录：状态机的读数面 ---------- */
+.wk-steps { list-style: none; margin: 0; padding: 0; }
+
+.wk-step {
+  /* button 当行用：Tab 能落上去、回车即翻页，不用手写 role 和 keydown */
+  position: relative;
+  display: grid; grid-template-columns: 26px 1fr auto; align-items: baseline; gap: 8px;
+  width: 100%; padding: 9px 0;
+  border: 0; background: none; text-align: left;
+  font: inherit; font-size: 13.5px; line-height: 1.5;
+  color: var(--cover-ink-2); cursor: pointer;
+  transition: color .25s ease;
+}
+.wk-step .n { font-family: var(--mono); font-size: 10px; letter-spacing: .06em; opacity: .75; }
+.wk-step .s { font-family: var(--mono); font-size: 9px; letter-spacing: .1em; opacity: 0; transition: opacity .25s; }
+
+.wk-step.is-done { color: var(--cover-ink); }
+.wk-step.is-done .s,
+.wk-step.is-now .s { opacity: .8; }
+
+.wk-step.is-now { color: var(--cover-bright); }
+.wk-step.is-now .n { color: #d9a49b; opacity: 1; }
+.wk-step.is-now::before {
+  content: ""; position: absolute; left: -12px; top: 7px;
+  width: 2px; height: 18px; background: var(--red);
+}
+
+.wk-step:hover .t { color: var(--cover-bright); }
+.wk-step:focus-visible { outline: 1px solid rgba(207,198,180,.45); outline-offset: 3px; }
+
+/* ---------- 小账 ---------- */
+.wk-ledger { margin-top: 16px; padding-top: 8px; border-top: 1px solid rgba(207,198,180,.16); }
+.wk-ledger div {
+  display: flex; justify-content: space-between; align-items: baseline; padding: 5px 0;
+  font-family: var(--mono); font-size: 10px; letter-spacing: .12em; color: var(--cover-ink-2);
+}
+.wk-ledger b { font-weight: 400; letter-spacing: .06em; color: var(--cover-ink); }
+
+/* ---------- 书口链接 ---------- */
+.wk-cross {
+  margin-top: auto; display: flex; align-items: center; gap: 8px;
+  padding: 16px 0 14px;
+  font-family: var(--mono); font-size: 9.5px; letter-spacing: .18em;
+  color: var(--cover-ink-2); text-decoration: none;
+  border-top: 1px solid rgba(207,198,180,.14);
+  transition: color .2s;
+}
+.wk-cross:hover { color: var(--cover-bright); }
+.wk-cross i { margin-left: auto; font-style: normal; }
+
+/* ---------- 桌宠 ---------- */
+.wk-petwrap {
+  position: relative; z-index: 4;
+  display: flex; flex-direction: column; align-items: flex-end;
+  gap: 2px; padding-top: 14px;
+}
+.wk-say {
+  position: relative; max-width: 246px; margin: 0 0 6px; padding: 9px 12px 10px;
+  /* 气泡用纸色，不是白色：它也是这本书里的一页纸 */
+  background: var(--paper); color: var(--ink);
+  border-radius: 2px;
+  font-size: 12.5px; line-height: 1.75; text-wrap: pretty;
+  box-shadow: 0 10px 22px -12px rgba(0,0,0,.6), 0 0 0 1px rgba(0,0,0,.16);
+}
+.wk-say::after {
+  content: ""; position: absolute; right: 66px; bottom: -7px;
+  width: 14px; height: 8px; background: var(--paper);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  filter: drop-shadow(0 1px 0 rgba(0,0,0,.14));
+}
+.wk-pet {
+  display: block; width: 232px;
+  /* 负右边距让它跨过书脊落到纸上 —— 「桌宠坐在书上」全靠这一行 */
+  margin-right: -60px; margin-bottom: -6px;
+  filter: drop-shadow(0 16px 20px rgba(0,0,0,.42));
+}
+/* 呼吸只在系统允许动效时开：有人关掉动效，桌宠就该老实坐着 */
+@media (prefers-reduced-motion: no-preference) {
+  .wk-pet { animation: wk-bob 4.6s ease-in-out infinite; transform-origin: 50% 100%; }
+}
+@keyframes wk-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+
+/* ---------- 页眉右侧：状态点 + 计时 ---------- */
+.wk-head-r { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.wk-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); transition: background-color .2s; }
+.wk-mid { font-style: normal; color: var(--ink-4); opacity: .7; }
+.wk-clock { color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.st-stopped .wk-dot { background: var(--red); }
+
+/* ---------- 正文版心（第 7 步往里填） ---------- */
+.wk-body { padding-top: 28px; }
+.wk-eyebrow {
+  margin: 0;
+  font-family: var(--mono); font-size: 10px; letter-spacing: .2em; color: var(--ink-4);
+}
+.wk-note {
+  margin: 22px 0 0; padding-top: 14px; border-top: 1px solid var(--rule);
+  font-size: 12.5px; line-height: 1.8; color: var(--ink-3);
+}
+
+/* ===== 721–1080：壳已经由 book.css 收窄（210 / gutter 66），
+   这里只补这一页的封面留白和字号，别重复写宽度 ===== */
+@media (min-width: 721px) and (max-width: 1080px) {
+  /* 左 20 / 右 16：比宽屏再紧一档，够五个字站住 */
+  .wk-cover { padding: 30px 16px 0 20px; }
+
+  .wk-cover-title { font-size: 21px; }
+  .wk-cover-rule { margin: 16px 0 20px; }
+  .wk-toc-label { margin-bottom: 10px; }
+
+  .wk-step { font-size: 12.5px; gap: 6px; padding: 8px 0; }
+  .wk-step .n { font-size: 9.5px; }
+  .wk-step .s { font-size: 8.5px; }
+
+  .wk-ledger div { padding: 4px 0; letter-spacing: .1em; }
+  .wk-cross { font-size: 9px; letter-spacing: .14em; }
+
+  /* 桌宠跟着封面收：170 宽、只探出去 30px，气泡压到 186 */
+  .wk-pet { width: 170px; margin-right: -30px; }
+  .wk-say { max-width: 186px; font-size: 11.5px; padding: 8px 10px 9px; }
+  .wk-say::after { right: 52px; }
+}
+
+
+/* ============ ≤720：壳横成一条带，纸在下面，桌宠退场 ============ */
+@media (max-width: 720px) {
+  /* 窄屏只留目录。kicker、书名、横线、小账、书口链接、桌宠全部退场：
+     手机上是来看进度的，不是来读书壳的 */
+  .wk-cover { width: 100%; padding: 0 12px; }
+
+  .wk-kicker,
+  .wk-cover-title,
+  .wk-cover-rule,
+  .wk-toc-label,
+  .wk-ledger,
+  .wk-cross,
+  .wk-petwrap { display: none; }
+
+  .wk-steps {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: row;
+    gap: 2px;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .wk-steps::-webkit-scrollbar { display: none; }
+
+  .wk-step {
+    flex: none;
+    width: auto;
+    min-width: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    padding: 14px 10px 12px;
+    white-space: nowrap;
+  }
+  .wk-step .n { font-size: 9px; opacity: .7; }
+
+  /* 状态词在 375 下没有位置，藏掉——红条已经说了"现在"，其余格子暗着就是未到 */
+  .wk-step .s { display: none; }
+
+  /* 竖着的那道红改成横的，压在字底下 */
+  .wk-step.is-now::before {
+    left: 0;
+    right: 0;
+    top: auto;
+    bottom: 0;
+    width: auto;
+    height: 2px;
+  }
+
+  /* 五项在 375 下排不下，右侧淡一道提示还能往右滑。
+     ::before 这个位置书壳没用（壳只用 ::after 画脊缝），借来正好 */
+  .wk-cover::before {
+    content: "";
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 18px;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(270deg, var(--cover) 10%, rgba(43, 38, 32, 0));
+  }
+
+  .wk-body { padding-top: 18px; }
+  .wk-head-r { min-width: 0; overflow: hidden; }
+}

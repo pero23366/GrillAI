@@ -88,7 +88,7 @@ function go(key: string) {
 </script>
 
 <template>
-  <div class="bk-desk">
+  <div class="bk-desk cfg-desk">
     <div class="bk-book">
       <ConfigCover :sections="SECTIONS" :current="current.key" @pick="go" />
 
@@ -109,7 +109,7 @@ function go(key: string) {
 
         </header>
 
-        <div ref="bodyEl" class="cfg-body">
+        <div ref="bodyEl" class="bk-body cfg-body">
 
           <!-- 按章切换内容。现在只接了第一章，其余四章还是占位 -->
 
@@ -119,15 +119,15 @@ function go(key: string) {
           <PageHook v-else-if="current.key === 'hook'" />
           <PageDeps v-else-if="current.key === 'deps'" />
           <template v-else>
-            <div class="bk-eyebrow">{{ current.eyebrow }}</div>
-            <h1 class="bk-h1">{{ current.title }}</h1>
-            <p class="bk-lead">{{ current.lead }}</p>
+            <div class="cfg-eyebrow">{{ current.eyebrow }}</div>
+            <h1 class="cfg-h1">{{ current.title }}</h1>
+            <p class="cfg-lead">{{ current.lead }}</p>
           </template>
         </div>
         <div ref="inkEl" class="cfg-pen-ink"></div>
         <img ref="penEl" class="cfg-pen" :src="penUrl" alt="" />
 
-        <div class="bk-no">{{ current.no }} / {{ total }}</div>
+        <div class="bk-folio">{{ current.no }} / {{ total }}</div>
       </section>
     </div>
   </div>

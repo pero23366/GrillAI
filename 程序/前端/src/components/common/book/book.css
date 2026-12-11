@@ -206,6 +206,16 @@
     z-index: 4;
 }
 
+@media (min-width: 721px) and (max-width: 1080px) {
+    /* 变量设在 .bk-desk 自己身上，两页同权继承 */
+    .bk-desk { --gutter: 66px; }
+
+    .bk-cover { width: 210px; }
+    .bk-head  { right: 26px; }
+    .bk-body  { inset: 46px 26px 56px var(--gutter); }
+    .bk-folio { right: 26px; }
+}
+
 /* ===== 窄屏：摊开 → 竖起来。装订从上边进，孔沿上边缘横排 ===== */
 @media (max-width: 720px) {
     .bk-desk {
@@ -230,6 +240,12 @@
         width: 100%;
         min-width: 0;
         border-radius: 2px 2px 0 0;
+
+        /* 新增：竖起来后壳不是一栏，是一条带。
+           这两页都要这一条，所以放在书壳里，不各写一遍 */
+        flex-direction: row;
+        align-items: center;
+        overflow: hidden;
     }
 
     /* 那条竖缝，横过来就没意义了 */
@@ -272,6 +288,7 @@
         right: 18px;
         top: var(--gutter);
         height: 38px;
+        gap: 12px;  
     }
 
     .bk-body {

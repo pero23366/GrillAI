@@ -189,8 +189,18 @@
 
 /* 留白是排版，不是结构：壳不写 padding，这一页自己给。
    少了这两行，字会贴到活页孔和页眉线上 */
-.cfg-cover { padding: 40px 30px 32px 34px; }
-.cfg-body { padding-top: 34px; }
+.cfg-cover {
+    padding: 0 12px;
+}
+
+.cfg-toc {
+    flex: 1;
+    min-width: 0;
+}
+
+.cfg-body {
+    padding-top: 34px;
+}
 
 /* 笔：沿纸的右缘上下滑，代替滚动条 */
 .cfg-pen {
