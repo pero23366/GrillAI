@@ -1,0 +1,163 @@
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
+import type { AgentLine, WorkSession, WorkStatus } from '@/types/work'
+import { DEMO, buildScript, playScript } from '@/mock/work/script'
+import { FOLIO, NOTE, SAY, SAY_ERROR, stepStates } from '@/mock/work/work'
+
+// 停止后回空白页的等待时间。V3 定的 2.4 秒：够看见"已停止"那一行，又不至于卡着不动
+const STOP_RESET_MS = 2400
+
+export function useWorkSession() {
+  // ---------- 表单：只有这两个字段是用户写的 ----------
+  // reactive 是为了 <input v-model="draft.task"> 能直接绑，不用再包一层 ref
+  const draft = reactive({ task: DEMO.task, projectPath: DEMO.projectPath })
+
+  // ---------- 状态 ----------
+  const status = ref<WorkStatus>('idle') // 页面唯一的状态源，CSS 类也是它
+  const lines = ref<AgentLine[]>([])     // 已经吐出来的账目
+  const elapsed = ref(0)                 // 秒
+  const exitCode = ref<number | null>(null) // null = 没跑完，不要用 0 冒充
+  const sessionId = ref(DEMO.sessionId)  // 真机由主进程给，这里先用演示值
+  const startedAt = ref('--:--')
+  const reportReady = ref(false)         // 这一次有没有可看的报告
+  const formError = ref<string | null>(null) // 路径空掉时的那句红字
+  // 从 05 翻回来要回到哪一页。不能直接用 status —— 它此刻就是 report
+  const workStatus = ref<WorkStatus>('idle')
+
+  // 三个要清的定时器：脚本、时钟、停止后的回退
+  let cancelScript: (() => void) | null = null
+  let clock: ReturnType<typeof setInterval> | null = null
+  let resetTimer: ReturnType<typeof setTimeout> | null = null
+
+  // ---------- 派生 ----------
+  // 组件要的"这一次的会话"，字段全部从这里取，桌宠念的数字也不例外
+  const session = computed<WorkSession>(() => ({
+    sessionId: sessionId.value,
+    projectPath: draft.projectPath.trim(),
+    task: draft.task.trim(),
+    startedAt: startedAt.value,
+    elapsed: elapsed.value,
+    exitCode: exitCode.value,
+    runId: DEMO.runId, // 真接后端后由 POST /reports 返回
+  }))
+
+  const steps = computed(() => stepStates(status.value, reportReady.value)) // 五格状态词
+  const folio = computed(() => FOLIO[status.value])                         // 页码
+  const say = computed(() => (formError.value ? SAY_ERROR : SAY[status.value])) // 桌宠台词
+  const note = computed(() => NOTE[status.value])                            // 脚注
+  const editable = computed(() => status.value === 'idle')                   // 只有空白页能改
+
+  // 退出码要分三种：跑完 0 / 停掉 null / 还没跑 —
+  const exitLabel = computed(() =>
+    exitCode.value !== null ? String(exitCode.value)
+      : status.value === 'stopped' ? 'null' : '—')
+
+  // 页眉右上那串时间。空白页不显示 00:00，那会像"已经在跑"
+  const clockText = computed(() => (status.value === 'idle' ? '--:--' : fmt(elapsed.value)))
+
+  // 收工条上那颗按钮：出过一次就变成"翻到 05"
+  const reportLabel = computed(() => (reportReady.value ? '翻到 05' : '出体检报告'))
+
+  // ---------- 内部工具 ----------
+  function fmt(s: number) {
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0')
+  }
+
+  function clockNow() {
+    const d = new Date()
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')
+  }
+
+  // 三个定时器只在这一个地方收，停止、重跑、卸载都走它 —— 免得漏清一个
+  function stopTimers() {
+    cancelScript?.(); cancelScript = null
+    if (clock) { clearInterval(clock); clock = null }
+    if (resetTimer) { clearTimeout(resetTimer); resetTimer = null }
+  }
+
+  // ---------- 动作 ----------
+  function start() {
+    if (status.value === 'running') return       // 连点两下不重复起会话
+    const path = draft.projectPath.trim()
+    // 空路径不进入 running：宁可留在原地报一句，也不要起一个半截进程
+    if (!path) { formError.value = '路径是空的，我不开工。'; return }
+
+    stopTimers()                                  // 上一轮的残留先清干净
+    formError.value = null
+    lines.value = []
+    elapsed.value = 0
+    exitCode.value = null
+    reportReady.value = false                     // 新一轮的报告还没出，05 回到"未到"
+    startedAt.value = clockNow()
+    status.value = 'running'
+
+    clock = setInterval(() => { elapsed.value += 1 }, 1000) // 每秒加一，只动这个数
+    cancelScript = playScript(
+      buildScript({ sessionId: sessionId.value, projectPath: path }),
+      (line) => { lines.value.push(line) },        // 一行一行进账
+      finish,                                      // 最后一行交完自动收工
+    )
+  }
+
+  function finish() {
+    stopTimers()
+    exitCode.value = 0          // 正常退出
+    status.value = 'exited'     // 不在这里生成报告：05 要用户点一下才算数
+  }
+
+  function stop() {
+    if (status.value !== 'running') return
+    stopTimers()
+    exitCode.value = null       // 停掉没有退出码，null 不是 0
+    // 停止也记一行账：这一页写到最后发生了什么，不能只是"停了"
+    lines.value.push({
+      mark: '×',
+      parts: [{ v: '已停止 · 进程树已收（退出码 ' }, { mono: true, v: 'null' }, { v: '）' }],
+      note: '—',
+      tone: 'need',
+    })
+    status.value = 'stopped'
+    resetTimer = setTimeout(() => { if (status.value === 'stopped') toBlank() }, STOP_RESET_MS)
+  }
+
+  // 回到空白页：保留用户填的任务和路径，只清运行痕迹
+  function toBlank() {
+    stopTimers()
+    lines.value = []
+    elapsed.value = 0
+    exitCode.value = null
+    status.value = 'idle'
+  }
+
+  function again() {
+    reportReady.value = false // 这一轮重来，上一份报告就不算"最新"了
+    toBlank()
+  }
+
+  function openReport() {
+    // 没跑完就想出报告＝编数据，直接挡住
+    if (!reportReady.value) {
+      if (status.value !== 'exited') return
+      reportReady.value = true
+    }
+    // 记下从哪一页翻过来的，回退才有地方可回
+    if (status.value !== 'report') workStatus.value = status.value
+    status.value = 'report'
+  }
+
+  function back() {
+    if (status.value !== 'report') return
+    status.value = workStatus.value
+  }
+
+  // 路径一改就撤掉那句红字，不用等用户再点一次开始
+  watch(() => draft.projectPath, () => { if (formError.value) formError.value = null })
+
+  // 组件卸载（切走路由）必须停表，否则回来会看到两个会话在同时跑
+  onBeforeUnmount(stopTimers)
+
+  return {
+    draft, status, session, lines, elapsed, reportReady, formError,
+    steps, folio, say, note, editable, exitLabel, clockText, reportLabel,
+    start, stop, again, openReport, back,
+  }
+}
