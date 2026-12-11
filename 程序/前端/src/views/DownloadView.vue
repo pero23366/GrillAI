@@ -12,7 +12,7 @@ import { DESKTOP_RELEASE } from '@/config/download'
         桌面版能读你本机的项目文件夹，网页版读不到。所有检查都在本机完成，代码不会离开这台电脑。
       </p>
 
-      <p class="dl-meta">Windows 10 / 11 · 约 200MB</p>
+      <p class="dl-meta">Windows 10 / 11 · 约 100MB</p>
 
       <!-- 有地址时是真链接，没地址时是禁用按钮：不给一个会 404 的入口 -->
       <a

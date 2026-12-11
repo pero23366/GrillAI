@@ -1,7 +1,15 @@
+import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import vue from '@vitejs/plugin-vue'
 import { defineConfig, loadEnv } from 'vite'
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url))
+
+// 版本唯一真源：桌面壳的 package.json（electron-builder 只认它，绕不开）
+const desktopVersion = (
+  JSON.parse(
+    readFileSync(fileURLToPath(new URL('../桌面/package.json', import.meta.url)), 'utf8'),
+  ) as { version: string }
+).version
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -10,6 +18,9 @@ export default defineConfig(({ mode }) => {
 
   return {
     base: './',
+    define: {
+      __APP_VERSION__: JSON.stringify(desktopVersion),   // ← 新增
+    },
     plugins: [vue()],
     resolve: {
       alias: {
