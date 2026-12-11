@@ -11,10 +11,11 @@ import PageDeps from '@/components/configure/page/PageDeps.vue'
 import { SECTIONS, findSection } from '@/mock/setup/setup'
 import { pingHealth } from '@/api/system'   // S1-1 新建的那个探活函数
 import { usePen } from '@/composables/usePen'
-// 全局样式，故意不加 scoped —— 后面五个页面组件共用同一套 cfg- 类
+// 顺序即优先级：书壳先，页面后。同权重时后写的赢，
+// 所以 configure.css 里的 .cfg-cover padding 能压住 book.css 的同名属性
+import '@/components/common/book/book.css'
 import '@/components/configure/book/configure.css'
 import '@/components/configure/book/prose.css'
-
 
 const route = useRoute()
 const router = useRouter()
@@ -87,12 +88,12 @@ function go(key: string) {
 </script>
 
 <template>
-  <div class="cfg-desk">
-    <div class="cfg-book">
+  <div class="bk-desk cfg-desk">
+    <div class="bk-book">
       <ConfigCover :sections="SECTIONS" :current="current.key" @pick="go" />
 
-      <section class="cfg-sheet">
-        <header class="cfg-head">
+      <section class="bk-sheet">
+        <header class="bk-head">
           <span class="l">
             <span>诘问</span>
             <span class="sep"></span>
@@ -108,7 +109,7 @@ function go(key: string) {
 
         </header>
 
-        <div ref="bodyEl" class="cfg-body">
+        <div ref="bodyEl" class="bk-body cfg-body">
 
           <!-- 按章切换内容。现在只接了第一章，其余四章还是占位 -->
 
@@ -126,7 +127,7 @@ function go(key: string) {
         <div ref="inkEl" class="cfg-pen-ink"></div>
         <img ref="penEl" class="cfg-pen" :src="penUrl" alt="" />
 
-        <div class="cfg-no">{{ current.no }} / {{ total }}</div>
+        <div class="bk-folio">{{ current.no }} / {{ total }}</div>
       </section>
     </div>
   </div>

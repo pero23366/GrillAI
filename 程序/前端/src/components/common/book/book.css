@@ -1,0 +1,302 @@
+/* =========================================================
+   书 · 公共书壳
+   只管"书之所以是书"的物理结构：桌面、壳、纸、孔、页眉条、滚动框、页码。
+   不管这一页的字号、留白、内容 —— 那些属于各自的页面样式。
+   两条使用约定：
+     1. 页面样式必须在 book.css 之后引入（同权重时后写的赢）
+     2. 壳不写 padding，页面自己写，否则两页的版心永远对不齐
+   ========================================================= */
+
+.bk-desk {
+    /* 纸与墨：和 style.css / Reportbook.css 同一族，不新造颜色 */
+    --paper: #f6f4ef;
+    --ink: #1c1b19;
+    --ink-2: #54514b;
+    --ink-3: #6f6a61;
+    --ink-4: #8a8478;
+    --rule: #cfc6b4;
+    --rule-firm: #b8af9d;
+    --red: #b23a2e;
+    --yellow: #8a6d1f;
+
+    /* 书壳三档：整本书里只有书壳是深色 */
+    --cover: #2b2620;
+    --cover-ink: #cfc6b4;
+    --cover-ink-2: #8f8672;
+    --cover-bright: #fbf7ec;
+
+    --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+    --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", SimSun, serif;
+
+    /* 装订留白：桌面 96px，窄屏改成上边 42px（见文件末尾） */
+    --gutter: 96px;
+    /* 页眉高 / 纸页右留白。抽出来是因为页眉、正文框、页码三处都要对齐它 */
+    --head-h: 46px;
+    --pad-r: 44px;
+    /* 两条线型简写，页面里写 1px solid var(--rule) 太啰嗦 */
+    --line: 1px solid var(--rule);
+    --line-firm: 1px solid var(--rule-firm);
+
+    flex: 1;
+    /* 不加这行，里面的滚动区会把整页撑高，footer 被顶下去 */
+    min-height: 0;
+    display: grid;
+    place-items: center;
+    padding: 26px 24px 30px;
+    background: #dcd5c5;
+}
+
+/* ---------------- 书：壳 + 纸 ---------------- */
+
+.bk-book {
+    display: flex;
+    width: min(1010px, 100%);
+    /* 撑满桌面高度：高度由外层 flex 决定，不写死 vh，
+       否则嵌在导航和页脚之间会顶出滚动条 */
+    align-self: stretch;
+    max-height: 820px;
+    min-height: 460px;
+    /* 阴影像书压在桌上。扩展半径给负数，阴影比书本身还小 */
+    box-shadow: 0 30px 70px -44px rgba(48, 38, 22, .75);
+}
+
+/* ---------------- 书壳（左栏） ---------------- */
+
+.bk-cover {
+    position: relative;
+    flex: none;
+    width: 296px;
+    display: flex;
+    flex-direction: column;
+    color: var(--cover-ink);
+    border-radius: 2px 0 0 2px;
+    background-color: var(--cover);
+    /* 布纹：横向 + 纵向两组细线交织，左上角一点受光 */
+    background-image:
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, .016) 0 1px, transparent 1px 3px),
+        repeating-linear-gradient(0deg, rgba(0, 0, 0, .05) 0 1px, transparent 1px 3px),
+        radial-gradient(130% 90% at 0% 0%, rgba(255, 255, 255, .07), transparent 58%);
+}
+
+/* 壳与纸之间那道缝。删了这 1px，两块颜色直接拼一起，像两个色块 */
+.bk-cover::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 1px;
+    background: rgba(0, 0, 0, .55);
+}
+
+/* ---------------- 纸页（右区） ---------------- */
+
+.bk-sheet {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    /* 不加这行，长内容会把 flex 子项撑破容器 */
+    overflow: hidden;
+    border-radius: 0 2px 2px 0;
+    background-color: var(--paper);
+    /* 纸纤维：和 Reportbook.css 同一张噪点图，multiply 让噪声和纸色相乘 */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.18'/%3E%3C/svg%3E");
+    background-repeat: repeat;
+    background-blend-mode: multiply;
+    box-shadow: 0 26px 60px -34px rgba(72, 58, 34, .55);
+}
+
+/* 装订暗部：靠脊那一侧背光。没这道渐变，纸就是一块贴屏幕上的纯色 */
+.bk-sheet::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: calc(var(--gutter) - 4px);
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(90deg,
+            rgba(118, 102, 74, .085),
+            rgba(118, 102, 74, .025) 58%,
+            transparent);
+}
+
+/* 活页孔：透出的是书壳色，不是桌面色。
+   纸是订在壳上的 —— 这一处让「像书」从比喻变成物理 */
+.bk-sheet::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: calc(var(--gutter) * 2 / 3);
+    z-index: 2;
+    pointer-events: none;
+    background-repeat: no-repeat;
+    background-image:
+        radial-gradient(circle at 50% 15%, var(--cover) 0 6.5px, rgba(0, 0, 0, .28) 6.5px 7.8px, transparent 9px),
+        radial-gradient(circle at 50% 38%, var(--cover) 0 6.5px, rgba(0, 0, 0, .28) 6.5px 7.8px, transparent 9px),
+        radial-gradient(circle at 50% 61%, var(--cover) 0 6.5px, rgba(0, 0, 0, .28) 6.5px 7.8px, transparent 9px),
+        radial-gradient(circle at 50% 84%, var(--cover) 0 6.5px, rgba(0, 0, 0, .28) 6.5px 7.8px, transparent 9px);
+}
+
+/* ---------------- 页眉 ---------------- */
+
+.bk-head {
+    position: absolute;
+    top: 0;
+    left: var(--gutter);
+    right: var(--pad-r);
+    height: var(--head-h);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--rule);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .16em;
+    color: var(--ink-4);
+    z-index: 3;
+}
+
+/* 左半边：「诘问 —— 章名」。两页都用这个排法，所以放壳里 */
+.bk-head .l {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+/* 中间那道 18px 的横线，代替「/」或「:」 */
+.bk-head .sep {
+    width: 18px;
+    height: 1px;
+    background: var(--rule-firm);
+}
+
+/* ---------------- 正文滚动框 ---------------- */
+
+.bk-body {
+    position: absolute;
+    inset: var(--head-h) var(--pad-r) 60px var(--gutter);
+    overflow-y: auto;
+    overflow-x: hidden;
+    /* 滚到底不传染整页 */
+    overscroll-behavior: contain;
+    /* 滚动条占位会改变版心宽度，直接藏掉，滚动感交给页面自己表现 */
+    scrollbar-width: none;
+    z-index: 2;
+}
+
+.bk-body::-webkit-scrollbar {
+    display: none;
+}
+
+/* ---------------- 页码 ---------------- */
+
+.bk-folio {
+    position: absolute;
+    right: var(--pad-r);
+    bottom: 22px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .1em;
+    color: var(--ink-4);
+    pointer-events: none;
+    z-index: 4;
+}
+
+@media (min-width: 721px) and (max-width: 1080px) {
+    /* 变量设在 .bk-desk 自己身上，两页同权继承 */
+    .bk-desk { --gutter: 66px; }
+
+    .bk-cover { width: 210px; }
+    .bk-head  { right: 26px; }
+    .bk-body  { inset: 46px 26px 56px var(--gutter); }
+    .bk-folio { right: 26px; }
+}
+
+/* ===== 窄屏：摊开 → 竖起来。装订从上边进，孔沿上边缘横排 ===== */
+@media (max-width: 720px) {
+    .bk-desk {
+        --gutter: 42px;
+        padding: 10px 10px 14px;
+        /* center 会按内容宽，横条撑不满整屏 */
+        place-items: stretch;
+    }
+
+    .bk-book {
+        flex-direction: column;
+        /* 左壳+右纸 → 上壳+下纸 */
+        width: 100%;
+        /* 目录 nowrap，不给 0 会按 max-content 把整本书撑宽 */
+        min-width: 0;
+        max-height: none;
+        /* 高度交给外层拉伸，不写死 dvh */
+        min-height: 420px;
+    }
+
+    .bk-cover {
+        width: 100%;
+        min-width: 0;
+        border-radius: 2px 2px 0 0;
+
+        /* 新增：竖起来后壳不是一栏，是一条带。
+           这两页都要这一条，所以放在书壳里，不各写一遍 */
+        flex-direction: row;
+        align-items: center;
+        overflow: hidden;
+    }
+
+    /* 那条竖缝，横过来就没意义了 */
+    .bk-cover::after {
+        display: none;
+    }
+
+    /* 装订暗部：从左往右 → 从上往下 */
+    .bk-sheet::before {
+        left: 0;
+        right: 0;
+        top: 0;
+        bottom: auto;
+        width: auto;
+        height: var(--gutter);
+        background: linear-gradient(180deg,
+                rgba(118, 102, 74, .10),
+                rgba(118, 102, 74, .03) 58%,
+                transparent);
+    }
+
+    /* 活页孔：4 个圆点从竖排改横排，半径 6.5→5 */
+    .bk-sheet::after {
+        left: 0;
+        right: 0;
+        top: 0;
+        bottom: auto;
+        width: auto;
+        height: calc(var(--gutter) * 2 / 3);
+        background-image:
+            radial-gradient(circle at 15% 50%, var(--cover) 0 5px, rgba(0, 0, 0, .28) 5px 6px, transparent 7px),
+            radial-gradient(circle at 38% 50%, var(--cover) 0 5px, rgba(0, 0, 0, .28) 5px 6px, transparent 7px),
+            radial-gradient(circle at 61% 50%, var(--cover) 0 5px, rgba(0, 0, 0, .28) 5px 6px, transparent 7px),
+            radial-gradient(circle at 84% 50%, var(--cover) 0 5px, rgba(0, 0, 0, .28) 5px 6px, transparent 7px);
+    }
+
+    /* 页眉让到孔带下面，正文跟着下移 */
+    .bk-head {
+        left: 18px;
+        right: 18px;
+        top: var(--gutter);
+        height: 38px;
+        gap: 12px;  
+    }
+
+    .bk-body {
+        inset: calc(var(--gutter) + 38px) 18px 46px 18px;
+    }
+
+    .bk-folio {
+        right: 18px;
+        bottom: 14px;
+    }
+}

@@ -55,7 +55,7 @@ watch(() => props.current, () => nextTick(moveInk))
 </script>
 
 <template>
-  <aside class="cfg-cover">
+  <aside class="bk-cover cfg-cover">
     <div class="cfg-kicker">GrillAI · 装帧</div>
     <div class="cfg-cover-title">配置</div>
     <div class="cfg-cover-rule"></div>
