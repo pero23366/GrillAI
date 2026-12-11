@@ -3,7 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node esbuild.config.mjs"
+    "build": "node esbuild.config.mjs",
+    "test": "node --experimental-strip-types --test src/store.test.ts src/services/hookInstaller.test.ts"
+
   },
   "dependencies": {
     "cors": "^2.8.5",
