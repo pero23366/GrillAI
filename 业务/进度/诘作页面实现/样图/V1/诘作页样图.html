@@ -1,0 +1,890 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>诘作 · 样图</title>
+<style>
+/* =========================================================
+   诘作 · 一本书
+   令牌全部取自程序/前端：
+   style.css --c-* / configure.css --paper…--cover / Reportbook.css --yellow
+   不新造颜色。
+   ========================================================= */
+:root{
+  --c-brand:#8fbee7;
+  --c-titlebar:#6ba0cb;
+  --c-ink-strong:#08243a;
+
+  --paper:#f6f4ef;
+  --ink:#1c1b19;
+  --ink-2:#54514b;
+  --ink-3:#6f6a61;
+  --ink-4:#8a8478;
+  --rule:#cfc6b4;
+  --rule-firm:#b8af9d;
+  --red:#b23a2e;
+  --yellow:#8a6d1f;
+
+  --cover:#2b2620;
+  --cover-ink:#cfc6b4;
+  --cover-ink-2:#8f8672;
+  --cover-bright:#efe8d8;
+
+  --desk:#dcd5c5;
+
+  --mono: ui-monospace,"SFMono-Regular",Consolas,"Courier New",monospace;
+  --serif:"Noto Serif SC","Source Han Serif SC","Songti SC",SimSun,serif;
+
+  /* 版面骨架 */
+  --gutter:96px;
+  --head-h:46px;
+  --pad-r:44px;
+  --cover-w:300px;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  background:var(--desk);
+  font-family:var(--serif);
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+p,h1,h2,h3,ol,dl,dd,dt{margin:0}
+ol{padding:0;list-style:none}
+button{font:inherit;color:inherit;cursor:pointer}
+::selection{background:rgba(178,58,46,.18)}
+
+/* ============ 窗口标题栏（Electron 里就是这一条） ============ */
+.titlebar{
+  height:32px;display:flex;align-items:center;
+  background:var(--c-titlebar);color:var(--c-ink-strong);
+  user-select:none;
+}
+.tb-brand{display:flex;align-items:center;gap:8px;padding-left:12px}
+.tb-logo{width:16px;height:16px;display:block}
+.tb-name{font-family:"Microsoft YaHei",system-ui,sans-serif;font-size:12px;letter-spacing:.02em;opacity:.85}
+.tb-actions{margin-left:auto;display:flex}
+.tb-btn{width:46px;height:32px;display:grid;place-items:center;border:0;background:transparent}
+.tb-btn:hover{background:rgba(8,36,58,.1)}
+.tb-btn--close:hover{background:#c42b1c}
+.tb-ico{width:10px;height:10px;background:var(--c-ink-strong);}
+.tb-ico--min{mask:linear-gradient(var(--c-ink-strong),var(--c-ink-strong)) center/10px 1px no-repeat}
+.tb-ico--max{mask:linear-gradient(var(--c-ink-strong),var(--c-ink-strong)) center/9px 9px no-repeat;outline:0}
+.tb-ico--max{background:none;border:1px solid var(--c-ink-strong);width:9px;height:9px}
+.tb-ico--close{
+  background:none;position:relative;width:10px;height:10px;
+}
+.tb-ico--close::before,.tb-ico--close::after{
+  content:"";position:absolute;left:0;top:4.5px;width:10px;height:1px;background:var(--c-ink-strong)
+}
+.tb-ico--close::before{transform:rotate(45deg)}
+.tb-ico--close::after{transform:rotate(-45deg)}
+.tb-btn--close:hover .tb-ico--close::before,
+.tb-btn--close:hover .tb-ico--close::after{background:#fff}
+
+/* ============ 桌面 ============ */
+.desk{
+  height:calc(100vh - 32px);
+  display:grid;place-items:center;
+  padding:22px 20px 26px;
+}
+
+/* ============ 书：纸的厚度 + 压力阴影 ============ */
+.book{
+  position:relative;
+  display:flex;
+  width:min(1120px,100%);
+  height:clamp(620px,calc(100vh - 84px),830px);
+  box-shadow:0 34px 74px -46px rgba(48,38,22,.8);
+}
+/* 底下两层纸：右、下各露一条，才像一叠而不像一块 */
+.book::before,.book::after{
+  content:"";position:absolute;pointer-events:none;
+  background:#e7e0ce;border:1px solid rgba(120,105,80,.22);
+}
+.book::before{top:3px;right:-3px;bottom:-3px;left:4px}
+.book::after{top:6px;right:-6px;bottom:-6px;left:8px;background:#d9d0bb;border-color:rgba(120,105,80,.16)}
+.book>*{position:relative;z-index:1}
+.book::before,.book::after{z-index:0}
+
+/* ============ 书壳 ============ */
+.cover{
+  position:relative;z-index:3;
+  flex:none;width:var(--cover-w);
+  padding:36px 26px 0 34px;
+  display:flex;flex-direction:column;
+  color:var(--cover-ink);
+  border-radius:2px 0 0 2px;
+  background-color:var(--cover);
+  background-image:
+    repeating-linear-gradient(90deg,rgba(255,255,255,.016) 0 1px,transparent 1px 3px),
+    repeating-linear-gradient(0deg,rgba(0,0,0,.05) 0 1px,transparent 1px 3px),
+    radial-gradient(130% 90% at 0% 0%,rgba(255,255,255,.07),transparent 58%);
+}
+.cover::after{
+  content:"";position:absolute;top:0;right:0;bottom:0;width:1px;
+  background:rgba(0,0,0,.55);
+}
+.kicker{
+  font-family:var(--mono);font-size:10px;letter-spacing:.22em;
+  color:var(--cover-ink-2);
+}
+.cover-title{
+  margin-top:12px;
+  font-family:var(--serif);font-weight:500;font-size:26px;line-height:1.3;
+  letter-spacing:.1em;color:var(--cover-bright);
+}
+.cover-rule{
+  margin:20px 0 22px;height:1px;
+  background:linear-gradient(90deg,rgba(207,198,180,.4),rgba(207,198,180,.03));
+}
+.toc-label{
+  margin-bottom:12px;
+  font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--cover-ink-2);
+}
+
+/* ---- 目录即状态机 ---- */
+.steps{position:relative;display:flex;flex-direction:column}
+.step{
+  display:grid;grid-template-columns:26px 1fr auto;align-items:baseline;
+  gap:8px;padding:9px 0 9px 0;
+  font-size:13.5px;line-height:1.5;color:var(--cover-ink-2);
+  transition:color .25s ease;
+}
+.step .n{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:var(--cover-ink-2);opacity:.75}
+.step .s{font-family:var(--mono);font-size:9px;letter-spacing:.1em;color:var(--cover-ink-2);opacity:0;transition:opacity .25s}
+.step.done{color:var(--cover-ink)}
+.step.done .s,.step.now .s{opacity:.8}
+.step.now{color:var(--cover-bright)}
+.step.now .n{color:#d9a49b;opacity:1}
+/* 现在这一行左边一道红：书上唯一被标出来的位置 */
+.step.now::before{
+  content:"";position:absolute;left:-12px;width:2px;height:18px;
+  margin-top:-2px;background:var(--red);
+  box-shadow:0 0 0 1px rgba(178,58,46,.08);
+}
+.step.now{position:relative}
+
+/* ---- 底部：书口上的链接 ---- */
+.book-link{
+  margin-top:auto;
+  display:flex;align-items:center;gap:8px;
+  padding:16px 0 14px;
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;
+  color:var(--cover-ink-2);text-decoration:none;
+  border-top:1px solid rgba(207,198,180,.14);
+  transition:color .2s;
+}
+.book-link:hover{color:var(--cover-bright)}
+.book-link i{margin-left:auto;font-style:normal}
+
+/* ============ 桌宠 ============ */
+.petwrap{
+  position:relative;z-index:4;
+  display:flex;flex-direction:column;align-items:flex-end;
+  gap:2px;padding-top:14px;
+}
+.say{
+  position:relative;
+  max-width:246px;margin-bottom:6px;
+  padding:9px 12px 10px;
+  background:var(--paper);color:var(--ink);
+  border-radius:2px;
+  font-size:12.5px;line-height:1.75;letter-spacing:.01em;
+  text-wrap:pretty;
+  box-shadow:0 10px 22px -12px rgba(0,0,0,.6),0 0 0 1px rgba(0,0,0,.16);
+  transition:opacity .18s ease,transform .18s ease;
+}
+/* 气泡的小尾巴，指向桌宠 */
+.say::after{
+  content:"";position:absolute;right:66px;bottom:-7px;
+  width:14px;height:8px;background:var(--paper);
+  clip-path:polygon(0 0,100% 0,50% 100%);
+  filter:drop-shadow(0 1px 0 rgba(0,0,0,.14));
+}
+.say.swap{opacity:0;transform:translateY(3px)}
+.pet{
+  display:block;width:232px;max-width:none;
+  margin-right:-60px;margin-bottom:-6px;
+  filter:drop-shadow(0 16px 20px rgba(0,0,0,.42));
+  animation:bob 4.6s ease-in-out infinite;
+  transform-origin:50% 100%;
+}
+@keyframes bob{
+  0%,100%{transform:translateY(0) scale(1)}
+  50%{transform:translateY(-3px) scale(1.004)}
+}
+
+/* ============ 纸 ============ */
+.sheet{
+  position:relative;z-index:1;flex:1;min-width:0;
+  background:var(--paper);
+  border-radius:0 2px 2px 0;
+}
+/* 靠脊那一侧背光 */
+.sheet::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;
+  width:calc(var(--gutter) - 4px);z-index:1;pointer-events:none;
+  background:linear-gradient(90deg,rgba(118,102,74,.085),rgba(118,102,74,.025) 58%,transparent);
+}
+/* 活页孔：透出的是书壳色 */
+.sheet::after{
+  content:"";position:absolute;left:0;top:0;bottom:0;
+  width:calc(var(--gutter) * 2 / 3);z-index:2;pointer-events:none;
+  background-repeat:no-repeat;
+  background-image:
+    radial-gradient(circle at 50% 15%,var(--cover) 0 6.5px,rgba(0,0,0,.28) 6.5px 7.8px,transparent 9px),
+    radial-gradient(circle at 50% 38%,var(--cover) 0 6.5px,rgba(0,0,0,.28) 6.5px 7.8px,transparent 9px),
+    radial-gradient(circle at 50% 61%,var(--cover) 0 6.5px,rgba(0,0,0,.28) 6.5px 7.8px,transparent 9px),
+    radial-gradient(circle at 50% 84%,var(--cover) 0 6.5px,rgba(0,0,0,.28) 6.5px 7.8px,transparent 9px);
+}
+
+/* 页眉 */
+.head{
+  position:absolute;top:0;left:var(--gutter);right:var(--pad-r);
+  height:var(--head-h);z-index:5;
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--rule);
+  font-family:var(--mono);font-size:10px;letter-spacing:.16em;
+  color:var(--ink-4);
+}
+.head .l{display:flex;align-items:center;gap:10px}
+.head .sep{width:18px;height:1px;background:var(--rule-firm)}
+.head .r{display:inline-flex;align-items:center;gap:7px}
+.head .dot{
+  width:6px;height:6px;border-radius:50%;background:var(--ink-3);
+  transition:background-color .2s;
+}
+.st-running .head .dot{animation:pulse 1.5s ease-in-out infinite}
+.st-exited .head .dot{background:var(--ink)}
+.st-stopped .head .dot{background:var(--ink-4)}
+.st-error .head .dot{background:var(--red)}
+@keyframes pulse{50%{opacity:.25}}
+.head .clock{color:var(--ink-3);font-variant-numeric:tabular-nums}
+.head .mid{font-style:normal;color:var(--ink-4);opacity:.7}
+
+/* 封面上的小账：功能搬到书壳上，不靠装饰填空 */
+.ledger{
+  margin-top:14px;padding-top:8px;
+  border-top:1px solid rgba(207,198,180,.16);
+}
+.ledger div{
+  display:flex;align-items:baseline;justify-content:space-between;
+  padding:5px 0;
+  font-family:var(--mono);font-size:10px;letter-spacing:.12em;
+  color:var(--cover-ink-2);
+}
+.ledger b{font-weight:400;color:var(--cover-ink);letter-spacing:.06em}
+.ledger b.on{color:#d9a49b}
+
+/* 页码 */
+.folio{
+  position:absolute;right:var(--pad-r);bottom:20px;z-index:5;
+  font-family:var(--mono);font-size:11px;letter-spacing:.1em;
+  color:var(--ink-4);pointer-events:none;
+}
+
+/* ============ 正文 ============ */
+.body{
+  position:absolute;inset:var(--head-h) var(--pad-r) 58px var(--gutter);
+  z-index:3;
+  display:flex;flex-direction:column;
+  padding-top:30px;
+  overflow:hidden;
+}
+.eyebrow{
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.18em;
+  color:var(--ink-3);margin-bottom:12px;
+}
+.task{
+  font-family:var(--serif);font-weight:500;
+  font-size:clamp(24px,2.5vw,31px);line-height:1.35;letter-spacing:.035em;
+  color:var(--ink);text-wrap:pretty;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.meta{
+  margin-top:9px;
+  font-family:var(--mono);font-size:11px;letter-spacing:.02em;
+  color:var(--ink-3);
+}
+.meta b{font-weight:400;color:var(--ink-2)}
+
+/* 工单：两列定义表，靠线排，不用符号 */
+.brief{
+  margin-top:20px;
+  border-top:1px solid var(--rule-firm);
+}
+.brief>div{
+  display:grid;grid-template-columns:104px 1fr;gap:16px;align-items:baseline;
+  padding:8px 0;border-bottom:1px solid var(--rule);
+}
+.brief dt{font-size:13px;color:var(--ink)}
+.brief dd{font-size:13px;line-height:1.7;color:var(--ink-2)}
+.mono{font-family:var(--mono);font-size:.92em;letter-spacing:0}
+/* 新会话页上的三条规矩：和工单同一种排法，不另造样式 */
+.pact{margin-top:30px}
+.pact dd{color:var(--ink-3);font-size:12.5px}
+
+/* ---- 空页上的填空（只在新会话时出现） ---- */
+.setup{display:none}
+.st-idle .setup{display:block}
+.setup-title{
+  font-family:var(--serif);font-weight:500;
+  font-size:clamp(23px,2.3vw,28px);line-height:1.35;letter-spacing:.035em;
+  color:var(--ink);
+}
+.setup-lead{
+  margin-top:10px;max-width:32em;
+  font-size:14px;line-height:1.85;color:var(--ink-2);text-wrap:pretty;
+}
+.fill{
+  display:grid;grid-template-columns:104px 1fr auto;gap:16px;align-items:center;
+  padding:8px 0;border-bottom:1px solid var(--rule);
+}
+.fill:first-of-type{margin-top:22px;border-top:1px solid var(--rule-firm)}
+.fill-l{font-size:13px;color:var(--ink)}
+.fill-in{
+  width:100%;padding:6px 2px;border:0;border-bottom:1px solid transparent;
+  background:transparent;color:var(--ink);
+  font-family:var(--mono);font-size:12.5px;letter-spacing:.01em;
+  outline:none;
+}
+.fill--task .fill-in{
+  font-family:var(--serif);font-size:17px;letter-spacing:.03em;padding:8px 2px;
+}
+.fill-in::placeholder{color:var(--ink-4)}
+.fill-in:hover{border-bottom-color:var(--rule)}
+.fill-in:focus{border-bottom-color:var(--ink)}
+.setup-note{
+  margin-top:14px;
+  font-size:12px;line-height:1.8;color:var(--ink-3);
+}
+.setup-actions{
+  display:flex;align-items:center;gap:16px;margin-top:18px;
+}
+.hint{font-family:var(--mono);font-size:10.5px;color:var(--ink-4);letter-spacing:.02em}
+
+/* ---- 按钮 ---- */
+.btn-primary{
+  padding:9px 22px;border:1px solid var(--ink);background:var(--ink);
+  color:var(--paper);font-family:var(--serif);font-size:14px;letter-spacing:.08em;
+  transition:background-color .15s ease;
+}
+.btn-primary:hover{background:#33302a;border-color:#33302a}
+.btn-primary:active{background:#0d0c0a}
+.btn-primary:disabled{opacity:.45;cursor:not-allowed}
+.btn-ghost{
+  padding:5px 12px;border:1px solid var(--rule-firm);background:transparent;
+  color:var(--ink);font-size:12px;letter-spacing:.04em;
+  transition:background-color .15s ease,border-color .15s;
+}
+.btn-ghost:hover{background:rgba(28,27,25,.05);border-color:var(--ink-3)}
+.btn-ghost:disabled{opacity:.4;cursor:not-allowed}
+.link{
+  padding:0;border:0;background:none;
+  font-size:13px;color:var(--ink);
+  border-bottom:1px solid var(--rule-firm);padding-bottom:2px;
+}
+.link:hover{border-bottom-color:var(--ink)}
+
+/* ---- 输出 ---- */
+.live{display:none}
+.sheet:not(.st-idle) .live{display:block}
+.st-idle .out-head{display:none}
+.st-idle .log{display:none}
+
+.out-head{
+  display:flex;align-items:baseline;justify-content:space-between;gap:16px;
+  margin-top:22px;padding-top:15px;border-top:1px solid var(--rule);
+}
+.out-head h3{
+  font-family:var(--serif);font-weight:500;font-size:19px;letter-spacing:.04em;color:var(--ink);
+}
+.out-tools{display:flex;align-items:center;gap:14px}
+.out-count{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--ink-4)}
+.stop{display:none}
+.st-running .stop{display:inline-block}
+
+.log{
+  flex:1;min-height:0;margin-top:10px;
+  overflow-y:auto;overflow-x:hidden;
+  scrollbar-width:none;
+  transition:mask-image .2s;
+}
+.log.scrolled{
+  mask-image:linear-gradient(to bottom,transparent 0,#000 20px);
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 20px);
+}
+.log::-webkit-scrollbar{display:none}
+.log-empty{
+  font-size:14px;color:var(--ink-4);letter-spacing:.04em;
+}
+.line{
+  display:grid;grid-template-columns:16px 1fr auto;gap:10px;align-items:baseline;
+  padding:5px 0;
+  font-size:13px;line-height:1.85;color:var(--ink-2);
+}
+/* 只在落笔那一刻动一下；动画结束就摘掉，末态永远是实心的墨 */
+.line.in{animation:inkin .34s ease-out both}
+@keyframes inkin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.line .m{
+  font-family:var(--mono);font-size:11px;color:var(--ink-4);
+  text-align:center;line-height:1.9;
+}
+.line .n{
+  font-family:var(--mono);font-size:10.5px;color:var(--ink-4);
+  white-space:nowrap;font-variant-numeric:tabular-nums;
+}
+.line .mono{font-size:11.5px;color:var(--ink)}
+.line--need{color:var(--red)}
+.line--need .m{color:var(--red)}
+.line--need .mono{color:var(--red)}
+.line--ok .m{color:var(--ink)}
+/* 最新一行：笔正在这儿 */
+.line.now .t::after{
+  content:"";display:inline-block;width:6px;height:13px;
+  margin-left:3px;vertical-align:-2px;background:var(--red);
+  animation:caret 1.05s steps(1,end) infinite;
+}
+@keyframes caret{50%{opacity:0}}
+/* 红字那一行换成墨色笔尖，不然红压红看不见 */
+.line--need.now .t::after{background:var(--ink)}
+
+/* ---- 收工条 ---- */
+.strip{
+  display:none;
+  margin-top:16px;padding-top:13px;border-top:1px solid var(--rule-firm);
+  align-items:center;justify-content:space-between;gap:18px;
+}
+.st-exited .strip{display:flex}
+.strip-k{
+  font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--ink-4);
+  margin-bottom:5px;
+}
+.strip-v{font-size:13.5px;color:var(--ink-2);letter-spacing:.02em}
+.strip-v b{font-weight:600}
+.strip-v .r{color:var(--red)}
+.strip-v .y{color:var(--yellow)}
+.strip-v .g{color:var(--ink-3)}
+.strip-r{display:flex;align-items:center;gap:16px;flex:none}
+.strip-open{font-size:12.5px;color:var(--ink-2)}
+.strip-open .mono{color:var(--ink)}
+
+/* 脚注 */
+.note{
+  margin-top:auto;padding-top:14px;
+  font-size:12px;line-height:1.8;color:var(--ink-3);text-wrap:pretty;
+}
+
+/* 报错：全书唯一的红 */
+.err{
+  display:none;margin-top:8px;
+  font-size:12.5px;color:var(--red);
+}
+.st-error .err{display:block}
+
+/* ============ 窄窗 ============ */
+@media (max-width:1080px){
+  :root{--gutter:64px;--cover-w:250px}
+  .pet{width:190px;margin-right:-34px}
+  .say{max-width:200px;font-size:12px}
+  .margin-mark{left:44px}
+}
+@media (max-width:860px){
+  body{overflow:auto}
+  .desk{display:block;height:auto;min-height:calc(100vh - 32px)}
+  .book{height:auto;min-height:0;flex-direction:column;margin:0 auto}
+  .cover{width:100%;padding:26px 22px 0;border-radius:2px 2px 0 0}
+  .cover::after{display:none}
+  .sheet{border-radius:0 0 2px 2px}
+  .body{position:static;inset:auto;padding:calc(var(--head-h) + 24px) var(--pad-r) 52px var(--gutter)}
+  .head{left:var(--gutter)}
+  .pet{width:150px;margin-right:0}
+  .folio{position:static;display:block;padding:0 24px 18px;text-align:right}
+  .strip{flex-wrap:wrap;gap:12px}
+  .step.now::before{left:-8px}
+  .log{max-height:320px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+
+<header class="titlebar">
+  <div class="tb-brand">
+    <img class="tb-logo" src="assets/logo.svg" alt="">
+    <span class="tb-name">诘问 GrillAI</span>
+  </div>
+  <div class="tb-actions">
+    <button class="tb-btn" aria-label="最小化"><span class="tb-ico tb-ico--min"></span></button>
+    <button class="tb-btn" aria-label="最大化"><span class="tb-ico tb-ico--max"></span></button>
+    <button class="tb-btn tb-btn--close" aria-label="关闭"><span class="tb-ico tb-ico--close"></span></button>
+  </div>
+</header>
+
+<main class="desk">
+  <div class="book" id="book">
+
+    <!-- ================= 书壳 ================= -->
+    <aside class="cover">
+      <p class="kicker">GRILLAI —— WORK</p>
+      <h1 class="cover-title">诘作</h1>
+      <div class="cover-rule"></div>
+
+      <p class="toc-label">这一次</p>
+      <ol class="steps" id="steps">
+        <li class="step" data-k="1"><span class="n">01</span><span class="t">选项目</span><span class="s">未到</span></li>
+        <li class="step" data-k="2"><span class="n">02</span><span class="t">交代一句话</span><span class="s">未到</span></li>
+        <li class="step" data-k="3"><span class="n">03</span><span class="t">它在写这一页</span><span class="s">未到</span></li>
+        <li class="step" data-k="4"><span class="n">04</span><span class="t">收工体检</span><span class="s">未到</span></li>
+      </ol>
+
+      <div class="ledger">
+        <div><span>会话</span><b id="lSession">c-9f2a</b></div>
+        <div><span>输出</span><b id="lLines">0 行</b></div>
+        <div><span>退出</span><b id="lCode">—</b></div>
+      </div>
+
+      <a class="book-link" href="#">质疑之书 · 十页判据 <i>→</i></a>
+
+      <div class="petwrap">
+        <p class="say" id="say">它还在写。数字出来之前，我不说话。</p>
+        <img class="pet" id="pet" src="assets/xiaowo.png" alt="小沃">
+      </div>
+    </aside>
+
+    <!-- ================= 纸 ================= -->
+    <section class="sheet st-running" id="sheet">
+
+      <div class="head">
+        <span class="l">诘问 <i class="sep"></i> 诘作 <i class="sep"></i> 第 <span id="seq">03</span> 次</span>
+        <span class="r">
+          <i class="dot" id="dot"></i>
+          <span id="runState">本机 Agent 运行中</span>
+          <i class="mid">·</i>
+          <span class="clock" id="clock">00:00</span>
+        </span>
+      </div>
+
+      <div class="body">
+
+        <!-- ---- 新会话：把这一页填出来 ---- -->
+        <div class="setup" id="setup">
+          <p class="eyebrow">WORK · 新会话</p>
+          <h2 class="setup-title">交代一件事。</h2>
+          <p class="setup-lead">它会在这个目录里自己写。写完，这一页就是它的活。你只负责问一句：凭什么算完成。</p>
+
+          <label class="fill">
+            <span class="fill-l">项目</span>
+            <input id="inPath" class="fill-in" value="D:\demo\settings" spellcheck="false" autocomplete="off">
+            <button class="btn-ghost" id="btnPick" type="button">选择文件夹</button>
+          </label>
+
+          <label class="fill fill--task">
+            <span class="fill-l">一件事</span>
+            <input id="inPrompt" class="fill-in" value="给设置页加一个暗色模式" spellcheck="false" autocomplete="off"
+                   placeholder="一句话。它按这句话去写。">
+          </label>
+
+          <p class="setup-note">只在这一个目录里动 · 本机运行 · 不上传 · 一次只跑一个会话</p>
+          <p class="err" id="err">路径是空的，我不开工。</p>
+
+          <div class="setup-actions">
+            <button class="btn-primary" id="btnStart">开始</button>
+            <span class="hint">codebuddy · 非交互 · cwd = 上面这个目录</span>
+          </div>
+
+          <dl class="brief pact">
+            <div><dt>目录</dt><dd>只在这个目录里动 · 不接收任意命令，也不接收任意可执行文件路径</dd></div>
+            <div><dt>收工</dt><dd>退出即跑 10 条判据 · 数字进报告 · 关掉窗口还能读</dd></div>
+            <div><dt>停止</dt><dd>收整个进程树 · 不留端口 · 不留半截会话</dd></div>
+          </dl>
+        </div>
+
+        <!-- ---- 已开写：这一页的抬头 ---- -->
+        <div class="live" id="live">
+          <p class="eyebrow" id="eyebrow">WORK · 会话 c-9f2a</p>
+          <h2 class="task" id="task">给设置页加一个暗色模式</h2>
+          <p class="meta" id="meta">D:\demo\settings · 起于 15:41 · 退出码 —</p>
+
+          <dl class="brief">
+            <div><dt>项目</dt><dd class="mono" id="bPath">D:\demo\settings</dd></div>
+            <div><dt>命令</dt><dd><span class="mono">codebuddy</span> · 非交互 · 停止按进程树收</dd></div>
+          </dl>
+        </div>
+
+        <!-- ---- 它写的 ---- -->
+        <div class="out-head">
+          <h3>它写的</h3>
+          <div class="out-tools">
+            <span class="out-count" id="outCount">0 行</span>
+            <button class="btn-ghost stop" id="btnStop">停止</button>
+          </div>
+        </div>
+
+        <div class="log" id="log">
+          <p class="log-empty" id="logEmpty">这一页还是空的。</p>
+        </div>
+
+        <!-- ---- 收工 ---- -->
+        <div class="strip" id="strip">
+          <div class="strip-l">
+            <p class="strip-k">收工体检 · 10 条判据</p>
+            <p class="strip-v"><b class="r">3 红</b> · <b class="y">2 黄</b> · <b class="g">5 绿</b></p>
+          </div>
+          <div class="strip-r" id="stripR">
+            <button class="btn-primary" id="btnReport">出体检报告</button>
+            <button class="link" id="btnAgain">再跑一次</button>
+          </div>
+        </div>
+
+        <p class="note" id="note">同一时间只跑一个会话。点停止，整个进程树一起收掉（taskkill /PID &lt;pid&gt; /T /F）。</p>
+      </div>
+
+      <span class="folio" id="folio">03 / 03</span>
+    </section>
+
+  </div>
+</main>
+
+<script>
+/* =========================================================
+   样图里的状态机：idle → running → stopped / exited → 报告
+   真机上 start/stop 走 preload 的 __DESKTOP_AGENT__，这里只演动作。
+   ========================================================= */
+const $ = (id) => document.getElementById(id);
+const sheet = $('sheet');
+const log = $('log');
+const say = $('say');
+const lLines = $('lLines');
+const lCode = $('lCode');
+
+/* 滚起来才淡掉顶部那半行，没滚就不动它 */
+log.addEventListener('scroll', () => log.classList.toggle('scrolled', log.scrollTop > 2));
+
+const SESSION = 'c-9f2a';
+const SEQ = '03';
+/* 输出脚本：一行 ＝ 书上的一行账 */
+const SCRIPT = [
+  { m:'›', t:'<span class="mono">c-9f2a</span> 建立 · cwd = <span class="mono">D:\\demo\\settings</span>', n:'0.0s' },
+  { m:'·', t:'读 <span class="mono">12</span> 个文件 · 跳过 <span class="mono">node_modules</span>', n:'0.3s' },
+  { m:'·', t:'<span class="mono">src/views/Settings.vue</span> 写入', n:'+86 −3' },
+  { m:'·', t:'<span class="mono">src/styles/theme.css</span> 新建', n:'+41' },
+  { m:'!', t:'<span class="mono">src/main.ts</span> 改了启动顺序 · 等你确认', n:'—', need:true },
+  { m:'›', t:'<span class="mono">pnpm build</span>', n:'—' },
+  { m:'✓', t:'build 通过', n:'3.4s', ok:true },
+  { m:'›', t:'收工 · 退出码 <span class="mono">0</span>', n:'—' }
+];
+
+const SAY = {
+  idle:'先选个目录。我不猜路径。',
+  running:'它还在写。数字出来之前，我不说话。',
+  stopped:'停了。停止不算失败，也不算完成。',
+  exited:'3 红 2 黄 5 绿。它说做完了 —— 红的那页你还没看。',
+  report:'报告在 /report/2026-12-11 · 数字都在里面。',
+  error:'没有目录，我不开工。'
+};
+
+const STEP_STATE = {
+  idle:    ['现在','未到','未到','未到'],
+  running: ['已选','已交代','现在','未到'],
+  stopped: ['已选','已交代','中断','未到'],
+  exited:  ['已选','已交代','写完','现在'],
+  report:  ['已选','已交代','写完','完成']
+};
+
+let st = 'running';
+let timer = null, streaming = null, elapsed = 0, lines = 0, finished = false;
+
+function speak(text){
+  if (say.textContent === text) return;
+  say.classList.add('swap');
+  setTimeout(() => { say.textContent = text; say.classList.remove('swap'); }, 120);
+}
+
+function setState(next){
+  st = next;
+  sheet.className = 'sheet st-' + next;
+  const labels = STEP_STATE[next] || STEP_STATE.idle;
+  document.querySelectorAll('.step').forEach((el, i) => {
+    el.classList.toggle('now', labels[i] === '现在');
+    el.classList.toggle('done', labels[i] === '已选' || labels[i] === '已交代' || labels[i] === '写完' || labels[i] === '完成');
+    el.querySelector('.s').textContent = labels[i];
+  });
+  speak(SAY[next] || SAY.idle);
+}
+
+function fmt(s){
+  const m = String(Math.floor(s/60)).padStart(2,'0');
+  return m + ':' + String(s%60).padStart(2,'0');
+}
+
+function startClock(){
+  elapsed = 0; $('clock').textContent = '00:00';
+  clearInterval(timer);
+  timer = setInterval(() => { elapsed++; $('clock').textContent = fmt(elapsed); }, 1000);
+}
+
+function addLine(item){
+  const el = document.createElement('div');
+  el.className = 'line' + (item.need ? ' line--need' : '') + (item.ok ? ' line--ok' : '');
+  el.innerHTML =
+    '<span class="m">' + item.m + '</span>' +
+    '<span class="t">' + item.t + '</span>' +
+    '<span class="n">' + item.n + '</span>';
+  log.appendChild(el);
+  log.querySelectorAll('.line.now').forEach(x => x.classList.remove('now'));
+  el.classList.add('now','in');
+  setTimeout(() => el.classList.remove('in'), 420);
+  lines++;
+  $('outCount').textContent = lines + ' 行';
+  lLines.textContent = lines + ' 行';
+  log.scrollTop = log.scrollHeight;
+}
+
+function clearLog(){
+  log.innerHTML = '';
+  lines = 0;
+  $('outCount').textContent = '0 行';
+  lLines.textContent = '0 行';
+  log.classList.remove('scrolled');
+}
+
+/* ---------- 演一遍 ---------- */
+function run(){
+  clearLog();
+  $('logEmpty') && $('logEmpty').remove();
+  sheet.classList.remove('st-error');
+  finished = false;
+  setState('running');
+  $('runState').textContent = '本机 Agent 运行中';
+  $('outCount').textContent = '0 行';
+  lCode.textContent = '—';
+  lCode.classList.remove('on');
+  $('note').textContent = '同一时间只跑一个会话。点停止，整个进程树一起收掉（taskkill /PID <pid> /T /F）。';
+  startClock();
+
+  const task = $('inPrompt').value.trim() || '（没有写任务）';
+  const path = $('inPath').value.trim();
+  $('task').textContent = task;
+  $('bPath').textContent = path;
+  $('meta').innerHTML = escapeHtml(path) + ' · 起于 ' + clockNow() + ' · 会话 ' + SESSION;
+  $('eyebrow').textContent = 'WORK · 会话 ' + SESSION;
+
+  let i = 0;
+  streaming = setInterval(() => {
+    addLine(SCRIPT[i++]);
+    if (i >= SCRIPT.length) finish();
+  }, 1150);
+}
+
+function finish(){
+  if (finished) return;
+  finished = true;
+  clearInterval(streaming);
+  clearInterval(timer);
+  log.querySelectorAll('.line.now').forEach(x => x.classList.remove('now'));
+  $('meta').innerHTML = escapeHtml($('inPath').value.trim()) + ' · 用时 ' + fmt(elapsed) + ' · 退出码 <b>0</b>';
+  $('runState').textContent = '本机 Agent 已退出 · 码 0';
+  lCode.textContent = '0';
+  setState('exited');
+  $('note').textContent = '报告由 check.mjs 跑完 10 条判据生成。桌宠只念报告里的数字，不替你下结论。';
+}
+
+function stopRun(){
+  finished = true;
+  clearInterval(streaming);
+  clearInterval(timer);
+  log.querySelectorAll('.line.now').forEach(x => x.classList.remove('now'));
+  addLine({ m:'×', t:'已停止 · 进程树已收（退出码 <span class="mono">null</span>）', n:'—', need:true });
+  $('runState').textContent = '已停止 · 无退出码';
+  lCode.textContent = 'null';
+  setState('stopped');
+  $('note').textContent = '停止不是失败，也不算完成。想留个证据，再跑一次，让它自己收工。';
+  setTimeout(() => { if (st === 'stopped') toIdle(); }, 2200);
+}
+
+function toIdle(){
+  clearInterval(streaming);
+  clearInterval(timer);
+  finished = true;
+  setState('idle');
+  clearLog();
+  log.innerHTML = '<p class="log-empty">这一页还是空的。</p>';
+  $('clock').textContent = '--:--';
+  $('runState').textContent = '本机 127.0.0.1 · 未开始';
+  lCode.textContent = '—';
+  lCode.classList.remove('on');
+  $('note').textContent = '这一页只做一件事：让它写，然后让机器判。桌宠只念报告里的数字，不替它说好话。';
+}
+
+function escapeHtml(s){
+  return s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+}
+
+function clockNow(){
+  const d = new Date();
+  return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+}
+
+/* ---------- 交互 ---------- */
+const STRIP_HTML = $('stripR').innerHTML;
+
+function bindStrip(){
+  $('btnReport').addEventListener('click', onReport);
+  $('btnAgain').addEventListener('click', () => { toIdle(); resetStrip(); });
+}
+function resetStrip(){ $('stripR').innerHTML = STRIP_HTML; bindStrip(); }
+
+function onReport(){
+  setState('report');
+  $('stripR').innerHTML =
+    '<p class="strip-open">报告已生成 · <span class="mono">/report/2026-12-11T15-58-03</span></p>' +
+    '<button class="link" id="btnAgain">再跑一次</button>';
+  $('btnAgain').addEventListener('click', () => { toIdle(); resetStrip(); });
+  $('note').textContent = '这一页落进报告里，跨重启还能读到。判据是机器判的，位置你自己点进去看。';
+}
+
+$('btnStop').addEventListener('click', stopRun);
+
+$('btnStart').addEventListener('click', () => {
+  const path = $('inPath').value.trim();
+  if (!path){
+    // 路径空不是"运行出错"，是这页还没填完：留在 idle，只多一条红字
+    sheet.classList.add('st-error');
+    speak(SAY.error);
+    $('note').textContent = 'projectPath 必须是已存在的目录。它不会替你猜，也不会半截启动。';
+    $('inPath').focus();
+    return;
+  }
+  sheet.classList.remove('st-error');
+  resetStrip();
+  run();
+});
+
+$('btnPick').addEventListener('click', () => {
+  // 真机走 dialog:pick-folder，样图里换一个例子
+  const demo = ['D:\\demo\\settings', 'D:\\工作\\blog', 'D:\\demo\\shop-api'];
+  const now = $('inPath').value.trim();
+  $('inPath').value = demo[(demo.indexOf(now) + 1) % demo.length];
+  $('inPath').focus();
+  sheet.classList.remove('st-error');
+});
+
+$('inPath').addEventListener('input', () => sheet.classList.remove('st-error'));
+
+bindStrip();
+
+/* 载入即开写：先看一眼“正在写”的样子 */
+window.addEventListener('load', () => {
+  run();
+});
+</script>
+</body>
+</html>
