@@ -351,12 +351,16 @@
 
 /* ===== 721–1000：书壳收窄，别把纸挤死 ===== */
 @media (min-width: 721px) and (max-width: 1000px) {
-    .cfg-desk {
+    .bk-desk {
         --gutter: 66px;
     }
 
+    .bk-folio {
+        right: 26px;
+    }
+
     /* 只在 desk 上覆盖，桌面档的 96 不动 */
-    .cfg-cover {
+    .bk-cover {
         width: 210px;
         padding: 32px 18px 26px 22px;
     }
@@ -386,11 +390,11 @@
         line-height: 1.9;
     }
 
-    .cfg-head {
+    .bk-head {
         right: 26px;
     }
 
-    .cfg-body {
+    .bk-body {
         inset: 46px 26px 56px var(--gutter);
     }
 
