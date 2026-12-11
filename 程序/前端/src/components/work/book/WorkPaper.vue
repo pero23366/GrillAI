@@ -1,0 +1,121 @@
+<script setup lang="ts">
+import { nextTick, ref, watch } from 'vue'
+import type { AgentLine, WorkStatus } from '@/types/work'
+import type { ReportSummary } from '@/types/report'
+
+// 组件不认识状态机，只收事实和事件。这样它能单独截图审查，也能被测试直接挂载
+const props = defineProps<{
+  status: WorkStatus      // 只为给根节点加 st-* ：哪些块出现由 CSS 决定
+  sessionId: string
+  task: string
+  path: string
+  startedAt: string
+  editable: boolean
+  lines: AgentLine[]
+  formError: string | null
+  reportLabel: string
+  note: string
+  summary: ReportSummary  // 1 红 2 黄 7 绿 —— 来自 report.json，不在这里编
+}>()
+
+const emit = defineEmits<{
+  (e: 'update:task', v: string): void
+  (e: 'update:path', v: string): void
+  (e: 'start'): void
+  (e: 'stop'): void
+  (e: 'again'): void
+  (e: 'report'): void
+}>()
+
+const logEl = ref<HTMLElement | null>(null)
+const scrolled = ref(false)
+
+// 新行进账就滚到底。必须等 nextTick —— 不然新节点还没进 DOM，
+// scrollHeight 还是旧值，只会滚到"上一行"
+watch(() => props.lines.length, async () => {
+  await nextTick()
+  const el = logEl.value
+  if (el) el.scrollTop = el.scrollHeight
+})
+
+// 滚过一屏才给顶上加渐隐，提示"上面还有"
+function onScroll() {
+  scrolled.value = (logEl.value?.scrollTop ?? 0) > 2
+}
+</script>
+
+<template>
+  <!-- 双类名：bk-body 给位置和滚动，wk-body 给这一页的排法 -->
+  <section class="bk-body wk-body" :class="`st-${status}`">
+    <p class="wk-eyebrow">WORK · 会话 {{ sessionId }}</p>
+
+    <!-- 任务不是标题：底下永远留一条写字线，运行中只变只读 -->
+    <input class="wk-task" :value="task" :readonly="!editable" placeholder="一句话。它按这句话去写。" spellcheck="false"
+      autocomplete="off" aria-label="这一页的活" @input="emit('update:task', ($event.target as HTMLInputElement).value)" />
+
+    <p class="wk-meta">{{ path }} · 起于 {{ startedAt }} · 共查 <b>{{ summary.total }}</b> 条</p>
+
+    <div class="wk-path">
+      <span class="wk-path-l">项目</span>
+      <input class="wk-path-in" :value="path" :readonly="!editable" placeholder="选一个真实存在的目录" spellcheck="false"
+        autocomplete="off" aria-label="项目目录" @input="emit('update:path', ($event.target as HTMLInputElement).value)" />
+      <!-- 第 9 步接 dialog:pick-folder 后去掉 disabled。现在点了也没有目录可挑，
+           宁可灰着也不假装能用 -->
+      <button class="wk-ghost" type="button" disabled title="桌面版才能选目录">选择文件夹</button>
+    </div>
+
+    <p v-if="formError" class="wk-err">{{ formError }}</p>
+
+    <div class="wk-actions">
+      <button class="wk-btn" type="button" @click="emit('start')">开始</button>
+      <span class="wk-hint">codebuddy · 非交互 · 只在这个目录里动</span>
+    </div>
+
+    <!-- 规矩只在新会话出现：它写的是"我承诺什么"，跑起来就不该还占着纸 -->
+    <dl class="wk-pact">
+      <div><dt>目录</dt><dd>只在这个目录里动 · 不接收任意命令，也不接收任意可执行文件路径</dd></div>
+      <div><dt>收工</dt><dd>退出即跑 {{ summary.total }} 条判据 · 数字进报告 · 关掉窗口还能读</dd></div>
+      <div><dt>停止</dt><dd>收整个进程树 · 不留端口 · 不留半截会话</dd></div>
+    </dl>
+
+    <div class="wk-out-head">
+      <h3>它写的</h3>
+      <div class="wk-out-tools">
+        <span class="wk-out-count">{{ lines.length }} 行</span>
+        <button class="wk-ghost wk-stop" type="button" @click="emit('stop')">停止</button>
+      </div>
+    </div>
+
+    <div ref="logEl" class="wk-log" :class="{ 'is-scrolled': scrolled }" @scroll="onScroll">
+      <p v-if="!lines.length" class="wk-log-empty">这一页还是空的。</p>
+
+      <!-- 每一行是结构，不是 HTML 字符串：日志将来是子进程的真实输出，
+           用 v-html 等于把它当代码执行 -->
+      <p v-for="(l, i) in lines" :key="i" class="wk-line"
+        :class="{ 'is-need': l.tone === 'need', 'is-ok': l.tone === 'ok', 'is-last': i === lines.length - 1 }">
+        <span class="m">{{ l.mark }}</span>
+        <span class="t">
+          <span v-for="(p, j) in l.parts" :key="j" :class="{ mono: p.mono }">{{ p.v }}</span>
+        </span>
+        <span class="n">{{ l.note }}</span>
+      </p>
+    </div>
+
+    <div class="wk-strip">
+      <div>
+        <p class="wk-strip-k">收工体检 · {{ summary.total }} 条判据</p>
+        <p class="wk-strip-v">
+          <b class="r">{{ summary.red }} 红</b> ·
+          <b class="y">{{ summary.yellow }} 黄</b> ·
+          <b class="g">{{ summary.green }} 绿</b>
+        </p>
+      </div>
+      <div class="wk-strip-r">
+        <button class="wk-btn" type="button" @click="emit('report')">{{ reportLabel }}</button>
+        <button class="wk-link" type="button" @click="emit('again')">再跑一次</button>
+      </div>
+    </div>
+
+    <p class="wk-note">{{ note }}</p>
+  </section>
+</template>

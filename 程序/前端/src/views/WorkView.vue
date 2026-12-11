@@ -3,6 +3,9 @@ import { computed } from 'vue'
 import WorkCover from '@/components/work/book/WorkCover.vue'
 import { useWorkSession } from '@/composables/useWorkSession'
 import { RUN_STATE, WORK_STEPS } from '@/mock/work/work'
+import WorkPaper from '@/components/work/book/WorkPaper.vue'
+import WorkReport from '@/components/work/book/WorkReport.vue'
+import { mockReport } from '@/mock/report/report'
 // 书壳必须在页面样式之前：book.css 给结构，work.css 才盖得住
 import '@/components/common/book/book.css'
 import '@/components/work/book/work.css'
@@ -10,8 +13,8 @@ import '@/components/work/book/work.css'
 // 一定要解构。写成 const w = useWorkSession() 的话，模板里的 w.status 是 Ref 对象本身，
 // 不会自动解包，会渲染成 [object Object]
 const {
-  status, steps, folio, say, note, session, lines, exitLabel, clockText,
-  openReport, back,
+  draft, status, steps, folio, say, note, session, lines, exitLabel, clockText,
+  editable, formError, reportLabel, start, stop, again, openReport, back,
 } = useWorkSession()
 
 // exited 单独拼：退出码必须来自 exitCode，不能用常量冒充
@@ -50,12 +53,12 @@ function onPick(key: (typeof WORK_STEPS)[number]['key']) {
           </span>
         </header>
 
-        <div class="bk-body wk-body">
-          <!-- 第 7 步把这里换成 WorkPaper / WorkReport。
-               现在只放两样真实存在的东西：会话号和脚注 -->
-          <p class="wk-eyebrow">WORK · {{ session.sessionId }}</p>
-          <p class="wk-note">{{ note }}</p>
-        </div>
+        <WorkPaper v-if="status !== 'report'" :status="status" :session-id="session.sessionId" v-model:task="draft.task"
+          v-model:path="draft.projectPath" :started-at="session.startedAt" :editable="editable" :lines="lines"
+          :form-error="formError" :report-label="reportLabel" :note="note" :summary="mockReport.summary" @start="start"
+          @stop="stop" @again="again" @report="openReport" />
+
+        <WorkReport v-else :report="mockReport" :project-path="session.projectPath" @back="back" />
 
         <div class="bk-folio">{{ folio }} / 05</div>
       </section>

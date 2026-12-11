@@ -125,16 +125,199 @@
 .wk-clock { color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .st-stopped .wk-dot { background: var(--red); }
 
-/* ---------- 正文版心（第 7 步往里填） ---------- */
-.wk-body { padding-top: 28px; }
-.wk-eyebrow {
-  margin: 0;
-  font-family: var(--mono); font-size: 10px; letter-spacing: .2em; color: var(--ink-4);
+/* ---------- 正文 ---------- */
+.wk-body {
+  display: flex; flex-direction: column;
+  padding-top: 28px;
+  /* 账目自己滚，纸不滚：不然脚注和收工条会被长输出顶出纸外 */
+  overflow: hidden;
 }
+/* 05 反过来：整页长文，让纸滚 */
+.wk-body.wk-rep { display: block; overflow-y: auto; }
+
+.wk-eyebrow { margin: 0 0 8px; font-family: var(--mono); font-size: 10px; letter-spacing: .18em; color: var(--ink-3); }
+
+/* 任务：一行，写在页首 */
+.wk-task {
+  width: 100%; padding: 2px 0 7px;
+  border: 0; border-bottom: 1px solid var(--rule); background: transparent;
+  font-family: var(--serif); font-weight: 500;
+  font-size: clamp(22px, 2.5vw, 30px); line-height: 1.35; letter-spacing: .035em;
+  color: var(--ink); outline: none;
+  transition: border-color .15s ease;
+}
+.wk-task::placeholder { color: var(--ink-4); font-weight: 400; letter-spacing: .02em; }
+.wk-task:read-only { cursor: default; }
+.st-idle .wk-task { border-bottom-color: var(--rule-firm); }
+.st-idle .wk-task:hover { border-bottom-color: var(--ink-3); }
+.st-idle .wk-task:focus { border-bottom-color: var(--ink); }
+
+.wk-meta { margin: 8px 0 0; font-family: var(--mono); font-size: 11px; letter-spacing: .02em; color: var(--ink-3); }
+.wk-meta b { font-weight: 400; color: var(--ink-2); }
+
+/* 项目一行 */
+.wk-path {
+  display: grid; grid-template-columns: 104px 1fr auto; gap: 16px; align-items: center;
+  margin-top: 18px; padding: 8px 0;
+  border-top: 1px solid var(--rule-firm); border-bottom: 1px solid var(--rule);
+}
+.wk-path-l { font-size: 13px; color: var(--ink); }
+.wk-path-in {
+  width: 100%; padding: 5px 2px;
+  border: 0; border-bottom: 1px solid var(--rule); background: transparent;
+  font-family: var(--mono); font-size: 12.5px; color: var(--ink); outline: none;
+}
+.st-idle .wk-path-in:hover { border-bottom-color: var(--rule-firm); }
+.st-idle .wk-path-in:focus { border-bottom-color: var(--ink); }
+
+.wk-err { margin: 8px 0 0; font-size: 12.5px; color: var(--red); }
+
+/* 动作与规矩：只有空白页出现 */
+.wk-actions { display: flex; align-items: center; gap: 16px; margin-top: 18px; }
+.wk-hint { font-family: var(--mono); font-size: 10.5px; color: var(--ink-4); letter-spacing: .02em; }
+.wk-pact { display: block; margin: 26px 0 0; border-top: 1px solid var(--rule-firm); }
+.wk-pact > div {
+  display: grid; grid-template-columns: 104px 1fr; gap: 16px; align-items: baseline;
+  padding: 8px 0; border-bottom: 1px solid var(--rule);
+}
+.wk-pact dt { font-size: 13px; color: var(--ink); }
+.wk-pact dd { margin: 0; font-size: 12.5px; line-height: 1.7; color: var(--ink-3); }
+
+/* 按钮 */
+.wk-btn {
+  padding: 9px 22px; border: 1px solid var(--ink); background: var(--ink);
+  color: var(--paper); font-family: var(--serif); font-size: 14px; letter-spacing: .08em;
+  cursor: pointer; transition: background-color .15s ease, border-color .15s ease;
+}
+.wk-btn:hover { background: #33302a; border-color: #33302a; }
+.wk-btn:active { background: #0d0c0a; }
+.wk-ghost {
+  padding: 5px 12px; border: 1px solid var(--rule-firm); background: transparent;
+  color: var(--ink); font-size: 12px; letter-spacing: .04em; white-space: nowrap;
+  cursor: pointer; transition: background-color .15s ease, border-color .15s;
+}
+.wk-ghost:hover:not(:disabled) { background: rgba(28,27,25,.05); border-color: var(--ink-3); }
+.wk-ghost:disabled { opacity: .4; cursor: not-allowed; }
+.wk-link {
+  padding: 0 0 2px; border: 0; background: none;
+  font-size: 13px; color: var(--ink); border-bottom: 1px solid var(--rule-firm);
+  white-space: nowrap; cursor: pointer;
+}
+.wk-link:hover { border-bottom-color: var(--ink); }
+.wk-body .mono { font-family: var(--mono); font-size: .92em; letter-spacing: 0; }
+
+/* 账目 */
+.wk-out-head {
+  display: none; align-items: baseline; justify-content: space-between; gap: 16px;
+  margin-top: 22px; padding-top: 15px; border-top: 1px solid var(--rule);
+}
+.wk-out-head h3 {
+  margin: 0; font-family: var(--serif); font-weight: 500;
+  font-size: 19px; letter-spacing: .04em; color: var(--ink);
+}
+.wk-out-tools { display: flex; align-items: center; gap: 14px; }
+.wk-out-count { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; color: var(--ink-4); }
+.wk-stop { display: none; }
+
+.wk-log {
+  display: none; flex: 1; min-height: 0; margin-top: 10px;
+  overflow-y: auto; overflow-x: hidden; scrollbar-width: none;
+}
+.wk-log::-webkit-scrollbar { display: none; }
+/* 滚过一屏，顶上淡出，提示上面的账还在 */
+.wk-log.is-scrolled {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 20px);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 20px);
+}
+.wk-log-empty { margin: 0; font-size: 14px; color: var(--ink-4); letter-spacing: .04em; }
+
+.wk-line {
+  display: grid; grid-template-columns: 16px 1fr auto; gap: 10px; align-items: baseline;
+  margin: 0; padding: 5px 0;
+  font-size: 13px; line-height: 1.85; color: var(--ink-2);
+  /* 只有新挂载的节点会跑一次，所以不必手动摘类 */
+  animation: wk-ink .34s ease-out both;
+}
+@keyframes wk-ink { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.wk-line .m { font-family: var(--mono); font-size: 11px; color: var(--ink-4); text-align: center; line-height: 1.9; }
+.wk-line .t { text-wrap: pretty; }
+.wk-line .n {
+  font-family: var(--mono); font-size: 10.5px; color: var(--ink-4);
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.wk-line .mono { font-size: 11.5px; color: var(--ink); }
+.wk-line.is-need, .wk-line.is-need .m, .wk-line.is-need .mono { color: var(--red); }
+.wk-line.is-ok .m { color: var(--ink); }
+/* 还在写：最后一行的末尾一个红笔尖。停止之后就没了 */
+.wk-line.is-last .t::after {
+  content: ""; display: inline-block; width: 6px; height: 13px;
+  margin-left: 3px; vertical-align: -2px; background: var(--red);
+  animation: wk-caret 1.05s steps(1, end) infinite;
+}
+@keyframes wk-caret { 50% { opacity: 0; } }
+.wk-line.is-need.is-last .t::after { background: var(--ink); }
+
+/* 收工条 */
+.wk-strip {
+  display: none; align-items: center; justify-content: space-between; gap: 18px;
+  margin-top: 16px; padding-top: 13px; border-top: 1px solid var(--rule-firm);
+}
+.wk-strip-k { margin: 0 0 5px; font-family: var(--mono); font-size: 10px; letter-spacing: .14em; color: var(--ink-4); }
+.wk-strip-v { margin: 0; font-size: 13.5px; color: var(--ink-2); letter-spacing: .02em; }
+.wk-strip-v b { font-weight: 600; }
+.wk-strip-v .r { color: var(--red); }
+.wk-strip-v .y { color: var(--yellow); }
+.wk-strip-v .g { color: var(--ink-3); }
+.wk-strip-r { display: flex; align-items: center; gap: 16px; flex: none; }
+
 .wk-note {
-  margin: 22px 0 0; padding-top: 14px; border-top: 1px solid var(--rule);
-  font-size: 12.5px; line-height: 1.8; color: var(--ink-3);
+  margin: auto 0 0; padding-top: 14px;
+  font-size: 12px; line-height: 1.8; color: var(--ink-3); text-wrap: pretty;
 }
+
+/* 状态 → 哪些块出现。全在这一处，组件里没有 v-if */
+.wk-body:not(.st-idle) .wk-actions,
+.wk-body:not(.st-idle) .wk-pact { display: none; }
+.wk-body:not(.st-idle) .wk-out-head { display: flex; }
+.wk-body:not(.st-idle) .wk-log { display: block; }
+.wk-body.st-running .wk-stop { display: inline-block; }
+.wk-body.st-exited .wk-strip { display: flex; }
+
+/* ---------- 05 报告页 ---------- */
+.wk-rep-title {
+  margin: 0; font-family: var(--serif); font-weight: 500;
+  font-size: clamp(21px, 2.4vw, 28px); line-height: 1.45; letter-spacing: .03em; color: var(--ink);
+}
+.wk-rep-title b { font-weight: 500; }
+.wk-rep-title .r { color: var(--red); }
+.wk-rep-title .y { color: var(--yellow); }
+.wk-rep-title .g { color: var(--ink-3); }
+.wk-rep-title .d { font-weight: 400; color: var(--rule-firm); margin: 0 .18em; }
+
+.wk-rep-list { list-style: none; margin: 24px 0 0; padding: 0; border-top: 1px solid var(--rule-firm); }
+.wk-rep-item { padding: 15px 0; border-bottom: 1px solid var(--rule); }
+.wk-rep-row { display: grid; grid-template-columns: 34px 1fr auto; gap: 14px; align-items: baseline; }
+.wk-rep-n { font-family: var(--mono); font-size: 10px; letter-spacing: .06em; color: var(--ink-4); }
+.wk-rep-sym { margin: 0; font-size: 14px; line-height: 1.7; color: var(--ink); text-wrap: pretty; }
+.wk-rep-detail { margin: 4px 0 0; font-family: var(--mono); font-size: 10.5px; color: var(--ink-4); }
+.wk-rep-v { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; white-space: nowrap; }
+.wk-rep-v.r { color: var(--red); }
+.wk-rep-v.y { color: var(--yellow); }
+.wk-rep-item.is-red .wk-rep-n { color: var(--red); }
+
+.wk-rep-ask {
+  margin: 10px 0 2px 48px; padding: 1px 0 1px 14px;
+  border-left: 2px solid var(--red);
+  font-size: 12.5px; line-height: 1.85; color: var(--ink-2); text-wrap: pretty;
+}
+.wk-rep-ask em {
+  display: block; margin-bottom: 3px;
+  font-family: var(--mono); font-size: 9px; letter-spacing: .16em; font-style: normal; color: var(--ink-4);
+}
+.wk-rep-rest { margin: 16px 0 0; font-size: 12.5px; line-height: 1.7; color: var(--ink-3); }
+.wk-rep-foot { display: flex; align-items: center; gap: 18px; margin-top: 24px; padding-top: 20px; }
+.wk-rep-id { margin-left: auto; font-family: var(--mono); font-size: 10px; color: var(--ink-4); letter-spacing: .02em; }
+
 
 /* ===== 721–1080：壳已经由 book.css 收窄（210 / gutter 66），
    这里只补这一页的封面留白和字号，别重复写宽度 ===== */
