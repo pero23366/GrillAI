@@ -6,10 +6,12 @@ import { RUN_STATE, WORK_STEPS } from '@/mock/work/work'
 import WorkPaper from '@/components/work/book/WorkPaper.vue'
 import WorkReport from '@/components/work/book/WorkReport.vue'
 import { mockReport } from '@/mock/report/report'
-// 书壳必须在页面样式之前：book.css 给结构，work.css 才盖得住
 import '@/components/common/book/book.css'
 import '@/components/work/book/work.css'
+import { buildReportView } from '@/components/work/report/fromCheck'
+import { DEMO_FINAL, DEMO_FIRST } from '@/mock/work/check'
 
+const reportView = computed(() => buildReportView(DEMO_FIRST, DEMO_FINAL))
 // 一定要解构。写成 const w = useWorkSession() 的话，模板里的 w.status 是 Ref 对象本身，
 // 不会自动解包，会渲染成 [object Object]
 const {
@@ -58,7 +60,7 @@ function onPick(key: (typeof WORK_STEPS)[number]['key']) {
           :form-error="formError" :report-label="reportLabel" :note="note" :summary="mockReport.summary" @start="start"
           @stop="stop" @again="again" @report="openReport" />
 
-        <WorkReport v-else :report="mockReport" :project-path="session.projectPath" @back="back" />
+        <WorkReport v-else-if="reportView" :view="reportView" @back="back" />
 
         <div class="bk-folio">{{ folio }} / 05</div>
       </section>
