@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import path from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { start, stop } from './backend'
@@ -48,6 +49,28 @@ ipcMain.on('win:close', (e) => {
 ipcMain.on('api:base', (e) => {
   e.returnValue = apiBase
 })
+
+ipcMain.handle('work:read-checks', (_e, projectPath: unknown) => {
+  if (typeof projectPath !== 'string' || !projectPath.trim()) {
+    return { first: null, final: null, reason: '项目路径是空的' }
+  }
+
+  const dir = path.join(path.resolve(projectPath), '.grill')      // 目录固定，不接受 -- 之类的入口
+  const read = (name: string) => {
+    try { return JSON.parse(fs.readFileSync(path.join(dir, name), 'utf8')) }
+    catch { return null }                                           // 文件不在 / 没写完 / 不是 JSON：一律当没有
+  }
+
+  const first = read('check-first.json')
+  const final = read('check-final.json')
+  return {
+    first,
+    final,
+    // 一份都没有时，把原因带回去 —— 页面要据此说"没记录"，而不是"全部通过"
+    reason: first || final ? null : '这个项目没有 .grill 记录',
+  }
+})
+
 async function boot() {
   try {
     apiBase = await start()

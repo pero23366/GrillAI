@@ -829,29 +829,30 @@
 .wk-rep-v.y {
     color: var(--yellow);
 }
+/* 已修好：不新造绿色，墨色加重就是"了结了" */
+.wk-rep-v.g { color: var(--ink); }
+
+/* 每条下面那句"为什么是这个状态"。给用户判断用，不是给工具贴金 */
+.wk-rep-tail {
+  margin: 6px 0 0 48px; font-size: 12px; line-height: 1.8;
+  color: var(--ink-3); text-wrap: pretty;
+}
+.wk-rep-tail.is-alarm { color: var(--red); }
+
+/* 可信程度那一句：这一页的定调，位置在 meta 与条目之间 */
+.wk-rep-claim {
+  margin: 12px 0 0; font-size: 12.5px; line-height: 1.8;
+  color: var(--ink-3); text-wrap: pretty;
+}
+
+/* 检查没跑成：宁可空着说清楚，也不要印一堆 0 */
+.wk-rep-error {
+  margin: 18px 0 0; padding: 12px 0; border-top: 1px solid var(--rule-firm);
+  font-size: 13px; line-height: 1.85; color: var(--red);
+}
 
 .wk-rep-item.is-red .wk-rep-n {
     color: var(--red);
-}
-
-.wk-rep-ask {
-    margin: 10px 0 2px 48px;
-    padding: 1px 0 1px 14px;
-    border-left: 2px solid var(--red);
-    font-size: 12.5px;
-    line-height: 1.85;
-    color: var(--ink-2);
-    text-wrap: pretty;
-}
-
-.wk-rep-ask em {
-    display: block;
-    margin-bottom: 3px;
-    font-family: var(--mono);
-    font-size: 9px;
-    letter-spacing: .16em;
-    font-style: normal;
-    color: var(--ink-4);
 }
 
 .wk-rep-rest {
