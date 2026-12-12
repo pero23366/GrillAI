@@ -129,19 +129,35 @@ function judgeRegex(verdict, hits,targetCount) {
   return 'yellow'
 }
 
+// 命令型判据：不仅要判颜色，还要说清"为什么是这个颜色"。
+// 原来只返回 status，调用方只能拿退出码当理由，
+// 于是"网络挂了判不了"和"退出码 1 真有问题"在书里长得一模一样。
 function judgeCommand(verdict, r) {
-  if (r.timeout) return 'yellow'
+  if (r.timeout) return { status: 'yellow', detail: '超时（这条没判成）' }
+
   if (verdict.unknownIfOutputMatches) {
     const re = new RegExp(verdict.unknownIfOutputMatches, 'i')
-    if (re.test(r.output || '')) return 'yellow'
+    // 输出里出现网络/端点错误 → 工具自己没跑成，不能当结论用
+    if (re.test(r.output || '')) {
+      return { status: 'yellow', detail: '判不了 · 命令没跑成（网络或端点出错）' }
+    }
   }
-  if (verdict.passOn === 'exit-0') return r.code === 0 ? 'green' : 'red'
-  if (verdict.passOn === 'exit-nonzero') return r.code !== 0 ? 'green' : 'red'
-  return 'yellow'
+
+  // 到了这里退出码才是真的判据
+  if (verdict.passOn === 'exit-0') {
+    return { status: r.code === 0 ? 'green' : 'red', detail: '退出码 ' + r.code }
+  }
+  if (verdict.passOn === 'exit-nonzero') {
+    return { status: r.code !== 0 ? 'green' : 'red', detail: '退出码 ' + r.code }
+  }
+
+  // passOn 写错了，不猜，判不了
+  return { status: 'yellow', detail: '判不了 · 这条没有明确的通过条件' }
 }
 
-function shouldBlock(status, strength) {
-  return status === 'red' && strength === 'strong'
+
+function shouldBlock(status) {
+  return status === 'red' 
 }
 //--json 模式下，出错也要输出合法 JSON
 function fail(msg, jsonMode) {
@@ -210,8 +226,9 @@ function main() {
       if (hits.length > 0) detail += `  例: ${hits[0].file}:${hits[0].line}`
     } else if (v.type === 'command') {
       const r = runCommand(v, projectRoot)
-      status = judgeCommand(v, r)
-      detail = r.timeout ? '超时' : '退出码 ' + r.code
+      const judged = judgeCommand(v, r)
+      status = judged.status
+      detail = judged.detail
     } else {
       detail = '未知类型 ' + v.type
     }
@@ -219,7 +236,7 @@ function main() {
     results.push({
       pageId: page.id,
       status,
-      block: shouldBlock(status, strength),
+      block: shouldBlock(status),
       strength,
       detail,
       trust: page.trust ?? '',
