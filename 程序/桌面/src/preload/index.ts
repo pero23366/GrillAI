@@ -14,4 +14,8 @@ contextBridge.exposeInMainWorld('windowControl', {
   close: () => ipcRenderer.send('win:close'),
 })
 
+// 只开一个口的形状：给路径、拿两份记录。页面依旧拿不到 fs / ipcRenderer
+contextBridge.exposeInMainWorld('__DESKTOP_CHECKS__', {
+  read: (projectPath: string) => ipcRenderer.invoke('work:read-checks', projectPath),
+})
 
