@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"D:/Program/GrillAI/诘问/程序/工具/hook/probe.mjs\""
+          }
+        ]
+      }
+    ]
+  }
+}
