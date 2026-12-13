@@ -12,6 +12,7 @@ import { createHookInstaller } from './services/hookInstaller.js'
 const cfg = loadConfig()
 const app = express()
 
+
 // 【顺序修正，见下】两个中间件必须在路由之前注册
 app.use(cors())
 app.use(express.json({ limit: '1mb' }))
@@ -30,7 +31,7 @@ app.get('/api/doctor', async (req, res) => {
   ok(res, await runDoctor(typeof p === 'string' ? p : undefined))
 })
 
-const installer = createHookInstaller(cfg.nodeExe, cfg.toolsDir)
+const installer = createHookInstaller(cfg.hookNode, cfg.toolsDir)
 app.use('/api/hook', hookRouter({ installer }))
 
 // 兜底 404，信封形状照抄 ApiResult
