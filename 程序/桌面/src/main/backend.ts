@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from 'node:child_process'
+import { execFileSync,spawn, type ChildProcess } from 'node:child_process'
 import path from 'node:path'
 import { app } from 'electron'
 
@@ -16,6 +16,20 @@ const toolsDir = app.isPackaged
 //获取到操作系统为当前用户和应用分配的安全沙盒目录
 const dataDir = path.join(app.getPath('userData'), '数据')
 
+// hook 由 Git Bash 执行，拿不到 ELECTRON_RUN_AS_NODE。
+// 所以它必须指向真正的 node.exe，不能是 electron.exe
+function findNodeForHook(): string {
+  const fromEnv = process.env.GRILL_NODE?.trim()
+  if (fromEnv) return fromEnv
+  try {
+    const first = execFileSync('where', ['node'], { encoding: 'utf8' })
+      .split(/\r?\n/).map((s) => s.trim()).filter(Boolean)[0]
+    if (first) return first
+  } catch { /* PATH 里没有 node */ }
+  // 兜底退回 electron：已知跑不起来，但至少不写空字符串进配置
+  return process.execPath
+}
+
 
 export function start(): Promise<string> {
     return new Promise((resolve, reject) => {
@@ -23,6 +37,7 @@ export function start(): Promise<string> {
             serverEntry,
             '--port', '0',
             '--node', process.execPath,
+            '--hook-node', findNodeForHook(),
             '--tools-dir', toolsDir,
             '--data-dir', dataDir,
         ]

@@ -2,41 +2,72 @@ import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useWorkSession } from './useWorkSession'
 import { TICK_MS } from '@/mock/work/script'
+import type { AgentEvent } from '@/api/agent'
+
 
 // 和 composable 里同名常量：它是页面行为的一部分，不是实现细节
 const STOP_RESET_MS = 2400
 
 let s: ReturnType<typeof useWorkSession>
+let listeners: ((e: AgentEvent) => void)[] = []
+let startMock: ReturnType<typeof vi.fn>
+
+// 模拟主进程推来的一条事件
+function send(e: AgentEvent) {
+    for (const cb of listeners) cb(e)
+}
+
 
 beforeEach(() => {
     vi.useFakeTimers()
-    // 在组件外调用 useWorkSession 时，onBeforeUnmount 只会打个提示，不影响断言
     vi.spyOn(console, 'warn').mockImplementation(() => { })
+
+    listeners = []
+    startMock = vi.fn(async () => ({ ok: true as const, sessionId: 'test-1' }))
+        ; (globalThis as any).__DESKTOP_AGENT__ = {
+            start: startMock,
+            stop: vi.fn(async () => { }),
+            onEvent: (cb: (e: AgentEvent) => void) => {
+                listeners.push(cb)
+                return () => { listeners = listeners.filter(x => x !== cb) }
+            },
+        }
+
     s = useWorkSession()
+    s.draft.task = '写一个测试文件'
+    s.draft.projectPath = 'D:\\code\\my-app'
 })
+
 
 afterEach(() => {
     s?.dispose()            // 每条之后都收干净，否则假定时器会串到下一条
+    delete (globalThis as any).__DESKTOP_AGENT__
     vi.useRealTimers()
     vi.restoreAllMocks()
 })
 
 describe('诘作会话状态机', () => {
-    it('跑完 8 行自动收工：exitCode 是 0', () => {
-        s.start()
+    it('收到 exit 0 自动收工：exitCode 是 0', async () => {
+        await s.start()
         expect(s.status.value).toBe('running')
 
-        vi.advanceTimersByTime(TICK_MS * 8)
+        vi.advanceTimersByTime(1100)          // 让时钟走 1 秒，验证 elapsed 有值
 
-        expect(s.lines.value).toHaveLength(8)
+        send({
+            type: 'stdout', sessionId: 'test-1',
+            line: JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: '做完了' }] } }),
+        })
+        send({ type: 'exit', sessionId: 'test-1', code: 0 })
+
+        expect(s.lines.value).toHaveLength(1)
         expect(s.status.value).toBe('exited')
         expect(s.exitCode.value).toBe(0)
         expect(s.exitLabel.value).toBe('0')
         expect(s.elapsed.value).toBeGreaterThan(0)
     })
 
-    it('中途停止：exitCode 是 null，2.4 秒后回空白页', () => {
-        s.start()
+    it('中途停止：exitCode 是 null，2.4 秒后回空白页', async () => {
+        await s.start()
         vi.advanceTimersByTime(TICK_MS * 2)
         s.stop()
 
@@ -50,33 +81,33 @@ describe('诘作会话状态机', () => {
         expect(s.lines.value).toHaveLength(0)
     })
 
-    it('连点两次开始，只起一个会话', () => {
-        s.start()
-        s.start()
-        vi.advanceTimersByTime(TICK_MS)
+    it('连点两次开始，只起一个会话', async () => {
+        await s.start()
+        await s.start()
 
-        expect(s.lines.value).toHaveLength(1)
+        expect(startMock).toHaveBeenCalledTimes(1)
     })
 
     it('路径空着不开工，也不起定时器', async () => {
         s.draft.projectPath = '   '
-        s.start()
+        await s.start()
 
         await nextTick()                 // 让 watch 的 pre 队列先跑完，再断言
         expect(s.status.value).toBe('idle')
         expect(s.formError.value).toBeTruthy()
+        expect(startMock).not.toHaveBeenCalled()
 
         vi.advanceTimersByTime(TICK_MS * 3)
         expect(s.lines.value).toHaveLength(0)
     })
 
 
-    it('没跑完翻不到 05；跑完翻过去，回来时 05 变"已出"', () => {
+    it('没跑完翻不到 05；跑完翻过去，回来时 05 变"已出"', async () => {
         s.openReport()
         expect(s.status.value).toBe('idle')        // 运行前点 05 无效
 
-        s.start()
-        vi.advanceTimersByTime(TICK_MS * 8)
+        await s.start()
+        send({ type: 'exit', sessionId: 'test-1', code: 0 })
 
         s.openReport()
         expect(s.status.value).toBe('report')
@@ -88,8 +119,8 @@ describe('诘作会话状态机', () => {
         expect(s.steps.value[4]).toBe('已出')
     })
 
-    it('dispose 之后脚本和时钟都停', () => {
-        s.start()
+    it('dispose 之后脚本和时钟都停', async () => {
+        await s.start()
         vi.advanceTimersByTime(TICK_MS)          // 1150ms → 时钟跳 1 次
         expect(s.elapsed.value).toBe(1)
 
@@ -100,5 +131,38 @@ describe('诘作会话状态机', () => {
         expect(s.lines.value).toHaveLength(n)     // 脚本停了
         expect(s.elapsed.value).toBe(1)           // 时钟也停了
     })
+
+    describe('输入边界：前端能判的先判，不把错误留给主进程', () => {
+        it('任务空着不开工', async () => {
+            s.draft.task = ''
+            await s.start()
+            expect(s.status.value).toBe('idle')
+            expect(s.formError.value).toContain('先写一句')
+            expect(startMock).not.toHaveBeenCalled()
+        })
+
+        it('路径不像盘符：说清从盘符开始', async () => {
+            s.draft.projectPath = 'code/my-app'
+            await s.start()
+            expect(s.status.value).toBe('idle')
+            expect(s.formError.value).toContain('盘符')
+            expect(startMock).not.toHaveBeenCalled()
+        })
+
+        it('只写到盘符根：提示还差一层', async () => {
+            s.draft.projectPath = 'D:\\'
+            await s.start()
+            expect(s.formError.value).toContain('还差一层')
+            expect(startMock).not.toHaveBeenCalled()
+        })
+
+        it('任务里有换行：拦在命令行参数之前', async () => {
+            s.draft.task = '第一行\n第二行'
+            await s.start()
+            expect(s.formError.value).toContain('不能换行')
+            expect(startMock).not.toHaveBeenCalled()
+        })
+    })
+
 
 })

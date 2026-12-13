@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
 import { start, stop } from './backend'
+import { createAgentRunner, type AgentEvent } from './agentRunner'
 
 let win: BrowserWindow | null = null
 let quitting = false
@@ -23,6 +24,7 @@ if (!app.requestSingleInstanceLock()) {
     if (quitting) return
     e.preventDefault()
     quitting = true
+    agent.disposeAll()
     stop().finally(() => app.quit())
   })
 }
@@ -31,6 +33,12 @@ if (!app.requestSingleInstanceLock()) {
 
 
 let apiBase = ''
+
+// 主进程只管选窗口推；窗口可能已经关了
+const agent = createAgentRunner((event: AgentEvent) => {
+  if (!win || win.isDestroyed()) return
+  win.webContents.send('agent:event', event)
+})
 
 ipcMain.on('win:minimize', (e) => {
   BrowserWindow.fromWebContents(e.sender)?.minimize()
@@ -70,6 +78,24 @@ ipcMain.handle('work:read-checks', (_e, projectPath: unknown) => {
     reason: first || final ? null : '这个项目没有 .grill 记录',
   }
 })
+
+ipcMain.handle('agent:start', (_e, input: unknown) => {
+  const { projectPath, prompt } = (input ?? {}) as { projectPath?: unknown; prompt?: unknown }
+  if (typeof projectPath !== 'string' || typeof prompt !== 'string') {
+    return { ok: false, message: '参数不对' }
+  }
+  try {
+    return { ok: true, ...agent.start({ projectPath, prompt }) }
+  } catch (e) {
+    // 抛出去会被 Electron 包成 "Error invoking remote method"，前端没法直接显示
+    return { ok: false, message: e instanceof Error ? e.message : String(e) }
+  }
+})
+
+ipcMain.handle('agent:stop', (_e, sessionId: unknown) => {
+  if (typeof sessionId === 'string') agent.stop(sessionId)
+})
+
 
 async function boot() {
   try {
