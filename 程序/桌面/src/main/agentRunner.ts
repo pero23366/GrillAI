@@ -103,7 +103,7 @@ export function createAgentRunner(emit: Emit) {
       '-p', prompt,
       '--output-format', 'stream-json',
       '--max-turns', '30',
-      '--permission-mode', 'default',
+      '-y',
       '--session-id', sessionId,
     ]
 
