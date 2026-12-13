@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import WorkCover from '@/components/work/book/WorkCover.vue'
 import { useWorkSession } from '@/composables/useWorkSession'
-import { RUN_STATE, WORK_STEPS } from '@/mock/work/work'
+import { RUN_STATE, WORK_STEPS, sayWithSummary, noteWithTotal } from '@/mock/work/work'
 import WorkPaper from '@/components/work/book/WorkPaper.vue'
 import WorkReport from '@/components/work/book/WorkReport.vue'
 import { mockReport } from '@/mock/report/report'
@@ -10,16 +10,31 @@ import '@/components/common/book/book.css'
 import '@/components/work/book/work.css'
 import { buildReportView, type ReportView } from '@/components/work/report/fromCheck'
 import { readChecks } from '@/api/checks'
+import { hasAgent } from '@/api/agent'
+import { DEMO_FIRST, DEMO_FINAL } from '@/mock/work/check'
+import type { ReportSummary } from '@/types/report'
+
 
 const reportView = ref<ReportView | null>(null)
 const reportNote = ref<string | null>(null)   // 读不到的原因
 const reading = ref(false)
+// 能力判断看桥，不看壳：桌面壳在，但 preload 没装好时，这里也不能开工
+const desktop = hasAgent()
+
+
 const {
-  draft, status, steps, folio, say, note, session, lines, exitLabel, clockText,
+  draft, status, steps, folio,  say: sayBase, note: noteBase, session, lines, exitLabel, clockText,
   editable, formError, reportLabel, start, stop, again, openReport, back,
 } = useWorkSession()
 async function loadChecks() {
   reading.value = true
+  // 网页版读不到本机目录，用 demo 两份记录撑起 05，页眉会标注"演示数据"
+  if (!desktop) {
+    reportView.value = buildReportView(DEMO_FIRST, DEMO_FINAL)
+    reportNote.value = null
+    reading.value = false
+    return
+  }
   const pair = await readChecks(session.value.projectPath)
   reportView.value = buildReportView(pair.first, pair.final)
   reportNote.value = reportView.value ? null : (pair.reason ?? '没有这一次的检查记录')
@@ -38,6 +53,31 @@ const runState = computed(() =>
     : RUN_STATE[status.value],
 )
 
+// 桌宠只念真实数字：reportView 还没读出来时，退回不带数字的兜底台词
+const say = computed(() => {
+  const s = reportView.value?.summary
+  if (s && (status.value === 'exited' || status.value === 'report')) return sayWithSummary(s)
+  return sayBase.value
+})
+
+// 脚注同理：只有收工页会印"跑完几条"，报告页用的是 WorkReport 自己那句
+const note = computed(() => {
+  const s = reportView.value?.summary
+  if (s && status.value === 'exited') return noteWithTotal(s.total)
+  return noteBase.value
+})
+
+// 收工体检的数字必须来自这次报告。
+// idle/running/stopped 时这个数字是"会查多少条"的承诺，不是结果，所以仍用判据总数；
+// exited/report 时换成这次真实结果；还没读出来先给 0，不拿 demo 冒充
+const summary = computed<ReportSummary>(() => {
+  if (status.value === 'exited' || status.value === 'report') {
+    return reportView.value?.summary ?? { total: 0, red: 0, yellow: 0, green: 0 }
+  }
+  return mockReport.summary
+})
+
+
 // 目录即翻页：05 只有出过报告才翻得动，其余步骤从报告页退回工作页
 function onPick(key: (typeof WORK_STEPS)[number]['key']) {
   if (key === 'report') { openReport(); void loadChecks(); return }
@@ -46,6 +86,7 @@ function onPick(key: (typeof WORK_STEPS)[number]['key']) {
 </script>
 
 <template>
+
   <div class="bk-desk wk-desk">
     <div class="bk-book">
       <WorkCover :steps="WORK_STEPS" :states="steps" :session-id="session.sessionId" :line-count="lines.length"
@@ -61,15 +102,20 @@ function onPick(key: (typeof WORK_STEPS)[number]['key']) {
           </span>
           <span class="wk-head-r">
             <i class="wk-dot"></i>
-            <span>{{ runState }}</span>
-            <i class="wk-mid">·</i>
-            <span class="wk-clock">{{ clockText }}</span>
+            <!-- 网页版不说"本机 Agent"，因为它没有 Agent -->
+            <span v-if="!desktop">演示数据 · 实际运行需桌面版</span>
+            <template v-else>
+              <span>{{ runState }}</span>
+              <i class="wk-mid">·</i>
+              <span class="wk-clock">{{ clockText }}</span>
+            </template>
           </span>
+
         </header>
 
         <WorkPaper v-if="status !== 'report'" :status="status" :session-id="session.sessionId" v-model:task="draft.task"
           v-model:path="draft.projectPath" :started-at="session.startedAt" :editable="editable" :lines="lines"
-          :form-error="formError" :report-label="reportLabel" :note="note" :summary="mockReport.summary" @start="start"
+          :form-error="formError" :report-label="reportLabel" :note="note" :summary="summary" @start="start"
           @stop="stop" @again="again" @report="openReport" />
 
         <WorkReport v-else-if="reportView" :view="reportView" @back="back" />

@@ -9,7 +9,7 @@ export const TICK_MS = 1150
 // 现在只有这一份，放在这里让页面先跑起来
 export const DEMO = {
   sessionId: 'c-9f2a',
-  task: '给设置页加一个暗色模式',
+  task: '写一个 .txt 文本，里面写“写入成功”',
   projectPath: 'D:\\code\\my-app', // 渲染出来是 D:\code\my-app，反斜杠在字符串里要写两个
   runId: mockReport.runId,        // 直接指向现成那份报告，不另造一个 id
 } as const
