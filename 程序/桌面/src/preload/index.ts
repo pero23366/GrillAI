@@ -19,3 +19,19 @@ contextBridge.exposeInMainWorld('__DESKTOP_CHECKS__', {
   read: (projectPath: string) => ipcRenderer.invoke('work:read-checks', projectPath),
 })
 
+// 接上 Agent：页面只拿得到这三个窄方法，拿不到 ipcRenderer / child_process
+contextBridge.exposeInMainWorld('__DESKTOP_AGENT__', {
+  start: (payload: { projectPath: string; prompt: string }) =>
+    ipcRenderer.invoke('agent:start', payload),
+
+  stop: (sessionId: string) =>
+    ipcRenderer.invoke('agent:stop', sessionId),
+
+  // 清理监听
+  // 只把 payload 交出去，不把整个 event（里面带 sender）漏给页面
+  onEvent: (cb: (event: unknown) => void) => {
+    const listener = (_e: unknown, payload: unknown) => cb(payload)
+    ipcRenderer.on('agent:event', listener)
+    return () => ipcRenderer.removeListener('agent:event', listener)
+  },
+})

@@ -79,6 +79,22 @@ ipcMain.handle('work:read-checks', (_e, projectPath: unknown) => {
   }
 })
 
+ipcMain.handle('agent:start', (_e, input: unknown) => {
+  const { projectPath, prompt } = (input ?? {}) as { projectPath?: unknown; prompt?: unknown }
+  if (typeof projectPath !== 'string' || typeof prompt !== 'string') {
+    return { ok: false, message: '参数不对' }
+  }
+  try {
+    return { ok: true, ...agent.start({ projectPath, prompt }) }
+  } catch (e) {
+    // 抛出去会被 Electron 包成 "Error invoking remote method"，前端没法直接显示
+    return { ok: false, message: e instanceof Error ? e.message : String(e) }
+  }
+})
+
+ipcMain.handle('agent:stop', (_e, sessionId: unknown) => {
+  if (typeof sessionId === 'string') agent.stop(sessionId)
+})
 
 
 async function boot() {
