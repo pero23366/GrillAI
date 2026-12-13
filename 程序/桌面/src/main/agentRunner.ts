@@ -3,7 +3,7 @@ import path from 'node:path'
 import { execFileSync, spawn, type ChildProcess } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 
-type AgentEvent =
+export type AgentEvent =
   | { type: 'start'; sessionId: string }
   | { type: 'stdout'; sessionId: string; line: string }   // 一行原始 JSON
   | { type: 'stderr'; sessionId: string; data: string }
