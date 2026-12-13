@@ -50,14 +50,14 @@ function onScroll() {
     <p class="wk-eyebrow">WORK · 会话 {{ sessionId }}</p>
 
     <!-- 任务不是标题：底下永远留一条写字线，运行中只变只读 -->
-    <input class="wk-task" :value="task" :readonly="!editable" placeholder="一句话。它按这句话去写。" spellcheck="false"
+    <input class="wk-task" :value="task" :readonly="!editable" placeholder="例：写一个 .txt 文本，里面写“写入成功”" spellcheck="false"
       autocomplete="off" aria-label="这一页的活" @input="emit('update:task', ($event.target as HTMLInputElement).value)" />
 
     <p class="wk-meta">{{ path }} · 起于 {{ startedAt }} · 共查 <b>{{ summary.total }}</b> 条</p>
 
     <div class="wk-path">
       <span class="wk-path-l">项目</span>
-      <input class="wk-path-in" :value="path" :readonly="!editable" placeholder="选一个真实存在的目录" spellcheck="false"
+      <input class="wk-path-in" :value="path" :readonly="!editable" placeholder="例：D:\code\my-app" spellcheck="false"
         autocomplete="off" aria-label="项目目录" @input="emit('update:path', ($event.target as HTMLInputElement).value)" />
       <!-- 第 9 步接 dialog:pick-folder 后去掉 disabled。现在点了也没有目录可挑，
            宁可灰着也不假装能用 -->

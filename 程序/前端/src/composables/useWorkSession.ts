@@ -1,9 +1,11 @@
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import type { AgentLine, WorkSession, WorkStatus } from '@/types/work'
-import { DEMO } from '@/mock/work/script'
+import { DEMO, buildScript, playScript } from '@/mock/work/script'
 import { FOLIO, NOTE, SAY, SAY_ERROR, stepStates } from '@/mock/work/work'
 import { startAgent, stopAgent, onAgentEvent, hasAgent, type AgentEvent } from '@/api/agent'
 import { adaptLine } from '@/components/work/agent/adapt'
+import { checkProjectPath } from '@/utils/projectPath'
+import { checkWorkTask } from '@/utils/workTask'
 
 
 // 停止后回空白页的等待时间。V3 定的 2.4 秒：够看见"已停止"那一行，又不至于卡着不动
@@ -21,8 +23,8 @@ export function useWorkSession() {
 
     // reactive 是为了 <input v-model="draft.task"> 能直接绑，不用再包一层 ref
     const draft = reactive<WorkDraft>({
-        task: DEMO.task,
-        projectPath: DEMO.projectPath,
+        task: '',
+        projectPath: '',
     })
 
     // ---------- 状态 ----------
@@ -43,7 +45,7 @@ export function useWorkSession() {
 
 
     // 要清的定时器：时钟、停止后的回退
-
+    let cancelScript: (() => void) | null = null
     let clock: ReturnType<typeof setInterval> | null = null
     let resetTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -88,7 +90,7 @@ export function useWorkSession() {
 
     // 定时器只在这一个地方收，停止、重跑、卸载都走它 —— 免得漏清一个
     function stopTimers() {
-
+        cancelScript?.(); cancelScript = null
         if (clock) { clearInterval(clock); clock = null }
         if (resetTimer) { clearTimeout(resetTimer); resetTimer = null }
     }
@@ -105,12 +107,20 @@ export function useWorkSession() {
     // ---------- 动作 ----------
     async function start() {
         if (status.value === 'running') return
-        const path = draft.projectPath.trim()
-        const task = draft.task.trim()
-        if (!path) { formError.value = '路径是空的，我不开工。'; return }
-        if (!task) { formError.value = '任务还没写，我不开工。'; return }
-        // 网页版没有桥：说清原因，别起一个永远等不到事件的 running
-        if (!hasAgent()) { formError.value = '运行 Agent 需要桌面版。'; return }
+        // 和体检页同一套：先校验，不合法就不进 running。
+        // 前端只判"形状"：空值、像不像盘符、非法字符、长度。
+        // 存在性不在这里判——浏览器没有 fs，那是桌面版主进程的事
+        const taskCheck = checkWorkTask(draft.task)
+        if (!taskCheck.ok) { formError.value = taskCheck.message; return }
+
+        const pathCheck = checkProjectPath(draft.projectPath)
+        if (!pathCheck.ok) { formError.value = pathCheck.message; return }
+
+        const path = pathCheck.value
+        const task = taskCheck.value
+
+
+
 
         stopTimers()
         formError.value = null
@@ -124,6 +134,19 @@ export function useWorkSession() {
         status.value = 'running'
 
         clock = setInterval(() => { elapsed.value += 1 }, 1000)
+
+        // 网页版没有桥：走演示脚本。必须放在 status='running' 之后：
+        // 账目区只在非 idle 状态下渲染，早 return 的话行推了也看不见；
+        // 同时 `status==='running'` 的幂等判断也会失效，连点几下会起多个脚本
+        if (!hasAgent()) {
+            cancelScript = playScript(
+                buildScript({ sessionId: DEMO.sessionId, projectPath: path }),
+                (line) => { lines.value.push(line) },
+                finish,
+            )
+            return
+        }
+
 
         const res = await startAgent({ projectPath: path, prompt: task })
         if (!res.ok) {
@@ -196,7 +219,7 @@ export function useWorkSession() {
     // 只有"改成了非空路径"才撤红字。原来是无条件清空 ——
     // 用户把路径删空时，那句提示会被自己吃掉
     watch(() => draft.projectPath, (v) => {
-        if (v.trim() && formError.value) formError.value = null
+        if (formError.value && checkProjectPath(v).ok) formError.value = null
     })
 
     // 订阅一次，整个组件生命周期都在听
