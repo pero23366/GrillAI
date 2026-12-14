@@ -209,6 +209,7 @@ function main() {
     const strength = page.strength ?? 'medium'
     let status = 'yellow'
     let detail = ''
+    let hits = []
 
     const missing = page.requires && !fs.existsSync(path.join(projectRoot, page.requires))
 
@@ -218,7 +219,7 @@ function main() {
     }
     else if (v.type === 'regex') {
       const targets = pickFile(files, projectRoot, v.scope)
-      const hits = scanRegex(v, targets)
+      hits = scanRegex(v, targets)
       status = judgeRegex(v, hits, targets.length)
       detail = targets.length === 0
         ? `没有文件匹配 ${v.scope}，这条判不了`
@@ -239,6 +240,7 @@ function main() {
       block: shouldBlock(status),
       strength,
       detail,
+      hits: hits.map(h => ({ file: h.file, line: h.line })),
       trust: page.trust ?? '',
       symptom: page.symptom ?? '',
       whyItMatters: page.whyItMatters ?? '',

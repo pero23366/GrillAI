@@ -1,7 +1,14 @@
 import type { AgentLine } from '@/types/work'
 
+// 一行账按内容类型分档：不是全局调大一个数，而是"该读完的读完，该省的省掉"
+const LEN = {
+    text: 600,   // 模型说的话：一句话能完整留下，防的是整段 Markdown
+    arg: 90,     // 工具参数：命令、搜索式，太长反而看不出重点
+    path: 64,    // 文件路径：超过这个长度本身说明路径有问题
+} as const
+
 // 一行账放不下长文本：截断比撑破版面好，末尾留一个省略号说明被截过
-const clip = (s: string, n = 64) => (s.length > n ? s.slice(0, n - 1) + '…' : s)
+const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s)
 // 模型输出的 text 可能带换行，账目一行就是一行
 const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim()
 
@@ -9,19 +16,19 @@ const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim()
 function toolLine(name: string, input: any): AgentLine {
     switch (name) {
         case 'Read':
-            return { mark: '·', parts: [{ mono: true, v: clip(String(input?.file_path ?? '')) }, { v: ' 读取' }] }
+            return { mark: '·', parts: [{ mono: true, v: clip(String(input?.file_path ?? ''), LEN.path) }, { v: ' 读取' }] }
         case 'Grep':
-            return { mark: '·', parts: [{ v: '搜索 ' }, { mono: true, v: clip(String(input?.pattern ?? '')) }] }
+            return { mark: '·', parts: [{ v: '搜索 ' }, { mono: true, v: clip(String(input?.pattern ?? ''), LEN.arg) }] }
         case 'Glob':
-            return { mark: '·', parts: [{ v: '列出 ' }, { mono: true, v: clip(String(input?.pattern ?? '')) }] }
+            return { mark: '·', parts: [{ v: '列出 ' }, { mono: true, v: clip(String(input?.pattern ?? ''), LEN.arg ) }] }
         case 'Edit':
         case 'Write':
-            return { mark: '·', parts: [{ mono: true, v: clip(String(input?.file_path ?? '')) }, { v: ' 写入' }] }
+            return { mark: '·', parts: [{ mono: true, v: clip(String(input?.file_path ?? ''), LEN.path) }, { v: ' 写入' }] }
         case 'Bash':
-            return { mark: '›', parts: [{ mono: true, v: clip(String(input?.command ?? '')) }] }
+            return { mark: '›', parts: [{ mono: true, v: clip(String(input?.command ?? ''), LEN.arg) }] }
         default:
             // 没见过的工具不隐藏：显示名字，用户至少知道它动过手
-            return { mark: '·', parts: [{ v: clip(name) }] }
+            return { mark: '·', parts: [{ v: clip(name, LEN.arg) }] }
     }
 }
 
@@ -50,7 +57,7 @@ export function adaptLine(raw: string): AgentLine[] {
             if (c?.type === 'tool_use') {
                 out.push(toolLine(String(c.name ?? '工具'), c.input))
             } else if (c?.type === 'text' && typeof c.text === 'string' && c.text.trim()) {
-                out.push({ mark: '›', parts: [{ v: clip(oneLine(c.text)) }] })
+                out.push({ mark: '›', parts: [{ v: clip(oneLine(c.text),LEN.text) }] })
             }
             // thinking 不显示：它是过程，不是账目，而且可能会欺骗用户
         }
@@ -64,7 +71,7 @@ export function adaptLine(raw: string): AgentLine[] {
             mark: ok ? '✓' : '!',
             parts: ok
                 ? [{ v: '收工 · 轮次 ' }, { mono: true, v: String(o.num_turns ?? '?') }]
-                : [{ v: '没收成 · ' }, { mono: true, v: clip(String(o.subtype ?? 'error')) }],
+                : [{ v: '没收成 · ' }, { mono: true, v: clip(String(o.subtype ?? 'error'), LEN.arg) }],
             note: secs,
             tone: ok ? 'ok' : 'need',
         }]

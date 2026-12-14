@@ -8,14 +8,18 @@ import WorkReport from '@/components/work/book/WorkReport.vue'
 import { mockReport } from '@/mock/report/report'
 import '@/components/common/book/book.css'
 import '@/components/work/book/work.css'
-import { buildReportView, type ReportView } from '@/components/work/report/fromCheck'
+import { buildReportView, compareChecks, type ReportView, type RunComparison, } from '@/components/work/report/fromCheck'
 import { readChecks } from '@/api/checks'
 import { hasAgent } from '@/api/agent'
 import { DEMO_FIRST, DEMO_FINAL } from '@/mock/work/check'
 import type { ReportSummary } from '@/types/report'
 
-
-const reportView = ref<ReportView | null>(null)
+const beforeView = ref<ReportView | null>(null)
+const afterView = ref<ReportView | null>(null)
+const comparison = ref<RunComparison | null>(null)
+// 兼容旧 WorkReport：它现在只收一份 view，这里先给它“最新那份”。
+// 下一步改 WorkReport 后，这行还留着给 04 页算数字用。
+const reportView = computed(() => afterView.value ?? beforeView.value)
 const reportNote = ref<string | null>(null)   // 读不到的原因
 const reading = ref(false)
 // 能力判断看桥，不看壳：桌面壳在，但 preload 没装好时，这里也不能开工
@@ -23,28 +27,37 @@ const desktop = hasAgent()
 
 
 const {
-  draft, status, steps, folio,  say: sayBase, note: noteBase, session, lines, exitLabel, clockText,
+  draft, status, steps, folio, say: sayBase, note: noteBase, session, lines, exitLabel, clockText,
   editable, formError, reportLabel, start, stop, again, openReport, back,
 } = useWorkSession()
 async function loadChecks() {
   reading.value = true
-  // 网页版读不到本机目录，用 demo 两份记录撑起 05，页眉会标注"演示数据"
-  if (!desktop) {
-    reportView.value = buildReportView(DEMO_FIRST, DEMO_FINAL)
-    reportNote.value = null
-    reading.value = false
-    return
-  }
-  const pair = await readChecks(session.value.projectPath)
-  reportView.value = buildReportView(pair.first, pair.final)
-  reportNote.value = reportView.value ? null : (pair.reason ?? '没有这一次的检查记录')
+  // 网页版读不到本机目录，仍用两份 demo 撑起「修改前 / 修改后」
+  const pair = desktop
+    ? await readChecks(session.value.projectPath)
+    : { first: DEMO_FIRST, final: DEMO_FINAL, reason: null as string | null }
+
+  // 先算差异，再把 changedIds 回灌给两份视图：
+  // 这样「原本绿、后来变红」也会在修改前那段占纸，前后能对上。
+  const cmp = compareChecks(pair.first, pair.final)
+  comparison.value = cmp
+  beforeView.value = buildReportView(pair.first, cmp?.changedIds)
+  afterView.value = buildReportView(pair.final, cmp?.changedIds)
+
+  reportNote.value = beforeView.value ? null : (pair.reason ?? '没有这一次的检查记录')
   reading.value = false
 }
 
 // 收工时读一次；点 05 再读一次（复判可能刚落盘，缓存会读到旧的）
 watch(status, (s) => {
   if (s === 'exited') void loadChecks()
-  if (s === 'running') { reportView.value = null; reportNote.value = null }  // 新一轮，旧报告作废
+  if (s === 'running') {  
+    // 新一轮开始：旧的两份报告都作废，不拿上一次的绿冒充这一次的绿
+    beforeView.value = null
+    afterView.value = null
+    comparison.value = null
+    reportNote.value = null
+  }
 })
 // exited 单独拼：退出码必须来自 exitCode，不能用常量冒充
 const runState = computed(() =>
@@ -118,7 +131,7 @@ function onPick(key: (typeof WORK_STEPS)[number]['key']) {
           :form-error="formError" :report-label="reportLabel" :note="note" :summary="summary" @start="start"
           @stop="stop" @again="again" @report="openReport" />
 
-        <WorkReport v-else-if="reportView" :view="reportView" @back="back" />
+        <WorkReport v-else-if="beforeView" :before="beforeView" :after="afterView" :comparison="comparison" @back="back" />
 
         <!-- 读不到：说清楚是"没记录"，不是"全部通过"。这是 hook 没装/没触发时的唯一诚实说法 -->
         <section v-else class="bk-body wk-body wk-rep">

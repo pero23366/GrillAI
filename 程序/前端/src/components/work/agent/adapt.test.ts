@@ -71,4 +71,19 @@ describe('adaptLine', () => {
     expect(adaptLine('{不是 json')).toEqual([])
     expect(adaptLine(JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result', content: [] }] } }))).toEqual([])
   })
+
+  it('正常长度的回答不截断', () => {
+    const text = '这是一段正常长度的回答，'.repeat(8)   // 约 96 字
+    const [line] = adaptLine(JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text }] } }))
+    expect(line.parts[0].v).toBe(text)
+  })
+
+  it('异常长的回答截到 600 字，末尾留省略号', () => {
+    const text = '长'.repeat(2000)
+    const [line] = adaptLine(JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text }] } }))
+    const v = line.parts[0].v
+    expect(v.length).toBe(600)  // 2000 个汉字，每个汉字占 2 个 JS 字符
+    expect(v.endsWith('…')).toBe(true)
+  })
+
 })
