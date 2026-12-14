@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildReportView, compareChecks, type CheckRecord, type CheckResult } from './fromCheck'
+import { buildResultSections,buildReportView, compareChecks, type CheckRecord, type CheckResult } from './fromCheck'
 
 // 造一条判据。默认是绿、没被拦，用例只写需要改的字段
 function item(pageId: string, status: CheckResult['status'], block = false): CheckResult {
@@ -31,6 +31,19 @@ describe('buildReportView：一份记录就是一份报告', () => {
   it('没有记录就返回 null', () => {
     expect(buildReportView(null)).toBeNull()
   })
+
+  it('位置优先用 hits，旧记录从 detail 兜底', () => {
+  const view = buildReportView(rec('first', [
+    { ...item('a', 'red', true), hits: [{ file: 'src/a.ts', line: 2 }] },
+    { ...item('b', 'red', true), detail: '命中 1 处  例: src/b.ts:9' },
+    { ...item('c', 'red', true), detail: '没有位置' },
+  ]))!
+
+  expect(view.rows.find(r => r.pageId === 'a')!.locations).toEqual(['src/a.ts:2'])
+  expect(view.rows.find(r => r.pageId === 'b')!.locations).toEqual(['src/b.ts:9'])
+  expect(view.rows.find(r => r.pageId === 'c')!.locations).toEqual([])
+})
+
 
   it('只印非绿：黄占纸，绿沉底并计数', () => {
     const view = buildReportView(rec('first', [item('a', 'green'), item('b', 'yellow')]))!
@@ -153,5 +166,37 @@ describe('compareChecks：只算两次之间的差异', () => {
     expect(cmp.secondFailed).toBe(false)            // 没拦过，就不该有复检
     expect(cmp.changedIds).toEqual(['a'])           // 黄变绿也是变动，要提前
     expect(cmp.fixedIds).toEqual([])                // 但它没被拦过，不算「已修好」
+  })
+})
+describe('buildResultSections：按结果分组', () => {
+  it('Hook 修复、未判红修复、仍红、异常、黄、绿各归各段', () => {
+    const first = rec('first', [
+      item('a', 'red', true),
+      item('b', 'yellow'),
+      item('c', 'red', true),
+      item('d', 'red', true),
+      item('e', 'yellow'),
+      item('f', 'green'),
+    ])
+    const final = rec('final', [
+      item('a', 'green'),
+      item('b', 'green'),
+      item('c', 'red', true),
+      item('d', 'yellow'),
+      item('e', 'yellow'),
+      item('f', 'green'),
+    ])
+
+    const cmp = compareChecks(first, final)!
+    const view = buildReportView(final, cmp.changedIds)!
+    const s = buildResultSections(view, cmp)
+
+    expect(s.fixedByHook.map(g => g.pageId)).toEqual(['a'])
+    expect(s.fixedWithoutHook.map(g => g.pageId)).toEqual(['b'])
+    expect(s.stillRed.map(g => g.pageId)).toEqual(['c'])
+    expect(s.toolError.map(g => g.pageId)).toEqual(['d'])
+    expect(s.yellow.map(g => g.pageId)).toEqual(['e'])
+    expect(s.greenCount).toBe(1)          // f 是没变的绿，不占纸
+    expect(s.fixedCount).toBe(2)
   })
 })

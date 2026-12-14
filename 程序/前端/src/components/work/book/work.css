@@ -747,6 +747,10 @@
     display: flex;
 }
 
+
+.wk-rep-phase + .wk-rep-phase {
+    margin-top: 30px;
+}
 /* ---------- 05 报告页 ---------- */
 .wk-rep-title {
     margin: 0;

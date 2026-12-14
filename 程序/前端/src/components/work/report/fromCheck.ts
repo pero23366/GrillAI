@@ -13,6 +13,7 @@ export interface CheckResult {
     status: 'red' | 'yellow' | 'green'
     block: boolean                    // 第一次检查时这一条有没有触发拦截
     strength: string
+    hits?: Array<{ file: string; line: number }>
     detail?: string
     symptom?: string
     whyItMatters?: string
@@ -52,6 +53,7 @@ export interface ReportRow {
     no: string                        // '02'：它在全部判据里的原始位置，不随筛选/排序变化
     symptom: string                   // 已剥掉「问题：」前缀
     detail: string
+    locations: string[]
     status: CheckResult['status']     // 这一次的颜色，决定编号与状态字的颜色
     changed: boolean                  // 和上一次比颜色变了没有。没有可比对象时恒为 false
 }
@@ -83,6 +85,28 @@ export interface RunComparison {
     hasSecond: boolean                // 有没有一份跑成了的复检
     secondFailed: boolean             // 该复检却没跑成
 }
+/** 一组结果：同一个 pageId 算一类；count 是位置数，没有位置也至少算 1 个问题 */
+export interface ResultGroup {
+    pageId: string
+    symptom: string
+    detail: string
+    status: CheckResult['status']
+    locations: string[]
+    count: number
+}
+
+/** 05 页按这个顺序印：修好 → 仍红 → 异常 → 黄 → 绿只计数 */
+export interface ResultSections {
+    fixedByHook: ResultGroup[]        // 第一次判红并拦截，复检变绿
+    fixedWithoutHook: ResultGroup[]   // 复检变绿，但 Hook 没判红
+    stillRed: ResultGroup[]           // 判红并拦截，复检仍红
+    toolError: ResultGroup[]          // 判红并拦截，复检变黄
+    yellow: ResultGroup[]             // 其余仍待定
+    greenCount: number                // 不占纸的绿
+    fixedByHookCount: number
+    fixedWithoutHookCount: number
+    fixedCount: number
+}
 
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -98,6 +122,16 @@ function formatLocal(iso: string): string {
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
 }
 
+// 位置优先用 check.mjs 新给的 hits；
+// 旧记录没有 hits，就从 detail 末尾的「例: file:line」兜底。
+// 只取位置，不取原文：原文里可能就是密钥。
+function locationsOf(r: CheckResult): string[] {
+    if (r.hits?.length) {
+        return [...new Set(r.hits.map(h => `${h.file}:${h.line}`))]
+    }
+    const m = (r.detail ?? '').match(/例:\s*(.+?:\d+)\s*$/)
+    return m ? [m[1]] : []
+}
 
 // 印不印：变动的必须印 —— 哪怕它现在是绿。
 // 不印的话，"红变绿的那条"会被"绿不占纸"的规则吃掉，页面就永远显示不出"修好了什么"。
@@ -140,6 +174,7 @@ export function buildReportView(rec: CheckRecord | null, changedIds?: readonly s
         no: pad(i + 1),
         symptom: stripPrefix(r.symptom ?? ''),
         detail: r.detail ?? '',
+        locations: locationsOf(r),
         status: r.status,
         changed: changedSet.has(r.pageId),
     }))
@@ -228,3 +263,84 @@ export function compareChecks(first: CheckRecord | null, final: CheckRecord | nu
     }
 }
 
+function toResultGroup(row: ReportRow): ResultGroup {
+    return {
+        pageId: row.pageId,
+        symptom: row.symptom,
+        detail: row.detail,
+        status: row.status,
+        locations: row.locations,
+        count: row.locations.length || 1,
+    }
+}
+
+function sumCount(groups: ResultGroup[]): number {
+    return groups.reduce((n, g) => n + g.count, 0)
+}
+
+/**
+ * 把一份“最终报告”拆成 05 页要印的几段。
+ * view 传 after ?? before：有复检就分修复/仍红/异常；没复检就只剩黄。
+ */
+export function buildResultSections(view: ReportView | null, cmp: RunComparison | null): ResultSections {
+    const empty: ResultSections = {
+        fixedByHook: [],
+        fixedWithoutHook: [],
+        stillRed: [],
+        toolError: [],
+        yellow: [],
+        greenCount: 0,
+        fixedByHookCount: 0,
+        fixedWithoutHookCount: 0,
+        fixedCount: 0,
+    }
+    if (!view) return empty
+
+    const final = view.phase === 'final'
+    const fixedSet = new Set(cmp?.fixedIds ?? [])
+    const changedSet = new Set(cmp?.changedIds ?? [])
+    const stillSet = new Set(cmp?.stillRedIds ?? [])
+    const toolSet = new Set(cmp?.toolErrorIds ?? [])
+
+    const fixedByHook = final
+        ? view.rows
+            .filter(r => r.status === 'green' && fixedSet.has(r.pageId))
+            .map(toResultGroup)
+        : []
+
+    const fixedWithoutHook = final
+        ? view.rows
+            .filter(r => r.status === 'green' && changedSet.has(r.pageId) && !fixedSet.has(r.pageId))
+            .map(toResultGroup)
+        : []
+
+    // 当前 hook 只会在 first 拦红后再复检，所以“红→红”就是 stillSet；
+    // 绿/黄→红要等 baseline 接入后再补 newRed。
+    const stillRed = final
+        ? view.rows
+            .filter(r => r.status === 'red' && stillSet.has(r.pageId))
+            .map(toResultGroup)
+        : []
+
+    const toolError = final
+        ? view.rows
+            .filter(r => toolSet.has(r.pageId))
+            .map(toResultGroup)
+        : []
+
+    const yellow = view.rows
+        .filter(r => r.status === 'yellow' && !toolSet.has(r.pageId))
+        .map(toResultGroup)
+
+    return {
+        fixedByHook,
+        fixedWithoutHook,
+        stillRed,
+        toolError,
+        yellow,
+        greenCount: view.restCount,
+        fixedByHookCount: sumCount(fixedByHook),
+        fixedWithoutHookCount: sumCount(fixedWithoutHook),
+        fixedCount: sumCount(fixedByHook) + sumCount(fixedWithoutHook),
+    }
+}
