@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>质疑之书 · 诘问 GrillAI — 样张 V1</title>
+  <link rel="stylesheet" href="./book.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- 桌面端标题条（样张模拟） -->
+    <div class="titlebar" aria-hidden="true">
+      <span class="tb-left"><i class="tb-mark"></i>诘问 GrillAI</span>
+      <span class="tb-right">
+        <i class="tb-min"></i>
+        <i class="tb-max"></i>
+        <i class="tb-close"></i>
+      </span>
+    </div>
+
+    <!-- 应用导航 -->
+    <header class="site-nav">
+      <div class="nav-inner">
+        <a class="brand" href="#" data-mock="诘问">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">诘问</span>
+        </a>
+        <nav class="nav-links" aria-label="主导航">
+          <a href="#" data-mock="体检">体检</a>
+          <a href="#" data-mock="配置" class="nav-wide">配置</a>
+          <a href="#" data-mock="诘作">诘作</a>
+          <a href="#" class="is-active" aria-current="page">质疑之书</a>
+        </nav>
+        <a href="#" class="nav-download" data-mock="下载">下载</a>
+      </div>
+    </header>
+
+    <!-- 桌面 -->
+    <main class="desk">
+      <div class="book-wrap" id="bookWrap">
+        <nav class="tabs" id="tabs" role="tablist" aria-label="质疑之书章节"></nav>
+
+        <div class="book">
+          <div class="cover-plate" aria-hidden="true"></div>
+          <div class="page-stack" aria-hidden="true"></div>
+          <div class="ribbon-bottom" aria-hidden="true"></div>
+
+          <div class="spread" id="spread">
+            <section class="page page-left" id="pageLeft" role="tabpanel"></section>
+            <section class="page page-right" id="pageRight" role="tabpanel"></section>
+          </div>
+        </div>
+
+        <button class="flip flip-prev" id="flipPrev" type="button" aria-label="上一章" title="上一章（← / Q）">
+          <svg viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M8 2 2 8l6 6"/></svg>
+        </button>
+        <button class="flip flip-next" id="flipNext" type="button" aria-label="下一章" title="下一章（→ / R）">
+          <svg viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><path d="M2 2l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="site-foot">
+      <span>© 2026 诘问 · GrillAI</span>
+      <span class="foot-note">静态样张 V1 · 全部数据为演示数据，不会写入任何文件</span>
+      <span class="foot-links">
+        <a href="#" data-mock="关于">关于</a>
+        <a href="#" data-mock="联系">联系</a>
+      </span>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="./book.js"></script>
+</body>
+</html>
