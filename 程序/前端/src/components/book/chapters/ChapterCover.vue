@@ -54,19 +54,62 @@ const coverToc = computed<CoverTocItem[]>(() => [
     },
 ])
 
+type MatrixMark = 'on' | 'off' | 'any'
 
+interface MatrixRow {
+    criterion: MatrixMark
+    criterionText: string
+    hook: MatrixMark
+    hookText: string
+    manual: boolean
+    manualText: string
+    auto: boolean
+    autoText: string
+    result: string
+}
 
+/** 两层开关配合的读法表：概念固定，不随演示数据变化 */
+const MATRIX_ROWS: readonly MatrixRow[] = [
+    {
+        criterion: 'on',
+        criterionText: '开',
+        hook: 'on',
+        hookText: '开',
+        manual: true,
+        manualText: '查',
+        auto: true,
+        autoText: '查',
+        result: '两层都生效',
+    },
+    {
+        criterion: 'on',
+        criterionText: '开',
+        hook: 'off',
+        hookText: '关',
+        manual: true,
+        manualText: '查',
+        auto: false,
+        autoText: '不查',
+        result: '只体检，不自动',
+    },
+    {
+        criterion: 'off',
+        criterionText: '关',
+        hook: 'any',
+        hookText: '任意',
+        manual: false,
+        manualText: '不查',
+        auto: false,
+        autoText: '不查',
+        result: '连体检也不用',
+    },
+]
 </script>
 
+
 <template>
-    <BookSheet
-        side="left"
-        dark
-        centered
-        head-right="封面 · 环衬"
-        foot-left="01 / 05"
-        foot-right="封面 · 环衬"
-    >
+    <!-- 封面左页：深色环衬、左对齐书名与目录 -->
+    <BookSheet side="left" dark centered head-right="封面 · 环衬" foot-left="01 / 05" foot-right="质疑之书">
         <div class="qb-cover-inner">
             <p class="qb-cv-kicker">GRILLAI —— THE BOOK OF QUESTIONS</p>
             <h1 class="qb-cv-title">质疑之书</h1>
@@ -77,75 +120,108 @@ const coverToc = computed<CoverTocItem[]>(() => [
                 我们递给你一本质疑之书。
             </p>
 
-            <p class="qb-cv-toc-label">五章 · 目录</p>
-            <nav class="qb-cv-toc" aria-label="质疑之书目录">
-                <button
-                    v-for="item in coverToc"
-                    :key="item.key"
-                    type="button"
-                    class="qb-cv-toc-item"
-                    @click="emit('navigate', item.key)"
-                >
-                    <span class="qb-cv-toc-no">{{ item.no }}</span>
-                    <span class="qb-cv-toc-label-text">{{ item.label }}</span>
-                    <span class="qb-cv-toc-note">{{ item.note }}</span>
+            <p class="qb-cv-toc-label">五章</p>
+            <ol class="qb-cv-toc">
+                <li v-for="item in coverToc" :key="item.key">
+                    <button type="button" :class="{ 'is-on': item.key === 'cover' }"
+                        @click="emit('navigate', item.key)">
+                        <span class="n">{{ item.no }}</span>
+                        <span class="t">{{ item.label }}</span>
+                        <span class="s">{{ item.note }}</span>
+                    </button>
+                </li>
+            </ol>
+
+            <div class="qb-cv-foot">
+                <p class="qb-cv-quote">“不承诺安全，只承诺知情。”</p>
+                <button type="button" class="qb-btn-paper" @click="emit('navigate', 'criteria')">
+                    翻开这本书 <span aria-hidden="true">→</span>
                 </button>
-            </nav>
+            </div>
         </div>
     </BookSheet>
 
-    <BookSheet
-        side="right"
-        head-right="BEFORE YOU OPEN · 读法"
-        foot-left="01 · 右页"
-        foot-right="质疑之书 · 五章"
-    >
-        <div class="qb-cv-right">
-            <p class="qb-eyebrow">BEFORE YOU OPEN · 读法</p>
-            <h2 class="qb-cv-right-title">两层开关，各管一层</h2>
-            <p class="qb-cv-right-lead">
-                判据决定“这条还查不查”，Hook 只决定“收工时自动查不查”。
-                关掉 Hook 不会关掉判据，手动体检照常进行。
+    <!-- 封面右页：读法说明 -->
+    <BookSheet side="right" head-right="读法 · 两层开关" foot-left="两侧书签可翻页" foot-right="01 / 05">
+        <div class="qb-cover-right">
+            <div class="qb-cr-top">
+                <div class="qb-cr-head">
+                    <p class="qb-r-eyebrow">BEFORE YOU OPEN · 读法</p>
+                    <h2 class="qb-r-title">怎么读这本书</h2>
+                </div>
+                <div class="qb-seal" aria-hidden="true">
+                    <span>读</span>
+                </div>
+            </div>
+
+            <p class="qb-r-lead">
+                十条判据，每页六段：前三段给人，后两段给机器。
+                两层开关彼此独立——关掉 Hook 只停自动拦截，关掉判据才连手动体检一起停。
             </p>
 
-            <div class="qb-cv-stats" aria-label="当前状态">
-                <div class="qb-cv-stat">
+            <div class="qb-matrix" role="table" aria-label="两层开关的配合">
+                <div class="qb-mx-row qb-mx-head" role="row">
+                    <span role="columnheader">判据</span>
+                    <span role="columnheader">Hook</span>
+                    <span role="columnheader">手动体检</span>
+                    <span role="columnheader">收工自动</span>
+                    <span role="columnheader">结果</span>
+                </div>
+                <div v-for="row in MATRIX_ROWS" :key="row.result" class="qb-mx-row" role="row">
+                    <span class="qb-mx-cell" role="cell">
+                        <i class="qb-mx-ic" :class="`is-${row.criterion}`"></i>
+                        {{ row.criterionText }}
+                    </span>
+                    <span class="qb-mx-cell" role="cell">
+                        <i class="qb-mx-ic" :class="`is-${row.hook}`"></i>
+                        {{ row.hookText }}
+                    </span>
+                    <span role="cell" :class="row.manual ? 'qb-mx-yes' : 'qb-mx-not'">
+                        {{ row.manualText }}
+                    </span>
+                    <span role="cell" :class="row.auto ? 'qb-mx-yes' : 'qb-mx-not'">
+                        {{ row.autoText }}
+                    </span>
+                    <span class="qb-mx-why" role="cell">{{ row.result }}</span>
+                </div>
+            </div>
+
+            <div class="qb-stat-row" aria-label="当前状态">
+                <div>
                     <b>{{ coverStats.total }}</b>
-                    <span>页判据</span>
+                    <span>页书页</span>
                 </div>
-                <div class="qb-cv-stat">
+                <div>
                     <b>{{ coverStats.enabled }}</b>
-                    <span>条启用</span>
+                    <span>条启用的判据</span>
                 </div>
-                <div class="qb-cv-stat is-accent">
+                <div>
                     <b>{{ coverStats.autoHook }}</b>
                     <span>条自动拦截</span>
                 </div>
             </div>
 
-            <div class="qb-cv-matrix">
-                <article class="qb-cv-cell">
-                    <h3>手动体检</h3>
-                    <p class="qb-cv-formula">= 判据启用</p>
-                    <p>你点下检查时，用的就是这一层。</p>
-                </article>
-                <article class="qb-cv-cell is-accent">
-                    <h3>收工自动</h3>
-                    <p class="qb-cv-formula">= 判据启用 ∩ Hook 启用</p>
-                    <p>两边都开着，Stop hook 才会拦住 AI。</p>
-                </article>
-                <article class="qb-cv-cell">
-                    <h3>关掉 Hook</h3>
-                    <p class="qb-cv-formula">只停自动拦截</p>
-                    <p>判据还在，手动体检和依赖需求都不受影响。</p>
-                </article>
-                <article class="qb-cv-cell">
-                    <h3>关掉判据</h3>
-                    <p class="qb-cv-formula">两边都不用它</p>
-                    <p>不删除；Hook 里的勾选会保留，重开就恢复。</p>
-                </article>
+            <div class="qb-cta-row">
+                <button type="button" class="qb-btn-ink" @click="emit('navigate', 'criteria')">
+                    翻开判据 <span aria-hidden="true">→</span>
+                </button>
+                <button type="button" class="qb-cr-link" @click="emit('navigate', 'deps')">
+                    先看依赖命令
+                </button>
+                <button type="button" class="qb-cr-link" @click="emit('navigate', 'hook')">
+                    看 Hook 名单
+                </button>
             </div>
+
+            <p class="qb-footnote">
+                关掉任何一条都不会删除数据，只是不再使用它。
+                Hook 层的开关不会改写判据层。
+            </p>
         </div>
+
+        <template #rail>
+            <BookRail />
+        </template>
     </BookSheet>
 </template>
 
@@ -155,241 +231,516 @@ const coverToc = computed<CoverTocItem[]>(() => [
    书页外壳/纸张/页眉页脚由 BookSheet + shell/book.css 提供
    ========================================================= */
 
-/* 左页 */
+/* ---------- 左页：封面 ---------- */
 
 .qb-cover-inner {
-    display: flex;
+    position: relative;
     flex: 1;
+    display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
+    width: 100%;
     min-height: 100%;
-    padding: 4px 0;
-    text-align: center;
 }
 
 .qb-cv-kicker {
-    margin: 0 0 10px;
+    margin: 0;
+    padding-right: 52px;
     font-family: var(--qb-mono);
-    font-size: 8.5px;
-    letter-spacing: .16em;
+    font-size: 9px;
+    letter-spacing: .2em;
+    line-height: 1.6;
     color: var(--qb-cover-ink-2);
 }
 
 .qb-cv-title {
-    margin: 0;
+    margin: 10px 0 0;
     font-family: var(--qb-serif);
     font-weight: 500;
-    font-size: clamp(32px, 3.4vw, 44px);
-    line-height: 1.15;
-    letter-spacing: .16em;
+    font-size: clamp(34px, 4vw, 44px);
+    line-height: 1.14;
+    letter-spacing: .12em;
     color: var(--qb-cover-bright);
-    text-indent: .16em;
 }
 
+/* 红色方印：在右上角，不在标题下 */
 .qb-cv-seal {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 40px;
+    height: 40px;
     display: grid;
     place-items: center;
-    width: 28px;
-    height: 28px;
-    margin: 12px 0 10px;
-    border: 1px solid rgba(207, 198, 180, .42);
+    border: 1.5px solid rgba(214, 98, 74, .88);
     border-radius: 2px;
+    color: #e39a86;
     font-family: var(--qb-serif);
-    font-size: 15px;
+    font-size: 18px;
     line-height: 1;
-    color: var(--qb-cover-bright);
+    transform: rotate(3deg);
     box-shadow:
-        inset 0 0 0 2px rgba(43, 38, 32, .9),
-        inset 0 0 0 3px rgba(207, 198, 180, .16);
+        inset 0 0 0 2px var(--qb-cover),
+        inset 0 0 0 3px rgba(214, 98, 74, .38);
 }
 
 .qb-cv-rule {
-    width: 32px;
     height: 1px;
-    margin-bottom: 11px;
-    background: var(--qb-red);
+    margin: 16px 0 13px;
+    background: linear-gradient(90deg,
+            rgba(207, 198, 180, .42),
+            rgba(207, 198, 180, .04));
 }
 
 .qb-cv-lead {
-    margin: 0 0 16px;
-    font-family: var(--qb-serif);
-    font-size: 11.5px;
-    line-height: 1.9;
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.85;
     color: var(--qb-cover-ink);
+    text-wrap: pretty;
 }
-
 .qb-cv-toc-label {
-    margin: 0 0 6px;
+    margin: 18px 0 5px;
     font-family: var(--qb-mono);
-    font-size: 8px;
-    letter-spacing: .18em;
+    font-size: 8.5px;
+    letter-spacing: .22em;
     color: var(--qb-cover-ink-2);
 }
 
 .qb-cv-toc {
-    width: 100%;
-    max-width: 250px;
-    border-top: 1px solid rgba(207, 198, 180, .18);
+    list-style: none;
+    margin: 0;
+    padding: 0;
 }
 
-.qb-cv-toc-item {
+.qb-cv-toc button {
+    position: relative;
+    width: 100%;
     display: grid;
     grid-template-columns: 26px 1fr auto;
-    align-items: center;
-    width: 100%;
-    padding: 5px 4px;
+    align-items: baseline;
+    gap: 8px;
+    padding: 6px 0;
     border: 0;
-    border-bottom: 1px solid rgba(207, 198, 180, .12);
-    background: transparent;
-    color: var(--qb-cover-ink);
+    background: none;
     text-align: left;
+    font: inherit;
+    font-size: 12.5px;
+    color: var(--qb-cover-ink-2);
     cursor: pointer;
-    transition: background-color .18s ease, color .18s ease;
+    transition: color .2s ease;
 }
 
-.qb-cv-toc-item:hover {
-    background: rgba(255, 255, 255, .05);
+.qb-cv-toc button:hover {
     color: var(--qb-cover-bright);
 }
 
-.qb-cv-toc-no {
+.qb-cv-toc .n {
     font-family: var(--qb-mono);
-    font-size: 8px;
+    font-size: 9px;
+    letter-spacing: .06em;
+    opacity: .85;
+}
+
+.qb-cv-toc .t {
+    font-family: var(--qb-serif);
+    letter-spacing: .08em;
+}
+
+.qb-cv-toc .s {
+    font-family: var(--qb-mono);
+    font-size: 8.5px;
     letter-spacing: .08em;
     color: var(--qb-cover-ink-2);
 }
 
-.qb-cv-toc-label-text {
-    font-family: var(--qb-serif);
-    font-size: 12px;
-    letter-spacing: .12em;
+.qb-cv-toc button.is-on .n {
+    color: #e08b76;
+    opacity: 1;
 }
 
-.qb-cv-toc-note {
-    font-family: var(--qb-mono);
-    font-size: 8px;
-    color: var(--qb-cover-ink-2);
+/* 当前章：封面 */
+.qb-cv-toc button.is-on {
+    color: var(--qb-cover-bright);
 }
 
-.qb-cv-toc-item:hover .qb-cv-toc-note {
-    color: #d48a72;
+.qb-cv-toc button.is-on .n {
+    color: #e08b76;
+    opacity: 1;
 }
 
-/* 右页 */
+.qb-cv-toc button.is-on .s {
+    color: var(--qb-cover-ink);
+}
 
-.qb-cv-right {
+.qb-cv-toc button.is-on::before {
+    content: "";
+    position: absolute;
+    left: -11px;
+    top: 7px;
+    width: 2px;
+    height: 15px;
+    background: #c9523c;
+}
+
+/* 底部：引语 + 翻开按钮 */
+.qb-cv-foot {
+    margin-top: auto;
+    padding-top: 14px;
     display: flex;
-    flex-direction: column;
-    padding-top: 2px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-top: 1px solid rgba(207, 198, 180, .16);
 }
 
-.qb-cv-right-title {
-    margin: 6px 0 8px;
+.qb-cv-quote {
+    margin: 0;
     font-family: var(--qb-serif);
-    font-weight: 500;
-    font-size: clamp(21px, 2.2vw, 26px);
-    line-height: 1.3;
-    letter-spacing: .08em;
-    color: var(--qb-ink);
-}
-
-.qb-cv-right-lead {
-    margin: 0 0 14px;
     font-size: 11.5px;
-    line-height: 1.85;
-    color: var(--qb-ink-3);
+    letter-spacing: .04em;
+    color: var(--qb-cover-ink-2);
     text-wrap: pretty;
 }
 
-.qb-cv-stats {
+.qb-btn-paper {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    padding: 8px 18px;
+    border: 1px solid rgba(207, 198, 180, .55);
+    background: transparent;
+    color: var(--qb-cover-bright);
+    font-family: var(--qb-serif);
+    font-size: 13px;
+    letter-spacing: .08em;
+    cursor: pointer;
+    transition:
+        background-color .18s ease,
+        color .18s ease,
+        border-color .18s ease;
+}
+
+.qb-btn-paper:hover {
+    background: var(--qb-cover-bright);
+    color: var(--qb-ink);
+    border-color: var(--qb-cover-bright);
+}
+
+/* ---------- 右页：怎么读这本书 ---------- */
+
+.qb-cover-right {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 2px;
+}
+
+.qb-cr-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.qb-cr-head {
+    min-width: 0;
+}
+
+.qb-r-eyebrow {
+    margin: 0;
+    font-family: var(--qb-mono);
+    font-size: 9.5px;
+    letter-spacing: .16em;
+    line-height: 1.5;
+    color: var(--qb-ink-4);
+}
+
+.qb-r-title {
+    margin: 3px 0 0;
+    font-family: var(--qb-serif);
+    font-weight: 500;
+    font-size: 26px;
+    line-height: 1.32;
+    letter-spacing: .04em;
+    color: var(--qb-ink);
+    text-wrap: pretty;
+}
+
+/* 圆形火漆印 */
+.qb-seal {
+    position: relative;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    margin: 2px 6px 0 0;
+    border-radius: 50%;
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin-bottom: 14px;
+    place-items: center;
+    background: var(--qb-ink);
+    color: var(--qb-paper);
+    font-family: var(--qb-serif);
+    font-size: 15px;
+    line-height: 1;
+    transform: rotate(-5deg);
+    box-shadow:
+        0 0 0 2px var(--qb-paper),
+        0 0 0 3px rgba(28, 27, 25, .42),
+        inset 0 0 0 1px rgba(246, 244, 239, .25);
+}
+
+.qb-seal::after {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border: 1px dashed rgba(246, 244, 239, .42);
+    border-radius: 50%;
+}
+
+.qb-seal span {
+    position: relative;
+    z-index: 1;
+}
+
+.qb-r-lead {
+    margin: 9px 0 0;
+    font-size: 12.5px;
+    line-height: 1.82;
+    color: var(--qb-ink-2);
+    text-wrap: pretty;
+}
+
+/* 读法矩阵 */
+.qb-matrix {
+    margin-top: 14px;
     border-top: 1px solid var(--qb-rule-firm);
     border-bottom: 1px solid var(--qb-rule-firm);
 }
 
-.qb-cv-stat {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 8px 4px 7px;
-    border-left: 1px solid var(--qb-rule);
+.qb-mx-row {
+    display: grid;
+    grid-template-columns: 54px 54px 64px 64px 1fr;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--qb-rule);
+    font-size: 12px;
+    color: var(--qb-ink-2);
 }
 
-.qb-cv-stat:first-child {
-    border-left: 0;
+.qb-mx-row:last-child {
+    border-bottom: 0;
 }
 
-.qb-cv-stat b {
-    font-family: var(--qb-serif);
-    font-weight: 500;
-    font-size: 22px;
-    line-height: 1.1;
-    color: var(--qb-ink);
-}
-
-.qb-cv-stat span {
+.qb-mx-row.qb-mx-head {
+    padding: 7px 0;
     font-family: var(--qb-mono);
-    font-size: 8px;
-    letter-spacing: .08em;
+    font-size: 8.5px;
+    letter-spacing: .1em;
     color: var(--qb-ink-4);
 }
 
-.qb-cv-stat.is-accent b {
-    color: var(--qb-red);
+.qb-mx-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
 }
 
-.qb-cv-matrix {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1px;
-    border: 1px solid var(--qb-rule);
-    background: var(--qb-rule);
+.qb-mx-ic {
+    flex: none;
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border: 1px solid var(--qb-rule-firm);
+    background: transparent;
+    transform: rotate(45deg);
 }
 
-.qb-cv-cell {
-    padding: 9px 10px 10px;
-    background: var(--qb-paper);
+.qb-mx-ic.is-on {
+    background: var(--qb-ink);
+    border-color: var(--qb-ink);
 }
 
-.qb-cv-cell.is-accent {
-    background: #f6efe4;
+.qb-mx-ic.is-off {
+    background: transparent;
 }
 
-.qb-cv-cell h3 {
-    margin: 0 0 3px;
-    font-family: var(--qb-serif);
-    font-weight: 600;
-    font-size: 12px;
-    letter-spacing: .08em;
+.qb-mx-ic.is-any {
+    border-style: dashed;
+    background: transparent;
+}
+
+.qb-mx-yes {
     color: var(--qb-ink);
+    font-weight: 600;
 }
 
-.qb-cv-formula {
-    margin: 0 0 5px;
-    font-family: var(--qb-mono);
-    font-size: 9px;
-    line-height: 1.55;
-    color: var(--qb-red);
+.qb-mx-not {
+    color: var(--qb-ink-4);
 }
 
-.qb-cv-cell p:last-child {
-    margin: 0;
-    font-size: 10px;
-    line-height: 1.7;
+.qb-mx-why {
+    font-size: 11px;
     color: var(--qb-ink-3);
+    white-space: nowrap;
+}
+
+/* 三格统计 */
+.qb-stat-row {
+    display: flex;
+    margin-top: 16px;
+    border-top: 1px solid var(--qb-rule);
+    border-bottom: 1px solid var(--qb-rule);
+}
+
+.qb-stat-row > div {
+    flex: 1;
+    min-width: 0;
+    padding: 9px 0 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.qb-stat-row > div + div {
+    border-left: 1px solid var(--qb-rule);
+    padding-left: 16px;
+}
+
+.qb-stat-row b {
+    font-family: var(--qb-serif);
+    font-weight: 500;
+    font-size: 25px;
+    line-height: 1.1;
+    color: var(--qb-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.qb-stat-row span {
+    font-family: var(--qb-mono);
+    font-size: 8.5px;
+    letter-spacing: .1em;
+    color: var(--qb-ink-4);
+    white-space: nowrap;
+}
+
+/* 动作区 */
+.qb-cta-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.qb-btn-ink {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 20px;
+    border: 1px solid var(--qb-ink);
+    background: var(--qb-ink);
+    color: var(--qb-paper);
+    font-family: var(--qb-serif);
+    font-size: 13.5px;
+    letter-spacing: .08em;
+    cursor: pointer;
+    transition: background-color .15s ease, transform .15s ease;
+}
+
+.qb-btn-ink:hover {
+    background: #34302a;
+    border-color: #34302a;
+}
+
+.qb-btn-ink:active {
+    transform: translateY(1px);
+}
+
+.qb-cr-link {
+    padding: 0 0 2px;
+    border: 0;
+    border-bottom: 1px solid var(--qb-rule-firm);
+    background: none;
+    font: inherit;
+    font-size: 12px;
+    color: var(--qb-ink-2);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color .15s ease, border-color .15s ease;
+}
+
+.qb-cr-link:hover {
+    color: var(--qb-ink);
+    border-bottom-color: var(--qb-ink);
+}
+
+.qb-footnote {
+    margin: 14px 0 0;
+    font-size: 11px;
+    line-height: 1.75;
+    color: var(--qb-ink-4);
     text-wrap: pretty;
 }
 
+/* ---------- 响应式 ---------- */
+
 @media (max-width: 980px) {
     .qb-cover-inner {
-        padding: 8px 0 4px;
+        min-height: 0;
     }
 
-    .qb-cv-right {
-        padding-bottom: 4px;
+    .qb-seal {
+        width: 34px;
+        height: 34px;
+        margin-right: 0;
+        font-size: 13.5px;
+    }
+
+    .qb-cv-seal {
+        width: 36px;
+        height: 36px;
+        font-size: 16px;
+    }
+}
+
+@media (max-width: 600px) {
+    .qb-r-title {
+        font-size: 22px;
+    }
+
+    .qb-mx-row {
+        grid-template-columns: 42px 42px 54px 54px 1fr;
+        gap: 4px;
+        padding: 7px 0;
+        font-size: 11px;
+    }
+
+    .qb-mx-row.qb-mx-head {
+        font-size: 8px;
+        letter-spacing: .04em;
+    }
+
+    .qb-mx-why {
+        font-size: 10px;
+    }
+
+    .qb-stat-row b {
+        font-size: 21px;
+    }
+
+    .qb-stat-row span {
+        font-size: 8px;
+        letter-spacing: .04em;
+    }
+
+    .qb-stat-row > div + div {
+        padding-left: 10px;
+    }
+
+    .qb-cv-foot {
+        flex-wrap: wrap;
     }
 }
 </style>
+
