@@ -43,6 +43,8 @@ withDefaults(
             <slot />
         </div>
 
+        <slot name="rail" />
+        
         <footer class="qb-page-foot">
             <span>{{ footLeft }}</span>
             <span>{{ footRight }}</span>

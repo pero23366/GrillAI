@@ -2,7 +2,12 @@
 import { computed } from 'vue'
 import { useBookStore } from '@/stores/book'
 import BookSheet from '../shell/BookSheet.vue'
+import BookRail from '../shell/BookRail.vue'
 import type { BookChapterKey } from '@/types/book'
+
+const emit = defineEmits<{
+    navigate: [key: BookChapterKey]
+}>()
 
 const book = useBookStore()
 
@@ -49,10 +54,8 @@ const coverToc = computed<CoverTocItem[]>(() => [
     },
 ])
 
-// 目录点击只把目标章抛给书壳，由 BookView 统一 go()
-const emit = defineEmits<{
-    navigate: [key: BookChapterKey]
-}>()
+
+
 </script>
 
 <template>
