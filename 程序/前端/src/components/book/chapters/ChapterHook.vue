@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useBookStore } from '@/stores/book'
 import BookSheet from '../shell/BookSheet.vue'
 import BookHero from '../shell/BookHero.vue'
+import BookRail from '../shell/BookRail.vue'
 import type { BookChapterKey, BookStrength } from '@/types/book'
 
 const emit = defineEmits<{
@@ -160,6 +161,9 @@ function onConfirm() {
                 确定之后随时可以回来改；下次收工检查读的就是这份名单。
             </p>
         </div>
+        <template #rail>
+            <BookRail/>
+        </template>
     </BookSheet>
 </template>
 

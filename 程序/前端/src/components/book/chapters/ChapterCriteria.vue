@@ -4,6 +4,7 @@ import { useBookStore } from '@/stores/book'
 import { copyText } from '@/utils/clipboard'
 import { INSTALL } from '@/utils/installCommands'
 import BookHero from '../shell/BookHero.vue'
+import BookRail from '../shell/BookRail.vue'
 import BookSheet from '../shell/BookSheet.vue'
 import type {
     BookChapterKey,
@@ -110,6 +111,15 @@ const rightHead = computed(
 )
 const rightFoot = computed(
     () => `${selectedPage.value?.no ?? '--'} / 10`,
+)
+
+/** 右页书口索引：使用全部判据，不受左侧搜索和档位筛选影响 */
+const railItems = computed(() =>
+    book.pages.map((page) => ({
+        id: page.id,
+        mark: page.mark,
+        title: `第 ${page.no} 页 · ${page.title}`,
+    })),
 )
 
 
@@ -235,13 +245,7 @@ onBeforeUnmount(() => {
     <!-- 左页：目录、搜索筛选、菱形印章 -->
     <BookSheet side="left" head-right="第 02 章 · 判据" foot-left="02 / 05" foot-right="点印章 · 右页看全文">
         <div class="qb-crit-left">
-            <BookHero
-                eyebrow="THE TEN PAGES · 目录"
-                title="选择判据"
-                lead=
-                "按后果分三档。点一枚印章翻到右页；两层开关各管一层。"
-                    
-               />
+            <BookHero eyebrow="THE TEN PAGES · 目录" title="选择判据" lead="按后果分三档。点一枚印章翻到右页；两层开关各管一层。" />
 
             <div class="qb-crit-tools">
                 <label class="qb-search">
@@ -428,10 +432,7 @@ onBeforeUnmount(() => {
                         <span>{{ verdictMeta }}</span>
                     </div>
                     <div class="qb-mlines">
-                        <template
-                            v-for="[key, value] in verdictLines"
-                            :key="key"
-                        >
+                        <template v-for="[key, value] in verdictLines" :key="key">
                             <span class="qb-mk">{{ key }}</span>
                             <span class="qb-mv">{{ value }}</span>
                         </template>
@@ -445,11 +446,7 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="qb-detail-actions">
-                <button
-                    type="button"
-                    class="qb-link-btn is-accent"
-                    @click="saveAsReminder"
-                >
+                <button type="button" class="qb-link-btn is-accent" @click="saveAsReminder">
                     ＋ {{ selectedReminderExists ? '已存为提醒 · 去看看' : '存为我的提醒' }}
                 </button>
                 <span class="qb-detail-id">
@@ -458,6 +455,11 @@ onBeforeUnmount(() => {
                 </span>
             </div>
         </div>
+
+        <template #rail>
+            <BookRail mode="marks" :items="railItems" :active-id="selectedPageId" @pick="selectPage" />
+        </template>
+
     </BookSheet>
 </template>
 
@@ -898,7 +900,7 @@ onBeforeUnmount(() => {
     padding: 9px 0;
 }
 
-.qb-sw + .qb-sw {
+.qb-sw+.qb-sw {
     border-top: 1px solid var(--qb-rule);
 }
 
@@ -1265,14 +1267,6 @@ onBeforeUnmount(() => {
 
     .qb-crit-grid {
         grid-template-columns: 1fr;
-    }
-
-    .qb-crit-title {
-        font-size: 21px;
-    }
-
-    .qb-crit-lead {
-        font-size: 11.5px;
     }
 
     .qb-detail-title {

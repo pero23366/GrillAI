@@ -5,6 +5,7 @@ import { copyText } from '@/utils/clipboard'
 import { INSTALL } from '@/utils/installCommands'
 import BookSheet from '../shell/BookSheet.vue'
 import BookHero from '../shell/BookHero.vue'
+import BookRail from '../shell/BookRail.vue'
 import type { BookChapterKey, BookToolId, BookToolState } from '@/types/book'
 
 const emit = defineEmits<{
@@ -113,20 +114,9 @@ onBeforeUnmount(() => {
 
 <template>
     <!-- 左页：当前需要哪些工具 -->
-    <BookSheet
-        side="left"
-        head-right="第 03 章 · 依赖"
-        foot-left="03 / 05"
-        foot-right="依赖随判据增减"
-    >
+    <BookSheet side="left" head-right="第 03 章 · 依赖" foot-left="03 / 05" foot-right="依赖随判据增减">
         <div class="qb-deps-left">
-            <BookHero
-               eyebrow="TOOLS · 拿什么去查"
-               title="依赖"
-               lead=
-               "按此刻启用的判据算。关掉判据，这里跟着少；关掉 Hook 不会。"
-                    
-              />
+            <BookHero eyebrow="TOOLS · 拿什么去查" title="依赖" lead="按此刻启用的判据算。关掉判据，这里跟着少；关掉 Hook 不会。" />
 
             <div class="qb-dep-stats">
                 <div>
@@ -144,16 +134,11 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="qb-tool-list">
-                <div
-                    v-for="tool in book.tools"
-                    :key="tool.id"
-                    class="qb-tool"
-                    :class="{
-                        'is-idle': !isNeeded(tool),
-                        'is-ok': tool.installed,
-                        'is-missing': isNeeded(tool) && !tool.installed,
-                    }"
-                >
+                <div v-for="tool in book.tools" :key="tool.id" class="qb-tool" :class="{
+                    'is-idle': !isNeeded(tool),
+                    'is-ok': tool.installed,
+                    'is-missing': isNeeded(tool) && !tool.installed,
+                }">
                     <span class="qb-tool-mark" aria-hidden="true">
                         <i>{{ TOOL_MARK[tool.id] }}</i>
                     </span>
@@ -186,12 +171,7 @@ onBeforeUnmount(() => {
     </BookSheet>
 
     <!-- 右页：安装卡或空态 -->
-    <BookSheet
-        side="right"
-        :head-right="rightHead"
-        foot-left="03 · 右页"
-        foot-right="装完回来重新检测"
-    >
+    <BookSheet side="right" :head-right="rightHead" foot-left="03 · 右页" foot-right="装完回来重新检测">
         <div v-if="installCards.length" class="qb-deps-right">
             <div class="qb-r-top">
                 <div>
@@ -209,11 +189,7 @@ onBeforeUnmount(() => {
                 复制命令，去 PowerShell 里跑。
             </p>
 
-            <div
-                v-for="card in installCards"
-                :key="card.id"
-                class="qb-install-card"
-            >
+            <div v-for="card in installCards" :key="card.id" class="qb-install-card">
                 <div class="qb-ic-head">
                     <div class="qb-ic-title">
                         <b>{{ card.label }}</b>
@@ -226,16 +202,11 @@ onBeforeUnmount(() => {
 
                 <div class="qb-cmd-row">
                     <code class="qb-cmd">{{ card.command }}</code>
-                    <button
-                        type="button"
-                        class="qb-copy-btn"
-                        :class="{
-                            'is-copied':
-                                copied?.key === `install:${card.id}` &&
-                                copied.ok,
-                        }"
-                        @click="copyCommand(`install:${card.id}`, card.command)"
-                    >
+                    <button type="button" class="qb-copy-btn" :class="{
+                        'is-copied':
+                            copied?.key === `install:${card.id}` &&
+                            copied.ok,
+                    }" @click="copyCommand(`install:${card.id}`, card.command)">
                         {{ copyLabel(`install:${card.id}`) }}
                     </button>
                 </div>
@@ -255,12 +226,7 @@ onBeforeUnmount(() => {
                 <button type="button" class="qb-mini-btn" @click="recheck">
                     重新检测
                 </button>
-                <button
-                    type="button"
-                    class="qb-mini-btn"
-                    disabled
-                    title="这一版还没做，先复制上面的命令"
-                >
+                <button type="button" class="qb-mini-btn" disabled title="这一版还没做，先复制上面的命令">
                     一键下载 · 尚未上线
                 </button>
             </div>
@@ -288,23 +254,17 @@ onBeforeUnmount(() => {
                 <button type="button" class="qb-mini-btn" @click="recheck">
                     {{ rechecked ? '已重新检测' : '重新检测' }}
                 </button>
-                <button
-                    type="button"
-                    class="qb-mini-btn"
-                    disabled
-                    title="这一版还没做"
-                >
+                <button type="button" class="qb-mini-btn" disabled title="这一版还没做">
                     一键下载 · 尚未上线
                 </button>
-                <button
-                    type="button"
-                    class="qb-mini-link"
-                    @click="emit('navigate', 'criteria')"
-                >
+                <button type="button" class="qb-mini-link" @click="emit('navigate', 'criteria')">
                     回判据页
                 </button>
             </div>
         </div>
+        <template #rail>
+            <BookRail />
+        </template>
     </BookSheet>
 </template>
 
@@ -328,13 +288,13 @@ onBeforeUnmount(() => {
     border-bottom: 1px solid var(--qb-rule-firm);
 }
 
-.qb-dep-stats > div {
+.qb-dep-stats>div {
     flex: 1;
     padding: 8px 0 7px;
     text-align: center;
 }
 
-.qb-dep-stats > div + div {
+.qb-dep-stats>div+div {
     border-left: 1px solid var(--qb-rule);
 }
 

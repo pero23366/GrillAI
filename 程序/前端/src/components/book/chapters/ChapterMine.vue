@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { useBookStore } from '@/stores/book'
 import BookSheet from '../shell/BookSheet.vue'
 import BookHero from '../shell/BookHero.vue'
+import BookRail from '../shell/BookRail.vue'
 import type { BookChapterKey } from '@/types/book'
 
 const emit = defineEmits<{
@@ -183,6 +184,9 @@ function onAdd() {
                 个性化只写给你自己看；不参与判据，也不进拦截 AI 的理由。
             </p>
         </div>
+         <template #rail>
+            <BookRail />
+        </template>
     </BookSheet>
 </template>
 
@@ -546,13 +550,8 @@ function onAdd() {
 }
 
 @media (max-width: 600px) {
-    .qb-mine-title,
-    .qb-r-title {
+ .qb-r-title {
         font-size: 21px;
-    }
-
-    .qb-mine-lead {
-        font-size: 11.5px;
     }
 }
 </style>
