@@ -306,3 +306,502 @@ onBeforeUnmount(() => {
         </div>
     </BookSheet>
 </template>
+
+<style scoped>
+/* =========================================================
+   03 依赖章 · 只属于依赖
+   颜色使用 shell/book.css 的 --qb-* 变量
+   ========================================================= */
+
+/* ---------- 左页 ---------- */
+
+.qb-deps-left {
+    padding-bottom: 2px;
+}
+
+.qb-deps-hero {
+    text-align: center;
+}
+
+.qb-deps-title {
+    margin: 3px 0 0;
+    font-family: var(--qb-serif);
+    font-weight: 500;
+    font-size: 24px;
+    line-height: 1.35;
+    letter-spacing: .1em;
+    color: var(--qb-ink);
+}
+
+.qb-deps-lead {
+    max-width: 376px;
+    margin: 7px auto 0;
+    font-size: 12px;
+    line-height: 1.78;
+    color: var(--qb-ink-3);
+    text-wrap: pretty;
+}
+
+.qb-dep-stats {
+    display: flex;
+    margin-top: 10px;
+    border-top: 1px solid var(--qb-rule-firm);
+    border-bottom: 1px solid var(--qb-rule-firm);
+}
+
+.qb-dep-stats > div {
+    flex: 1;
+    padding: 8px 0 7px;
+    text-align: center;
+}
+
+.qb-dep-stats > div + div {
+    border-left: 1px solid var(--qb-rule);
+}
+
+.qb-dep-stats b {
+    display: block;
+    font-family: var(--qb-serif);
+    font-weight: 500;
+    font-size: 21px;
+    line-height: 1.2;
+    color: var(--qb-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.qb-dep-stats span {
+    font-family: var(--qb-mono);
+    font-size: 8.5px;
+    letter-spacing: .1em;
+    color: var(--qb-ink-4);
+    white-space: nowrap;
+}
+
+.qb-tool-list {
+    margin-top: 10px;
+}
+
+.qb-tool {
+    display: grid;
+    grid-template-columns: 34px 1fr;
+    gap: 11px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--qb-rule);
+}
+
+.qb-tool:first-child {
+    border-top: 1px solid var(--qb-rule-firm);
+}
+
+.qb-tool.is-idle {
+    opacity: .5;
+}
+
+.qb-tool-mark {
+    width: 26px;
+    height: 26px;
+    margin: 3px 0 0 4px;
+    display: grid;
+    place-items: center;
+    border: 1.5px solid var(--qb-ink-3);
+    color: var(--qb-ink);
+    transform: rotate(45deg);
+    background: transparent;
+}
+
+.qb-tool-mark i {
+    display: block;
+    font-style: normal;
+    font-family: var(--qb-mono);
+    font-size: 10px;
+    transform: rotate(-45deg);
+}
+
+.qb-tool.is-missing .qb-tool-mark {
+    border-color: var(--qb-red);
+    color: var(--qb-red);
+}
+
+.qb-tool.is-missing .qb-tool-name {
+    color: var(--qb-red);
+}
+
+.qb-tool-main {
+    min-width: 0;
+}
+
+.qb-tool-top {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.qb-tool-name {
+    font-family: var(--qb-serif);
+    font-weight: 500;
+    font-size: 14.5px;
+    letter-spacing: .02em;
+    color: var(--qb-ink);
+}
+
+.qb-tool-ver {
+    font-family: var(--qb-mono);
+    font-size: 9px;
+    color: var(--qb-ink-4);
+}
+
+.qb-tool-stat {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--qb-mono);
+    font-size: 8.5px;
+    letter-spacing: .08em;
+    white-space: nowrap;
+    color: var(--qb-ink-3);
+}
+
+.qb-tool-stat::before {
+    content: "";
+    width: 5px;
+    height: 5px;
+    background: currentColor;
+    transform: rotate(45deg);
+}
+
+.qb-tool.is-missing .qb-tool-stat {
+    color: var(--qb-red);
+}
+
+.qb-tool-why {
+    margin: 3px 0 0;
+    font-size: 11.5px;
+    line-height: 1.65;
+    color: var(--qb-ink-3);
+    text-wrap: pretty;
+}
+
+.qb-tool-need {
+    margin: 3px 0 0;
+    font-family: var(--qb-mono);
+    font-size: 8.5px;
+    letter-spacing: .04em;
+    color: var(--qb-ink-4);
+}
+
+.qb-footnote {
+    margin: 14px 0 0;
+    font-size: 11px;
+    line-height: 1.75;
+    color: var(--qb-ink-4);
+    text-wrap: pretty;
+}
+
+/* ---------- 右页 ---------- */
+
+.qb-deps-right {
+    padding-bottom: 2px;
+}
+
+.qb-r-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.qb-r-title {
+    margin: 3px 0 0;
+    font-family: var(--qb-serif);
+    font-weight: 500;
+    font-size: 26px;
+    line-height: 1.32;
+    letter-spacing: .04em;
+    color: var(--qb-ink);
+    text-wrap: pretty;
+}
+
+.qb-r-lead {
+    margin: 9px 0 0;
+    font-size: 12.5px;
+    line-height: 1.82;
+    color: var(--qb-ink-2);
+    text-wrap: pretty;
+}
+
+.qb-r-lead.is-center {
+    text-align: center;
+}
+
+.qb-seal {
+    position: relative;
+    flex: none;
+    width: 38px;
+    height: 38px;
+    margin: 2px 6px 0 0;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--qb-ink);
+    color: var(--qb-paper);
+    font-family: var(--qb-serif);
+    font-size: 15px;
+    line-height: 1;
+    transform: rotate(-5deg);
+    box-shadow:
+        0 0 0 2px var(--qb-paper),
+        0 0 0 3px rgba(28, 27, 25, .42),
+        inset 0 0 0 1px rgba(246, 244, 239, .25);
+}
+
+.qb-seal::after {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border: 1px dashed rgba(246, 244, 239, .42);
+    border-radius: 50%;
+}
+
+.qb-seal span {
+    position: relative;
+    z-index: 1;
+}
+
+/* 安装卡 */
+.qb-install-card {
+    margin-top: 12px;
+    padding: 11px 13px 12px;
+    border: 1px solid var(--qb-rule-firm);
+    background: rgba(255, 255, 255, .32);
+}
+
+.qb-ic-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.qb-ic-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.qb-ic-title b {
+    font-family: var(--qb-serif);
+    font-weight: 500;
+    font-size: 16px;
+    color: var(--qb-ink);
+}
+
+.qb-ic-tag {
+    padding: 1px 5px;
+    border: 1px solid rgba(178, 58, 46, .38);
+    color: var(--qb-red);
+    font-family: var(--qb-mono);
+    font-size: 8.5px;
+    letter-spacing: .08em;
+}
+
+.qb-ic-need {
+    font-family: var(--qb-mono);
+    font-size: 8.5px;
+    letter-spacing: .04em;
+    color: var(--qb-ink-4);
+    white-space: nowrap;
+}
+
+.qb-cmd-row {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    margin-top: 9px;
+}
+
+.qb-cmd {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 8px 10px;
+    background: var(--qb-cover);
+    color: #ece4d2;
+    font-family: var(--qb-mono);
+    font-size: 10px;
+    line-height: 1.6;
+    word-break: break-all;
+    user-select: all;
+}
+
+.qb-copy-btn {
+    flex: none;
+    padding: 0 12px;
+    border: 1px solid var(--qb-ink);
+    background: transparent;
+    color: var(--qb-ink);
+    font-size: 11px;
+    letter-spacing: .04em;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color .15s, color .15s;
+}
+
+.qb-copy-btn:hover,
+.qb-copy-btn.is-copied {
+    background: var(--qb-ink);
+    color: var(--qb-paper);
+}
+
+.qb-ic-meta {
+    margin: 8px 0 0;
+    font-size: 11px;
+    line-height: 1.7;
+    color: var(--qb-ink-3);
+    text-wrap: pretty;
+}
+
+.qb-ic-meta code {
+    padding: 1px 4px;
+    border: 1px solid var(--qb-rule);
+    background: rgba(255, 255, 255, .5);
+    font-family: var(--qb-mono);
+    font-size: 9.5px;
+    color: var(--qb-ink);
+}
+
+.qb-ic-note {
+    margin: 5px 0 0;
+    padding-left: 9px;
+    border-left: 2px solid var(--qb-rule);
+    font-size: 10.5px;
+    line-height: 1.7;
+    color: var(--qb-ink-4);
+    text-wrap: pretty;
+}
+
+.qb-deps-result {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 13px;
+    padding-top: 11px;
+    border-top: 1px solid var(--qb-rule-firm);
+}
+
+.qb-deps-result.is-center {
+    justify-content: center;
+}
+
+.qb-deps-say {
+    flex: 1 1 100%;
+    margin: 0 0 2px;
+    font-size: 11.5px;
+    line-height: 1.7;
+    color: var(--qb-ink-3);
+    text-wrap: pretty;
+}
+
+.qb-deps-say b {
+    color: var(--qb-ink-2);
+    font-weight: 600;
+}
+
+.qb-mini-btn {
+    padding: 4px 11px;
+    border: 1px solid var(--qb-rule-firm);
+    background: transparent;
+    font: inherit;
+    font-size: 11px;
+    letter-spacing: .02em;
+    color: var(--qb-ink);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color .15s, border-color .15s, color .15s;
+}
+
+.qb-mini-btn:hover:not(:disabled) {
+    background: rgba(28, 27, 25, .05);
+    border-color: var(--qb-ink-3);
+}
+
+.qb-mini-btn:disabled {
+    opacity: .42;
+    cursor: not-allowed;
+}
+
+.qb-mini-link {
+    padding: 0 0 1px;
+    border: 0;
+    border-bottom: 1px solid var(--qb-rule-firm);
+    background: none;
+    font: inherit;
+    font-size: 11px;
+    color: var(--qb-ink-2);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.qb-mini-link:hover {
+    color: var(--qb-ink);
+    border-bottom-color: var(--qb-ink);
+}
+
+/* 空态 */
+.qb-empty-ok {
+    padding: 22px 0 8px;
+    text-align: center;
+}
+
+.qb-ok-mark {
+    display: inline-grid;
+    place-items: center;
+    width: 46px;
+    height: 46px;
+    margin-bottom: 10px;
+    border: 1.5px solid var(--qb-ink);
+    color: var(--qb-ink);
+    font-family: var(--qb-serif);
+    font-size: 18px;
+    transform: rotate(45deg);
+    box-shadow:
+        inset 0 0 0 3px var(--qb-paper),
+        inset 0 0 0 4px var(--qb-rule-firm);
+}
+
+.qb-ok-mark i {
+    display: block;
+    font-style: normal;
+    transform: rotate(-45deg);
+}
+
+.qb-empty-ok p {
+    margin: 0;
+    font-family: var(--qb-serif);
+    font-size: 15px;
+    color: var(--qb-ink);
+}
+
+@media (max-width: 600px) {
+    .qb-deps-title {
+        font-size: 21px;
+    }
+
+    .qb-deps-lead {
+        font-size: 11.5px;
+    }
+
+    .qb-r-title {
+        font-size: 22px;
+    }
+
+    .qb-cmd-row {
+        flex-direction: column;
+    }
+
+    .qb-copy-btn {
+        padding: 7px 12px;
+    }
+}
+</style>
