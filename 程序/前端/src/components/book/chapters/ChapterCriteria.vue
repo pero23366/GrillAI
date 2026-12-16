@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { useBookStore } from '@/stores/book'
 import { copyText } from '@/utils/clipboard'
 import { INSTALL } from '@/utils/installCommands'
+import BookHero from '../shell/BookHero.vue'
 import BookSheet from '../shell/BookSheet.vue'
 import type {
     BookChapterKey,
@@ -234,13 +235,13 @@ onBeforeUnmount(() => {
     <!-- 左页：目录、搜索筛选、菱形印章 -->
     <BookSheet side="left" head-right="第 02 章 · 判据" foot-left="02 / 05" foot-right="点印章 · 右页看全文">
         <div class="qb-crit-left">
-            <header class="qb-crit-hero">
-                <p class="qb-eyebrow">THE TEN PAGES · 目录</p>
-                <h1 class="qb-crit-title">选择判据</h1>
-                <p class="qb-crit-lead">
-                    按后果分三档。点一枚印章翻到右页；两层开关各管一层。
-                </p>
-            </header>
+            <BookHero
+                eyebrow="THE TEN PAGES · 目录"
+                title="选择判据"
+                lead=
+                "按后果分三档。点一枚印章翻到右页；两层开关各管一层。"
+                    
+               />
 
             <div class="qb-crit-tools">
                 <label class="qb-search">
@@ -470,30 +471,6 @@ onBeforeUnmount(() => {
     padding-bottom: 2px;
 }
 
-/* ---------- 左页标题 ---------- */
-
-.qb-crit-hero {
-    text-align: center;
-}
-
-.qb-crit-title {
-    margin: 3px 0 0;
-    font-family: var(--qb-serif);
-    font-weight: 500;
-    font-size: 24px;
-    line-height: 1.35;
-    letter-spacing: .1em;
-    color: var(--qb-ink);
-}
-
-.qb-crit-lead {
-    max-width: 376px;
-    margin: 7px auto 0;
-    font-size: 12px;
-    line-height: 1.78;
-    color: var(--qb-ink-3);
-    text-wrap: pretty;
-}
 
 /* ---------- 搜索与档位筛选 ---------- */
 

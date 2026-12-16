@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useBookStore } from '@/stores/book'
 import BookSheet from '../shell/BookSheet.vue'
+import BookHero from '../shell/BookHero.vue'
 import type { BookChapterKey } from '@/types/book'
 
 const emit = defineEmits<{
@@ -56,14 +57,13 @@ function onAdd() {
     <!-- 左页：提醒列表 -->
     <BookSheet side="left" head-right="第 05 章 · 个性化" foot-left="05 / 05" foot-right="个性化 · 只进人的信道">
         <div class="qb-mine-left">
-            <header class="qb-mine-hero">
-                <p class="qb-eyebrow">MY REMINDERS · 只给自己看</p>
-                <h1 class="qb-mine-title">我自己的提醒</h1>
-                <p class="qb-mine-lead">
-                    总是栽跟头的那几件事，记在这里。
-                    它只写给你看，不参与判据，也不进拦截 AI 的理由。
-                </p>
-            </header>
+            <BookHero
+                eyebrow="MY REMINDERS · 只给自己看"
+                title="我自己的提醒"
+                 lead=
+                    "总是栽跟头的那几件事，记在这里。
+                    它只写给你看，不参与判据，也不进拦截 AI 的理由。"
+               />
 
             <div class="qb-mine-count">
                 <span>{{ book.reminders.length }} 条提醒</span>
@@ -196,29 +196,6 @@ function onAdd() {
 
 .qb-mine-left {
     padding-bottom: 2px;
-}
-
-.qb-mine-hero {
-    text-align: center;
-}
-
-.qb-mine-title {
-    margin: 3px 0 0;
-    font-family: var(--qb-serif);
-    font-weight: 500;
-    font-size: 24px;
-    line-height: 1.35;
-    letter-spacing: .08em;
-    color: var(--qb-ink);
-}
-
-.qb-mine-lead {
-    max-width: 376px;
-    margin: 7px auto 0;
-    font-size: 12px;
-    line-height: 1.78;
-    color: var(--qb-ink-3);
-    text-wrap: pretty;
 }
 
 .qb-mine-count {

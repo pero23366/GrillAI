@@ -3,7 +3,6 @@
 import { computed, onBeforeUnmount, onMounted, ref, type Component } from 'vue'
 import BookShell from '@/components/book/shell/BookShell.vue'
 import ChapterCover from '@/components/book/chapters/ChapterCover.vue'
-import ChapterPending from '@/components/book/chapters/ChapterPending.vue'
 import ChapterCriteria from '@/components/book/chapters/ChapterCriteria.vue'
 import ChapterDeps from '@/components/book/chapters/ChapterDeps.vue'
 import ChapterHook from '@/components/book/chapters/ChapterHook.vue'
@@ -30,11 +29,9 @@ const CHAPTER_VIEWS: Partial<Record<BookChapterKey, Component>> = {
 }
 
 const chapterIndex = computed(() => CHAPTERS.findIndex((c) => c.key === chapter.value))
-const indexText = computed(() => String(chapterIndex.value + 1).padStart(2, '0'))
 const atFirst = computed(() => chapterIndex.value <= 0)
 const atLast = computed(() => chapterIndex.value >= CHAPTERS.length - 1)
 const currentChapter = computed(() => CHAPTER_VIEWS[chapter.value] ?? null)
-const pendingLabel = computed(() => CHAPTERS[chapterIndex.value]?.label ?? '')
 function go(key: string) {
   const found = CHAPTERS.find((c) => c.key === key)
   if (!found || found.key === chapter.value) return   // 点当前章不重复渲染
@@ -81,12 +78,6 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
         @next="step(1)"
     >
         <!-- key 让换章时重新挂载，滚动位置、选中项自然回到初始 -->
-        <component :is="currentChapter" v-if="currentChapter" :key="chapter" @navigate="go" />
-        <ChapterPending
-            v-else
-            :key="`pending-${chapter}`"
-            :no="indexText"
-            :label="pendingLabel"
-        />
+        <component :is="currentChapter" :key="chapter" @navigate="go" />
     </BookShell>
 </template>

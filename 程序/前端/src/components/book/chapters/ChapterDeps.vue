@@ -4,6 +4,7 @@ import { useBookStore } from '@/stores/book'
 import { copyText } from '@/utils/clipboard'
 import { INSTALL } from '@/utils/installCommands'
 import BookSheet from '../shell/BookSheet.vue'
+import BookHero from '../shell/BookHero.vue'
 import type { BookChapterKey, BookToolId, BookToolState } from '@/types/book'
 
 const emit = defineEmits<{
@@ -119,13 +120,13 @@ onBeforeUnmount(() => {
         foot-right="依赖随判据增减"
     >
         <div class="qb-deps-left">
-            <header class="qb-deps-hero">
-                <p class="qb-eyebrow">TOOLS · 拿什么去查</p>
-                <h1 class="qb-deps-title">依赖</h1>
-                <p class="qb-deps-lead">
-                    按此刻启用的判据算。关掉判据，这里跟着少；关掉 Hook 不会。
-                </p>
-            </header>
+            <BookHero
+               eyebrow="TOOLS · 拿什么去查"
+               title="依赖"
+               lead=
+               "按此刻启用的判据算。关掉判据，这里跟着少；关掉 Hook 不会。"
+                    
+              />
 
             <div class="qb-dep-stats">
                 <div>
@@ -319,28 +320,6 @@ onBeforeUnmount(() => {
     padding-bottom: 2px;
 }
 
-.qb-deps-hero {
-    text-align: center;
-}
-
-.qb-deps-title {
-    margin: 3px 0 0;
-    font-family: var(--qb-serif);
-    font-weight: 500;
-    font-size: 24px;
-    line-height: 1.35;
-    letter-spacing: .1em;
-    color: var(--qb-ink);
-}
-
-.qb-deps-lead {
-    max-width: 376px;
-    margin: 7px auto 0;
-    font-size: 12px;
-    line-height: 1.78;
-    color: var(--qb-ink-3);
-    text-wrap: pretty;
-}
 
 .qb-dep-stats {
     display: flex;

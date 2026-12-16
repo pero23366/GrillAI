@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useBookStore } from '@/stores/book'
 import BookSheet from '../shell/BookSheet.vue'
+import BookHero from '../shell/BookHero.vue'
 import type { BookChapterKey, BookStrength } from '@/types/book'
 
 const emit = defineEmits<{
@@ -31,13 +32,11 @@ function onConfirm() {
     <!-- 左页：只列启用判据的 Hook 名单 -->
     <BookSheet side="left" head-right="第 04 章 · HOOK" foot-left="04 / 05" foot-right="开关只动 Hook 层">
         <div class="qb-hook-left">
-            <header class="qb-hook-hero">
-                <p class="qb-eyebrow">STOP HOOK · 收工那一刻</p>
-                <h1 class="qb-hook-title">收工自动查哪几条</h1>
-                <p class="qb-hook-lead">
-                    只决定收工时自动查不查；关掉只停自动拦截，判据还在。
-                </p>
-            </header>
+            <BookHero 
+             eyebrow="STOP HOOK · 收工那一刻"
+             title="收工自动查哪几条" 
+             lead="只决定收工时自动查不查；关掉只停自动拦截，判据还在。" 
+             />
 
             <div class="qb-hook-stats" aria-label="当前检查数量">
                 <div class="qb-hs-item">
@@ -177,29 +176,6 @@ function onConfirm() {
     padding-bottom: 2px;
 }
 
-.qb-hook-hero {
-    text-align: center;
-}
-
-.qb-hook-title {
-    margin: 3px 0 0;
-    font-family: var(--qb-serif);
-    font-weight: 500;
-    font-size: 24px;
-    line-height: 1.35;
-    letter-spacing: .06em;
-    color: var(--qb-ink);
-}
-
-.qb-hook-lead {
-    max-width: 376px;
-    margin: 7px auto 0;
-    font-size: 12px;
-    line-height: 1.78;
-    color: var(--qb-ink-3);
-    text-wrap: pretty;
-}
-
 .qb-hook-stats {
     display: flex;
     align-items: center;
@@ -305,9 +281,12 @@ function onConfirm() {
     font-size: 12.5px;
     line-height: 1.5;
     color: var(--qb-ink);
-    white-space: nowrap;/**不允许换行，强制一行 */
-    overflow: hidden;/**超出部分裁掉 */
-    text-overflow: ellipsis;/**在裁切处显示 ... */
+    white-space: nowrap;
+    /**不允许换行，强制一行 */
+    overflow: hidden;
+    /**超出部分裁掉 */
+    text-overflow: ellipsis;
+    /**在裁切处显示 ... */
 }
 
 .qb-hook-row:not(.is-on) .qb-hn-t {
@@ -478,7 +457,7 @@ function onConfirm() {
     color: var(--qb-ink-2);
 }
 
-.qb-fm-row + .qb-fm-row {
+.qb-fm-row+.qb-fm-row {
     border-top: 1px solid var(--qb-rule);
 }
 
@@ -628,4 +607,3 @@ function onConfirm() {
     }
 }
 </style>
-
