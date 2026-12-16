@@ -234,6 +234,30 @@
             rgba(255, 255, 255, .08), transparent 58%);
 }
 
+/* 桌面端固定页眉页脚：给滚动内容一层纸色遮挡 */
+@media (min-width: 981px) {
+    .qb-page-head {
+        background:
+            linear-gradient(180deg,
+                #f7f4ee 0%,
+                #f6f3ec 100%);
+    }
+
+    .qb-page-foot {
+        background:
+            linear-gradient(180deg,
+                rgba(243, 238, 226, .96) 0%,
+                #efe9dc 100%);
+    }
+
+    /* 封面深色环衬：左右页都不能露出浅色条 */
+    .qb-page-dark .qb-page-head,
+    .qb-page-dark .qb-page-foot {
+        background: var(--qb-cover);
+    }
+}
+
+
 /* 覆盖左页默认的书脊背光，深色纸上要更暗 */
 .qb-page-dark::after {
     background: linear-gradient(270deg,
@@ -303,6 +327,30 @@
     pointer-events: none;
     white-space: nowrap;
 }
+
+/* 桌面端固定页眉页脚：给滚动内容一层纸色遮挡 */
+@media (min-width: 981px) {
+    .qb-page-head {
+        background:
+            linear-gradient(180deg,
+                #f7f4ee 0%,
+                #f6f3ec 100%);
+    }
+
+    .qb-page-foot {
+        background:
+            linear-gradient(180deg,
+                rgba(243, 238, 226, .96) 0%,
+                #efe9dc 100%);
+    }
+
+    /* 封面深色环衬：左右页都不能露出浅色条 */
+    .qb-page-dark .qb-page-head,
+    .qb-page-dark .qb-page-foot {
+        background: var(--qb-cover);
+    }
+}
+
 
 .qb-page-right .qb-page-foot {
     left: 36px;
