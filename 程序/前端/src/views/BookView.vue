@@ -6,6 +6,7 @@ import ChapterCover from '@/components/book/chapters/ChapterCover.vue'
 import ChapterPending from '@/components/book/chapters/ChapterPending.vue'
 import ChapterCriteria from '@/components/book/chapters/ChapterCriteria.vue'
 import ChapterDeps from '@/components/book/chapters/ChapterDeps.vue'
+import ChapterHook from '@/components/book/chapters/ChapterHook.vue'
 import type { BookChapter, BookChapterKey } from '@/types/book'
 
 // 五章顺序 = 页签顺序 = 翻页顺序
@@ -23,6 +24,7 @@ const CHAPTER_VIEWS: Partial<Record<BookChapterKey, Component>> = {
     cover: ChapterCover,
     criteria: ChapterCriteria,
     deps: ChapterDeps,
+    hook: ChapterHook,
 }
 
 const chapterIndex = computed(() => CHAPTERS.findIndex((c) => c.key === chapter.value))
