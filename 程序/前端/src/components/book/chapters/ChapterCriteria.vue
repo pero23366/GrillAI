@@ -66,10 +66,6 @@ const visiblePages = computed(() => {
     })
 })
 
-//判断当前是否处于筛选状态
-function isFiltered(): boolean {
-    return tierFilter.value !== 'all' || keyword.value.trim() !== ''
-}
 //一键清空筛选
 function resetFilters() {
     keyword.value = ''
