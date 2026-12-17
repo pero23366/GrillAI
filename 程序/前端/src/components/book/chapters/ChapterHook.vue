@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, ref } from 'vue'
 import { useBookStore } from '@/stores/book'
 import BookSheet from '../shell/BookSheet.vue'
 import BookHero from '../shell/BookHero.vue'
@@ -23,10 +23,45 @@ const onlyManualPages = computed(() =>
     book.enabledPages.filter((page) => !book.hookPageIds.has(page.id)),
 )
 
-async function onConfirm() {
-    if (!book.isHookDirty) return
-    await book.saveHook()
+/** 保存成功提示，只显示 1 秒 */
+const savedHint = ref(false)
+let savedTimer: ReturnType<typeof setTimeout> | null = null
+let disposed = false
+
+function clearSavedHint() {
+    if (savedTimer) {
+        clearTimeout(savedTimer)
+        savedTimer = null
+    }
+    savedHint.value = false
 }
+
+async function onConfirm() {
+    if (!book.isHookDirty || book.hookSaving) return
+    clearSavedHint()
+
+    const ok = await book.saveHook()
+    if (!ok || disposed) return
+
+    savedHint.value = true
+    savedTimer = setTimeout(() => {
+        savedHint.value = false
+        savedTimer = null
+    }, 1000)
+}
+
+/** 改动草稿时清掉旧的成功标记，避免和未保存状态冲突 */
+function onToggleHook(id: string) {
+    if (book.hookSaving) return
+    clearSavedHint()
+    book.toggleHook(id)
+}
+
+onBeforeUnmount(() => {
+    disposed = true
+    clearSavedHint()
+})
+
 </script>
 
 <template>
@@ -52,7 +87,7 @@ async function onConfirm() {
                     :class="{ 'is-on': book.isHookEnabled(page.id) }">
                     <button type="button" class="qb-htog" role="switch" :aria-checked="book.isHookEnabled(page.id)"
                         :aria-busy="book.hookSaving" :disabled="book.hookSaving" :aria-label="`收工自动检查：${page.title}`"
-                        @click="book.toggleHook(page.id)">
+                        @click="onToggleHook(page.id)">
                         <span class="qb-htog-knob"></span>
                     </button>
                     <span class="qb-hn-no">{{ page.no }}</span>
@@ -79,20 +114,28 @@ async function onConfirm() {
             </p>
 
             <div class="qb-hook-confirm">
-                <span class="qb-hc-state" :class="{ 'is-dirty': book.isHookDirty && !book.hookSaving }">
+                <span class="qb-hc-state" :class="{
+                    'is-dirty': book.isHookDirty && !book.hookSaving,
+                    'is-ok':
+                        savedHint && !book.isHookDirty && !book.hookSaving,
+                }" role="status" aria-live="polite">
                     {{
                         book.hookSaving
                             ? '正在保存…'
                             : book.isHookDirty
                                 ? '有改动未保存'
-                                : '已保存 · 随时可回来改'
+                                : savedHint
+                                    ? '已保存到配置 ✓'
+                                    : '已保存 · 随时可回来改'
                     }}
                 </span>
+
                 <button type="button" class="qb-confirm-btn" :disabled="!book.isHookDirty || book.hookSaving"
                     :aria-busy="book.hookSaving" @click="onConfirm">
                     {{ book.hookSaving ? '保存中…' : '确定' }}
                 </button>
             </div>
+
             <p v-if="book.configError" class="qb-hook-feedback is-error" role="alert">
                 保存失败：{{ book.configError }}
             </p>
@@ -359,6 +402,11 @@ async function onConfirm() {
 
 .qb-hc-state.is-dirty {
     color: var(--qb-red);
+}
+
+.qb-hc-state.is-ok {
+    color: #3f6f4a;
+    font-weight: 600;
 }
 
 .qb-confirm-btn {
