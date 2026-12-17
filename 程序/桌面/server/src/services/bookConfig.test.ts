@@ -33,7 +33,7 @@ function setup(t:TestContext) {
   }
 }
 
-test('首次读取返回默认配置，不创建配置文件', (t) => {
+test('首次读取返回默认配置，不创建配置文件', (t:TestContext) => {
   const { service, settingsFile } = setup(t)
   const loaded = service.getConfig()
 
@@ -47,7 +47,7 @@ test('首次读取返回默认配置，不创建配置文件', (t) => {
   assert.equal(fs.existsSync(settingsFile), false)
 })
 
-test('保存判据只改启用集合，Hook 保持原值', (t) => {
+test('保存判据只改启用集合，Hook 保持原值', (t:TestContext) => {
   const { service } = setup(t)
 
   const saved = service.saveCriteria(['need-git', 'node-only', 'node-only'])
@@ -55,7 +55,7 @@ test('保存判据只改启用集合，Hook 保持原值', (t) => {
   assert.deepEqual(saved.hookCriterionIds, NODE_DEFAULTS)
 })
 
-test('保存 Hook 只改 Hook 集合，允许保留已关闭判据', (t) => {
+test('保存 Hook 只改 Hook 集合，允许保留已关闭判据', (t:TestContext) => {
   const { service } = setup(t)
   service.saveCriteria(['node-only'])
 
@@ -68,7 +68,7 @@ test('保存 Hook 只改 Hook 集合，允许保留已关闭判据', (t) => {
   ])
 })
 
-test('未知 id 和非数组输入抛输入错误，原文件不变', (t) => {
+test('未知 id 和非数组输入抛输入错误，原文件不变', (t:TestContext )=> {
   const { service, settingsFile } = setup(t)
   service.saveCriteria(['node-only'])
   const before = fs.readFileSync(settingsFile, 'utf8')
@@ -84,7 +84,7 @@ test('未知 id 和非数组输入抛输入错误，原文件不变', (t) => {
   assert.equal(fs.readFileSync(settingsFile, 'utf8'), before)
 })
 
-test('重新创建服务后能从磁盘恢复两层配置', (t) => {
+test('重新创建服务后能从磁盘恢复两层配置', (t:TestContext) => {
   const { dataDir, bookPath, service } = setup(t)
   service.saveCriteria(['need-git'])
   service.saveHook(['need-npm', 'need-git'])
@@ -98,7 +98,7 @@ test('重新创建服务后能从磁盘恢复两层配置', (t) => {
   assert.deepEqual(loaded.config.hookCriterionIds, ['need-npm', 'need-git'])
 })
 
-test('配置文件损坏时回退默认值并留下备份', (t) => {
+test('配置文件损坏时回退默认值并留下备份', (t:TestContext) => {
   const { service, settingsFile } = setup(t)
   fs.mkdirSync(path.dirname(settingsFile), { recursive: true })
   fs.writeFileSync(settingsFile, '{oops', 'utf8')
@@ -113,7 +113,7 @@ test('配置文件损坏时回退默认值并留下备份', (t) => {
   assert.deepEqual(loaded.config.enabledCriterionIds, NODE_DEFAULTS)
 })
 
-test('写盘失败抛普通错误，不伪装成输入错误', (t) => {
+test('写盘失败抛普通错误，不伪装成输入错误', (t:TestContext) => {
   const { root, bookPath } = setup(t)
   const dataDir = path.join(root, 'blocked')
   fs.mkdirSync(dataDir, { recursive: true })
@@ -132,7 +132,7 @@ test('写盘失败抛普通错误，不伪装成输入错误', (t) => {
   )
 })
 
-test('判据书结构异常时创建服务直接失败', (t) => {
+test('判据书结构异常时创建服务直接失败', (t:TestContext) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'grill-book-bad-'))
   t.after(() => fs.rmSync(root, { recursive: true, force: true }))
 
