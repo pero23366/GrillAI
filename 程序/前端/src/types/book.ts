@@ -117,6 +117,23 @@ export interface BookToggleState {
 /** Hook 章是否已保存。dirty 由两份 Hook 集合比较得出 */
 export type BookSaveState = 'saved' | 'dirty'
 
+/* ---------- 后端配置 ---------- */
+
+/** 桌面 server /api/book 保存到磁盘的配置结构 */
+export interface BookConfig {
+    version: 1
+    enabledCriterionIds: string[]
+    hookCriterionIds: string[]
+}
+
+/** GET /api/book/config 的返回数据 */
+export interface BookConfigLoadResult {
+    config: BookConfig
+    source: 'file' | 'default'
+    warning: string | null
+    backupPath: string | null
+}
+
 /* ---------- 依赖工具 ---------- */
 
 export interface BookToolState {
