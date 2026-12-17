@@ -83,6 +83,10 @@ export const useBookStore = defineStore('book', () => {
             configReady.value = true
             return true
         } catch (error) {
+            enabledPageIds.value = new Set()
+            hookPageIds.value = new Set()
+            savedHookPageIds.value = new Set()
+            configWarning.value = null
             configReady.value = false
             configError.value = errorMessage(error)
             return false
