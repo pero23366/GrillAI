@@ -7,16 +7,20 @@ import ChapterCriteria from '@/components/book/chapters/ChapterCriteria.vue'
 import ChapterDeps from '@/components/book/chapters/ChapterDeps.vue'
 import ChapterHook from '@/components/book/chapters/ChapterHook.vue'
 import ChapterMine from '@/components/book/chapters/ChapterMine.vue'
+import { useBookStore } from '@/stores/book'
+import BookConfigState from '@/components/book/shell/BookConfigState.vue'
 import type { BookChapter, BookChapterKey } from '@/types/book'
+
+const book = useBookStore()
 
 // 五章顺序 = 页签顺序 = 翻页顺序
 const CHAPTERS: readonly BookChapter[] = [
-  { key: 'cover', label: '封面' },
-  { key: 'criteria', label: '判据' },
-  { key: 'deps', label: '依赖' },
-  { key: 'hook', label: 'HOOK' },
-  { key: 'mine', label: '个性化' },
-] 
+    { key: 'cover', label: '封面' },
+    { key: 'criteria', label: '判据' },
+    { key: 'deps', label: '依赖' },
+    { key: 'hook', label: 'HOOK' },
+    { key: 'mine', label: '个性化' },
+]
 
 const chapter = ref<BookChapterKey>('cover')
 // 已迁移完成的正式章节；其余章节先由 ChapterPending 占位
@@ -33,18 +37,21 @@ const atFirst = computed(() => chapterIndex.value <= 0)
 const atLast = computed(() => chapterIndex.value >= CHAPTERS.length - 1)
 const currentChapter = computed(() => CHAPTER_VIEWS[chapter.value] ?? null)
 function go(key: string) {
-  const found = CHAPTERS.find((c) => c.key === key)
-  if (!found || found.key === chapter.value) return   // 点当前章不重复渲染
-  chapter.value = found.key
+    const found = CHAPTERS.find((c) => c.key === key)
+    if (!found || found.key === chapter.value) return   // 点当前章不重复渲染
+    chapter.value = found.key
 }
 
 function step(delta: number) {
-  const next = CHAPTERS[chapterIndex.value + delta]
-  if (!next) return                                   // 首尾之外不绕回，按钮也会禁用
-  chapter.value = next.key
+    const next = CHAPTERS[chapterIndex.value + delta]
+    if (!next) return                                   // 首尾之外不绕回，按钮也会禁用
+    chapter.value = next.key
 }
 function onKeydown(e: KeyboardEvent) {
-   if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+
+    if (!book.configReady) return
+
 
     const target = e.target as HTMLElement | null
     const tag = target?.tagName?.toLowerCase() ?? ''
@@ -61,22 +68,21 @@ function onKeydown(e: KeyboardEvent) {
     }
 }
 //组件挂载后开始监听
-onMounted(() => document.addEventListener('keydown', onKeydown))
+onMounted(() => {
+    document.addEventListener('keydown', onKeydown)
+    void book.loadConfig()
+})
 //组件销毁前立刻解绑
 onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))
 
 </script>
 
 <template>
-    <BookShell
-        :chapters="CHAPTERS"
-        :current="chapter"
-        :at-first="atFirst"
-        :at-last="atLast"
-        @pick="go"
-        @prev="step(-1)"
-        @next="step(1)"
-    >
+    <BookConfigState v-if="!book.configReady" :loading="book.configLoading" :error="book.configError"
+        @retry="book.loadConfig" />
+
+    <BookShell v-else :chapters="CHAPTERS" :current="chapter" :at-first="atFirst" :at-last="atLast" @pick="go"
+        @prev="step(-1)" @next="step(1)">
         <!-- key 让换章时重新挂载，滚动位置、选中项自然回到初始 -->
         <component :is="currentChapter" :key="chapter" @navigate="go" />
     </BookShell>

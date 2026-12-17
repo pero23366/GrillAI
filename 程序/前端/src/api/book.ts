@@ -1,4 +1,7 @@
 import { httpGet, httpPut } from './request'
+import { mockFetchBookConfig,mockSaveBookCriteria, mockSaveBookHook} from '@/mock/book/config'
+
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === '1'
 
 /** 后端落盘的质疑之书配置 */
 export interface BookServerConfig {
@@ -17,6 +20,7 @@ export interface BookConfigLoadResult {
 
 /** 读取配置；文件缺失或损坏时后端会回退默认值并返回告警 */
 export function fetchBookConfig(): Promise<BookConfigLoadResult> {
+    if (USE_MOCK) return mockFetchBookConfig()
     return httpGet<BookConfigLoadResult>('/book/config')
 }
 
@@ -24,6 +28,7 @@ export function fetchBookConfig(): Promise<BookConfigLoadResult> {
 export function saveBookCriteria(
     enabledCriterionIds: string[],
 ): Promise<BookServerConfig> {
+   if (USE_MOCK) return mockSaveBookCriteria(enabledCriterionIds)
     return httpPut<BookServerConfig>('/book/criteria', {
         enabledCriterionIds,
     })
@@ -33,6 +38,7 @@ export function saveBookCriteria(
 export function saveBookHook(
     hookCriterionIds: string[],
 ): Promise<BookServerConfig> {
+    if (USE_MOCK) return mockSaveBookHook(hookCriterionIds)
     return httpPut<BookServerConfig>('/book/hook', {
         hookCriterionIds,
     })
