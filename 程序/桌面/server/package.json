@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node esbuild.config.mjs",
-    "test": "node --experimental-strip-types --test src/store.test.ts src/services/hookInstaller.test.ts"
+    "test": "node --experimental-strip-types --test src/store.test.ts src/services/hookInstaller.test.ts ../../工具/lib/book-config.test.mjs"
 
   },
   "dependencies": {
