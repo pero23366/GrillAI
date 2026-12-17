@@ -1,3 +1,7 @@
+import fs from 'node:fs'
+import path from 'node:path'
+
+
 //常量与配置约定
 export const BOOK_CONFIG_VERSION = 1
 export const BOOK_CONFIG_RELATIVE_PATH = 'book/settings.json'
@@ -90,4 +94,135 @@ export function validateBookConfig(raw, criteria) {
             hookCriterionIds,
         },
     }
+}
+
+/** 配置文件完整路径 */
+function settingsPath(dataDir) {
+    return path.join(dataDir, BOOK_CONFIG_RELATIVE_PATH)
+}
+
+/** 把损坏文件改名备份，返回备份路径 */
+function backupCorruptFile(file) {
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+    let backup = `${file}.corrupt-${stamp}`
+
+    //防止重名覆盖
+    let seq = 1
+    while (fs.existsSync(backup)) {
+        backup = `${file}.corrupt-${stamp}-${seq++}`
+    }
+
+    fs.renameSync(file, backup)
+    //返回备份
+    return backup
+}
+
+/**
+ * 读取配置。不存在返回默认配置；损坏时备份后回退默认配置并返回告警。
+ * @returns {{
+ *   config: BookConfig,
+ *   source: 'file' | 'default',
+ *   warning: string | null,
+ *   backupPath: string | null,
+ * }}
+ */
+
+export function loadBookConfig({ dataDir, criteria }) {
+    const file = settingsPath(dataDir)
+    const fallback = () => defaultBookConfig(criteria)
+
+    if (!fs.existsSync(file)) {
+        return {
+            config: fallback(),
+            source: 'default',
+            warning: null,
+            backupPath: null,
+        }
+    }
+
+    try {
+        const parsed = JSON.parse(fs.readFileSync(file, 'utf8'))
+        const checked = validateBookConfig(parsed, criteria)
+        if (!checked.ok) throw new Error(checked.errors.join('；'))
+        return {
+            config: checked.config,
+            source: 'file',
+            warning: null,
+            backupPath: null,
+        }
+    } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error)
+        let backupPath = null
+        let warning = `配置文件损坏，已回退默认配置：${reason}`
+        try {
+            backupPath = backupCorruptFile(file)
+            warning += `；损坏文件已备份到 ${backupPath}`
+        } catch (backupError) {
+            const backupReason =
+                backupError instanceof Error
+                    ? backupError.message
+                    : String(backupError)
+            warning += `；损坏文件备份失败：${backupReason}`
+        }
+        return {
+            config: fallback(),
+            source: 'default',
+            warning,
+            backupPath,
+        }
+    }
+}
+
+/** 写临时文件再替换，避免留下半截 JSON */
+function writeBookConfig({ dataDir, criteria, config }) {
+    const checked = validateBookConfig(config, criteria)
+    if (!checked.ok) {
+        throw new Error(`配置不合法：${checked.errors.join('；')}`)
+    }
+
+    const file = settingsPath(dataDir)
+    const dir = path.dirname(file)
+    const tmp = `${file}.${process.pid}.${Date.now()}.tmp`
+
+    try {
+        fs.mkdirSync(dir, { recursive: true })
+        fs.writeFileSync(tmp, `${JSON.stringify(checked.config, null, 2)}\n`, 'utf8')
+        fs.renameSync(tmp, file)
+    } catch (error) {
+        try {
+            fs.unlinkSync(tmp)
+        } catch {
+            /* 临时文件可能尚未创建 */
+        }
+        const reason = error instanceof Error ? error.message : String(error)
+        throw new Error(`保存质疑之书配置失败：${reason}`)
+    }
+
+    return checked.config
+}
+
+/** 只保存判据启用集合，保留磁盘上的 Hook 集合 */
+export function saveCriteria({ dataDir, criteria, enabledIds }) {
+    const current = loadBookConfig({ dataDir, criteria }).config
+    return writeBookConfig({
+        dataDir,
+        criteria,
+        config: {
+            ...current,
+            enabledCriterionIds: enabledIds,
+        },
+    })
+}
+
+/** 只保存 Hook 集合，不要求 id 当前处于启用状态 */
+export function saveHook({ dataDir, criteria, hookIds }) {
+    const current = loadBookConfig({ dataDir, criteria }).config
+    return writeBookConfig({
+        dataDir,
+        criteria,
+        config: {
+            ...current,
+            hookCriterionIds: hookIds,
+        },
+    })
 }
