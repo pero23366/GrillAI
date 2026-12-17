@@ -195,10 +195,32 @@ const missingInstall = computed<MissingInstall[]>(() => {
 })
 /* ---------- 动作 ---------- */
 
+/**判据载入中间态 */
+const saveSucceeded = ref(false)
+let saveSucceededTimer: ReturnType<typeof setTimeout> | null = null
+
+function clearSaveSucceededTimer() {
+    if (saveSucceededTimer) {
+        clearTimeout(saveSucceededTimer)
+        saveSucceededTimer = null
+    }
+    saveSucceeded.value = false
+}
+
 /**切换当前判据的启用状态 */
-function toggleEnabled() {
-    if (!selectedPage.value) return
-    book.toggleCriterion(selectedPage.value.id)
+async function toggleEnabled() {
+    if (!selectedPage.value || book.criterionSaving) return
+
+    clearSaveSucceededTimer()
+    const ok = await book.toggleCriterion(selectedPage.value.id)
+
+    if (!ok) return
+
+    saveSucceeded.value = true
+    saveSucceededTimer = setTimeout(() => {
+        saveSucceeded.value = false
+        saveSucceededTimer = null
+    }, 1000)
 }
 /**切换当前判据是否加入 Hook 自动检查 */
 function toggleHook() {
@@ -233,6 +255,7 @@ function copiedLabel(key: string, fallback: string): string {
 /**卸载清理监听 */
 onBeforeUnmount(() => {
     if (copyTimer) clearTimeout(copyTimer)
+    clearSaveSucceededTimer()
 })
 </script>
 
@@ -336,7 +359,8 @@ onBeforeUnmount(() => {
                         </div>
                         <div class="qb-sw-ctrl">
                             <button type="button" class="qb-tog" role="switch" :aria-checked="selectedEnabled"
-                                aria-label="判据启用" @click="toggleEnabled">
+                                :aria-busy="book.criterionSaving" :disabled="book.criterionSaving" aria-label="判据启用"
+                                @click="toggleEnabled">
                                 <span class="qb-tog-knob"></span>
                             </button>
                             <span class="qb-sw-state">
@@ -386,6 +410,26 @@ onBeforeUnmount(() => {
                     </p>
                 </div>
             </div>
+
+            <div class="qb-save-slot" aria-live="polite">
+                <p v-if="book.criterionSaving" class="qb-save-feedback is-busy" role="status">
+                    正在保存到配置…
+                </p>
+
+                <p v-else-if="book.configError" class="qb-save-feedback is-error" role="alert">
+                    保存失败：{{ book.configError }}
+                </p>
+
+                <p v-else-if="saveSucceeded" class="qb-save-feedback is-ok" role="status">
+                    已保存
+                </p>
+
+                <p v-else-if="book.configWarning" class="qb-save-feedback is-warn" role="status">
+                    {{ book.configWarning }}
+                </p>
+            </div>
+
+
 
             <!-- 启用且缺工具时给命令 -->
             <div v-for="dep in missingInstall" :key="dep.id" class="qb-dep-need">
@@ -1003,6 +1047,45 @@ onBeforeUnmount(() => {
     color: var(--qb-ink-3);
     text-wrap: pretty;
 }
+
+/* ---------- 保存反馈 ---------- */
+
+.qb-save-slot {
+    margin-top: 6px;
+}
+
+.qb-save-feedback {
+    margin: 9px 0 0;
+    padding: 7px 9px;
+    border-left: 2px solid var(--qb-rule-firm);
+    font-size: 11px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+}
+
+.qb-save-feedback.is-ok {
+    border-left-color: var(--qb-green, #3f7a52);
+    background: rgba(63, 122, 82, .07);
+    color: #2f6842;
+}
+
+.qb-save-feedback.is-busy {
+    color: var(--qb-ink-4);
+}
+
+.qb-save-feedback.is-error {
+    border-left-color: var(--qb-red);
+    background: rgba(178, 58, 46, .055);
+    color: var(--qb-red);
+}
+
+.qb-save-feedback.is-warn {
+    border-left-color: var(--qb-yellow);
+    background: rgba(138, 109, 31, .07);
+    color: var(--qb-ink-3);
+}
+
 
 /* ---------- 缺依赖提示 ---------- */
 
