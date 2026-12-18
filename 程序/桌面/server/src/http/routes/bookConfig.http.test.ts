@@ -18,10 +18,41 @@ execFileSync(
 )
 
 const BOOK = [
-    { id: 'node-only', tools: [] },
-    { id: 'need-npm', tools: ['npm'] },
-    { id: 'need-git', tools: ['git'] },
+    {
+        id: 'node-only',
+        tools: [],
+        strength: 'medium',
+        verdict: {
+            type: 'regex',
+            scope: '*.js',
+            spec: 'debugger',
+            passOn: 'no-match',
+        },
+    },
+    {
+        id: 'need-npm',
+        tools: ['npm'],
+        strength: 'strong',
+        verdict: {
+            type: 'regex',
+            scope: '*.js',
+            spec: 'eval\\(',
+            passOn: 'no-match',
+        },
+    },
+    {
+        id: 'need-git',
+        tools: ['git'],
+        strength: 'weak',
+        verdict: {
+            type: 'regex',
+            scope: '*.js',
+            spec: 'http://',
+            passOn: 'no-match',
+        },
+    },
 ]
+
 
 
 function setup(t: TestContext) {
@@ -189,4 +220,106 @@ test('HTTP 配置接口：默认读取、分别保存、持久化和 400', async
   
   const onDisk = JSON.parse(fs.readFileSync(settingsFile, 'utf8'))
   assert.deepEqual(onDisk, again.body.data.config)
+})
+
+test('体检接口按最新启用判据执行，且不受 Hook 名单影响', async (t) => {
+    const { root, dataDir, bookPath } = setup(t)
+
+    const projectPath = path.join(root, 'project')
+    fs.mkdirSync(projectPath, { recursive: true })
+    fs.writeFileSync(
+        path.join(projectPath, 'app.js'),
+        "eval(userInput)\nconst url = 'http://example.com'\n",
+        'utf8',
+    )
+
+    const base = await startServer(t, { dataDir, bookPath })
+
+    async function runReport() {
+        const created = await jsonOf(
+            await fetch(`${base}/api/reports`, {
+                method: 'POST',
+                headers: { 'content-type': 'application/json' },
+                body: JSON.stringify({ projectPath }),
+            }),
+        )
+        assert.equal(created.status, 200)
+        assert.equal(created.body.code, 0)
+
+        const report = await jsonOf(
+            await fetch(`${base}/api/reports/${created.body.data.runId}`),
+        )
+        assert.equal(report.status, 200)
+        assert.equal(report.body.code, 0)
+        return report.body.data
+    }
+
+    // 首次没有配置文件：默认只开放无需额外工具的 node-only
+    const first = await runReport()
+    assert.deepEqual(
+        first.items.map((item: { pageId: string }) => item.pageId),
+        ['node-only'],
+    )
+    assert.equal(first.summary.total, 1)
+
+    // 启用 need-npm，但 Hook 仍保留 node-only
+    const criteria = await jsonOf(
+        await fetch(`${base}/api/book/criteria`, {
+            method: 'PUT',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ enabledCriterionIds: ['need-npm'] }),
+        }),
+    )
+    assert.equal(criteria.status, 200)
+
+    const hook = await jsonOf(
+        await fetch(`${base}/api/book/hook`, {
+            method: 'PUT',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ hookCriterionIds: ['node-only'] }),
+        }),
+    )
+    assert.equal(hook.status, 200)
+
+    // 手动体检只按判据启用集合：只有 need-npm，不因 Hook 而漏掉，也不带上 node-only
+    const second = await runReport()
+    assert.deepEqual(
+        second.items.map((item: { pageId: string }) => item.pageId),
+        ['need-npm'],
+    )
+    assert.equal(second.items[0].status, 'red')
+    assert.equal(second.summary.total, 1)
+
+    // 启用名单为空：体检必须返回零条，而不是退回全量
+    const cleared = await jsonOf(
+        await fetch(`${base}/api/book/criteria`, {
+            method: 'PUT',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ enabledCriterionIds: [] }),
+        }),
+    )
+    assert.equal(cleared.status, 200)
+
+    const empty = await runReport()
+    assert.deepEqual(empty.items, [])
+    assert.equal(empty.summary.total, 0)
+
+    // 再启用两条：下一次体检立即读取最新名单，并按书页顺序返回
+    const reopened = await jsonOf(
+        await fetch(`${base}/api/book/criteria`, {
+            method: 'PUT',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+                enabledCriterionIds: ['need-git', 'need-npm'],
+            }),
+        }),
+    )
+    assert.equal(reopened.status, 200)
+
+    const third = await runReport()
+    assert.deepEqual(
+        third.items.map((item: { pageId: string }) => item.pageId),
+        ['need-npm', 'need-git'],
+    )
+    assert.equal(third.summary.total, 2)
 })
