@@ -226,3 +226,61 @@ export function saveHook({ dataDir, criteria, hookIds }) {
         },
     })
 }
+
+/**
+ * 供 Hook 使用的严格只读入口。
+ * - 不创建目录，不备份，不重命名，不修改磁盘；
+ * - 文件不存在返回 missing，由调用方按默认配置处理；
+ * - 损坏、结构非法、不可读都明确失败，不回退默认配置。
+ * @returns {{
+ *   status: 'ok',
+ *   config: BookConfig,
+ * } | {
+ *   status: 'missing',
+ * } | {
+ *   status: 'invalid' | 'unreadable',
+ *   reason: string,
+ * }}
+ */
+
+export function readBookConfigStrict({ dataDir, criteria }) {
+    const file = settingsPath(dataDir)
+    //区分“不存在”和“读不了”
+    let raw
+    try {
+        raw = fs.readFileSync(file, 'utf8')
+    } catch (error) {
+        if (error && error.code === 'ENOENT') {
+            return { status: 'missing' }
+        }
+        const reason = error instanceof Error ? error.message : String(error)
+        return {
+            status: 'unreadable',
+            reason: `无法读取配置文件（${file}）：${reason}`,
+        }
+    }
+    //解析 JSON(保证是合法 JSON)
+    let parsed
+    try {
+        parsed = JSON.parse(raw)
+    } catch (error) {
+        const reason = error instanceof Error ? error.message : String(error)
+        return {
+            status: 'invalid',
+            reason: `配置文件不是合法 JSON：${reason}`,
+        }
+    }
+    //业务校验
+    const checked = validateBookConfig(parsed, criteria)
+    if (!checked.ok) {
+        return {
+            status: 'invalid',
+            reason: `配置内容不合法：${checked.errors.join('；')}`,
+        }
+    }
+    //返回规范化配置
+    return {
+        status: 'ok',
+        config: checked.config,
+    }
+}

@@ -7,6 +7,7 @@ import path from 'node:path'
 import {
     defaultBookConfig,
     loadBookConfig,
+    readBookConfigStrict,
     saveCriteria,
     saveHook,
     validateBookConfig,
@@ -183,4 +184,128 @@ test('纯校验拒绝错误版本、非数组字段和未知 id', () => {
     )
     assert.equal(unknown.ok, false)
     assert.match(unknown.errors.join(' '), /ghost/)
+})
+
+test('严格读取：配置文件不存在时返回 missing，且不创建目录或文件', (t) => {
+    const { root, file } = setup(t)
+
+    const read = readBookConfigStrict({
+        dataDir: root,
+        criteria: CRITERIA,
+    })
+
+    assert.deepEqual(read, { status: 'missing' })
+    assert.equal(fs.existsSync(file), false)
+})
+
+test('严格读取：合法配置返回规范化后的两层名单', (t) => {
+    const { root } = setup(t)
+
+    saveCriteria({
+        dataDir: root,
+        criteria: CRITERIA,
+        enabledIds: ['need-git', 'node-only', 'node-only'],
+    })
+    saveHook({
+        dataDir: root,
+        criteria: CRITERIA,
+        hookIds: ['need-npm', 'need-git', 'need-npm'],
+    })
+
+    const read = readBookConfigStrict({
+        dataDir: root,
+        criteria: CRITERIA,
+    })
+
+    assert.deepEqual(read, {
+        status: 'ok',
+        config: {
+            version: 1,
+            enabledCriterionIds: ['node-only', 'need-git'],
+            hookCriterionIds: ['need-npm', 'need-git'],
+        },
+    })
+})
+
+test('严格读取：坏 JSON 返回 invalid，不改名、不备份、不覆盖原文件', (t) => {
+    const { root, file } = setup(t)
+    fs.mkdirSync(path.dirname(file), { recursive: true })
+    fs.writeFileSync(file, '{oops', 'utf8')
+    const entriesBefore = fs.readdirSync(path.dirname(file)).sort()
+
+    const read = readBookConfigStrict({
+        dataDir: root,
+        criteria: CRITERIA,
+    })
+
+    assert.equal(read.status, 'invalid')
+    assert.match(read.reason, /不是合法 JSON/)
+    assert.equal(fs.existsSync(file), true)
+    assert.equal(fs.readFileSync(file, 'utf8'), '{oops')
+    assert.deepEqual(fs.readdirSync(path.dirname(file)).sort(), entriesBefore)
+})
+
+test('严格读取：错误版本、未知 id、字段类型错误均返回 invalid', (t) => {
+    const cases = [
+        {
+            name: '错误版本',
+            value: {
+                version: 2,
+                enabledCriterionIds: [],
+                hookCriterionIds: [],
+            },
+            pattern: /version/,
+        },
+        {
+            name: '未知 id',
+            value: {
+                version: 1,
+                enabledCriterionIds: ['ghost'],
+                hookCriterionIds: [],
+            },
+            pattern: /ghost/,
+        },
+        {
+            name: '字段类型错误',
+            value: {
+                version: 1,
+                enabledCriterionIds: 'node-only',
+                hookCriterionIds: [],
+            },
+            pattern: /enabledCriterionIds/,
+        },
+    ]
+
+    for (const item of cases) {
+        const { root, file } = setup(t)
+        fs.mkdirSync(path.dirname(file), { recursive: true })
+        const raw = JSON.stringify(item.value)
+        fs.writeFileSync(file, raw, 'utf8')
+
+        const read = readBookConfigStrict({
+            dataDir: root,
+            criteria: CRITERIA,
+        })
+
+        assert.equal(read.status, 'invalid', item.name)
+        assert.match(read.reason, item.pattern, item.name)
+        // 严格读取不得修复、重写或备份配置
+        assert.equal(fs.readFileSync(file, 'utf8'), raw)
+        assert.deepEqual(fs.readdirSync(path.dirname(file)), ['settings.json'])
+    }
+})
+
+test('严格读取：路径存在但无法作为文件读取时返回 unreadable', (t) => {
+    const { root, file } = setup(t)
+    // 把 settings.json 建成目录，读取时必然失败，但不是 ENOENT
+    fs.mkdirSync(file, { recursive: true })
+
+    const read = readBookConfigStrict({
+        dataDir: root,
+        criteria: CRITERIA,
+    })
+
+    assert.equal(read.status, 'unreadable')
+    assert.ok(read.reason)
+    assert.equal(fs.statSync(file).isDirectory(), true)
 })
