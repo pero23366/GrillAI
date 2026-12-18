@@ -19,7 +19,10 @@ const DEFAULT_BOOK = BOOK_CANDIDATES.find((p) => fs.existsSync(p)) ?? BOOK_CANDI
 //parseArgs 存在的意义：让同一个脚本，被不同的人、以不同的方式调用，是目录级别
 function parseArgs(argv) {
 
-  const args = { project: '.', book: DEFAULT_BOOK, json: false }
+  const args = {
+    project: '.', book: DEFAULT_BOOK, json: false, only: null,
+    onlyParseError: null,
+  }
 
   for (let i = 0; i < argv.length; i++) {
     const key = argv[i]
@@ -29,6 +32,24 @@ function parseArgs(argv) {
     //不同页码
     else if (key === '--json') args.json = true
     //记录命中结果
+
+    //把命令行参数解析进 args.only
+    //支持两种写法
+    //写法 1：--only=sec-hardcoded-key
+    else if (key === '--json') args.json = true
+    //写法 2：--only sec-hardcoded-key
+    //只检查指定判据；--only= 表示明确空名单
+    else if (key === '--only') {
+      const value = argv[++i]
+      if (value === undefined || value.startsWith('--')) {
+        args.onlyParseError = '--only 后必须提供判据 id，空名单请使用 --only='
+      } else {
+        args.only = value
+      }
+    }
+    else if (key.startsWith('--only=')) {
+      args.only = key.slice('--only='.length)
+    }
   }
   return args
 }
@@ -123,7 +144,7 @@ function runCommand(verdict, projectRoot) {
 
 
 //结果可视化
-function judgeRegex(verdict, hits,targetCount) {
+function judgeRegex(verdict, hits, targetCount) {
   if (targetCount === 0) return 'yellow'
   if (verdict.passOn === 'no-match') return hits.length === 0 ? 'green' : 'red'
   return 'yellow'
@@ -157,7 +178,7 @@ function judgeCommand(verdict, r) {
 
 
 function shouldBlock(status) {
-  return status === 'red' 
+  return status === 'red'
 }
 //--json 模式下，出错也要输出合法 JSON
 function fail(msg, jsonMode) {
@@ -192,6 +213,31 @@ function main() {
 
   const pages = JSON.parse(fs.readFileSync(bookPath, 'utf8'))
 
+  //解析错误直接失败
+  if (args.onlyParseError) {
+    fail(args.onlyParseError, args.json)
+  }
+  //默认选全部
+  let selectedPages = pages
+  //只有传了 --only 才过滤
+  if (args.only !== null) {
+    const ids = args.only === ''
+      ? []
+      : [...new Set(args.only.split(',').map((id) => id.trim()).filter(Boolean))]
+    //校验未知判据
+    const knownIds = new Set(pages.map((page) => page.id))
+    const unknownIds = ids.filter((id) => !knownIds.has(id))
+
+    if (unknownIds.length > 0) {
+      fail('--only 包含未知判据：' + unknownIds.join('、'), args.json)
+    }
+    //按书中顺序过滤
+    const chosen = new Set(ids)
+    // 保持书中的顺序，不受参数顺序和重复项影响
+    selectedPages = pages.filter((page) => chosen.has(page.id))
+  }
+
+
   // console.log('OK 执行器就绪')
   // console.log('   项目 :', projectRoot)
   // console.log('   书   :', bookPath)
@@ -203,7 +249,7 @@ function main() {
   //对应工具匹配对对应功能
   //hook要求纯JSON，必须完整输出
   const results = []
-  for (const page of pages) {
+  for (const page of selectedPages) {
 
     const v = page.verdict
     const strength = page.strength ?? 'medium'
