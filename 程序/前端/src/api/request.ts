@@ -43,3 +43,6 @@ export const httpGet = <T>(url:string,params?: Record<string,unknown>)=>
 
 export const httpPost=<T>(url:string,body?:unknown)=>
     http.post<T>(url,body).then((r)=>r.data)
+
+export const httpPut = <T>(url: string, body?: unknown) =>
+    http.put<T>(url, body).then((r) => r.data)

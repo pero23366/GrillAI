@@ -15,6 +15,7 @@ export type Config = {
   hookNode: string
   toolsDir: string
   dataDir: string
+  bookPath: string
 }
 
 export function loadConfig(): Config {
@@ -25,6 +26,7 @@ export function loadConfig(): Config {
       'data-dir': { type: 'string' },
       'hook-node': { type: 'string' },
       port: { type: 'string', default: '5000' },
+      'book': { type: 'string' },
     },
     allowPositionals: true,
   })
@@ -40,8 +42,24 @@ export function loadConfig(): Config {
 
   const dataDir = path.resolve(
     values['data-dir'] ??
-      path.join(process.env.APPDATA ?? process.cwd(), 'GrillAI', '数据')
+    path.join(process.env.APPDATA ?? process.cwd(), 'GrillAI', '数据')
   )
+
+  // 判据书路径：打包态在 tools 同级 book，开发态在仓库数据目录。
+  const bookPath = path.resolve(
+    values.book ??
+    firstExisting([
+      path.resolve(toolsDir, '../book/tier1.json'),
+      path.resolve(toolsDir, '../../数据/book/tier1.json'),
+    ]),
+  )
+
+  if (!fs.existsSync(bookPath) || !fs.statSync(bookPath).isFile()) {
+    throw new Error(
+      `找不到判据书 tier1.json：${bookPath}；可用 --book 指定书源路径`,
+    )
+  }
+
 
   return {
     port: Number(values.port),
@@ -51,5 +69,6 @@ export function loadConfig(): Config {
     hookNode: values['hook-node'] ?? values.node!,
     toolsDir,
     dataDir,
+    bookPath,
   }
 }

@@ -1,4 +1,12 @@
 import { build } from 'esbuild'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+
+const HERE = path.dirname(fileURLToPath(import.meta.url))
+const TOOLS_SOURCE = path.resolve(HERE, '../../工具')
+const TOOLS_RUNTIME = path.resolve(HERE, '../resources/tools')
 
 await build({
   entryPoints: ['src/index.ts'],
@@ -21,3 +29,24 @@ await build({
     ].join('\n'),
   },
 })
+
+/**
+ * 运行时只带脚本和共享模块，不带测试、隐藏临时文件。
+ * 例如 hook/.spike-xxx 不应该被打包。
+ */
+function includeRuntimeFile(source) {
+  const relative = path.relative(TOOLS_SOURCE, source)
+  if (!relative) return true
+
+  const parts = relative.split(path.sep)
+  return parts.every(
+    (part) => !part.startsWith('.') && !part.endsWith('.test.mjs'),
+  )
+}
+// 先清空旧副本，避免已删除或改名的旧文件继续留在运行时目录
+fs.rmSync(TOOLS_RUNTIME, { recursive: true, force: true })
+fs.cpSync(TOOLS_SOURCE, TOOLS_RUNTIME, {
+  recursive: true,
+  filter: includeRuntimeFile,
+})
+console.log(`已同步工具目录：${TOOLS_SOURCE} → ${TOOLS_RUNTIME}`)

@@ -11,7 +11,7 @@ export type HookApplyResult = {
 }
 
 // 对应 C# 的 JsonException：控制器靠它区分"文件坏了我没敢动"(400) 和"写盘失败"(500)
-export class JsonError extends Error {}
+export class JsonError extends Error { }
 
 // C# 有 JsonObject 强类型；这里用 any 换可读性，边界由 isObj/parseJson 收口
 type JsonObj = Record<string, any>
@@ -39,11 +39,24 @@ function stopsOf(root: JsonObj): any[] | null {
   return Array.isArray(hooks.Stop) ? hooks.Stop : null
 }
 
-// 只认 command 里含 grill-stop.mjs 的那条，别人的 hook 一条都不算
-function hasOurHook(root: JsonObj): boolean {
-  return (stopsOf(root) ?? []).some((g) =>
-    Array.isArray(g?.hooks) && g.hooks.some((c: any) => hasMarker(c?.command)))
+// 收集所有属于我们的 hook 命令；别人的 hook 不算
+function ourCommands(root: JsonObj): string[] {
+  const commands: string[] = []
+  for (const group of stopsOf(root) ?? []) {
+    if (!Array.isArray(group?.hooks)) continue
+    for (const item of group.hooks) {
+      if (hasMarker(item?.command)) commands.push(item.command)
+    }
+  }
+  return commands
 }
+
+// 只有恰好一条且参数完全一致，才算已经安装到当前版本
+function hasExactOurHook(root: JsonObj, command: string): boolean {
+  const commands = ourCommands(root)
+  return commands.length === 1 && commands[0] === command
+}
+
 
 // 【倒着删】正着删会让后面的索引前移，跳过下一条
 function removeOurHook(root: JsonObj): boolean {
@@ -89,8 +102,28 @@ function deepEqual(a: any, b: any): boolean {
 
 const targetOf = (projectPath: string) => path.join(projectPath, '.codebuddy', 'settings.json')
 
-export function createHookInstaller(nodeExe: string, toolsDir: string) {
+export function createHookInstaller(
+  nodeExe: string,
+  toolsDir: string,
+  dataDir: string,
+  bookPath: string,
+) {
   const scriptPath = path.join(toolsDir, 'hook', 'grill-stop.mjs')
+  const resolvedDataDir = path.resolve(dataDir)
+  const resolvedBookPath = path.resolve(bookPath)
+
+  const toCommandPath = (value: string) => value.replace(/\\/g, '/')
+  const quote = (value: string) => `"${toCommandPath(value)}"`
+
+  // 显式传目录与书源，Hook 不再靠 APPDATA 和工作目录猜路径
+  const command = [
+    quote(nodeExe),
+    quote(scriptPath),
+    '--data-dir',
+    quote(resolvedDataDir),
+    '--book',
+    quote(resolvedBookPath),
+  ].join(' ')
 
   function insertOurHook(root: JsonObj): void {
     // 三态分开处理：没有就建、是对象就用、是别的东西就拒绝（硬覆盖会吃掉用户写错的配置）
@@ -105,8 +138,7 @@ export function createHookInstaller(nodeExe: string, toolsDir: string) {
     hooks.Stop.push({
       hooks: [{
         type: 'command',
-        // 正斜杠：JSON 里不用转义，node 在 Windows 上也认
-        command: `"${nodeExe.replace(/\\/g, '/')}" "${scriptPath.replace(/\\/g, '/')}"`,
+        command,
       }],
     })
   }
@@ -116,10 +148,14 @@ export function createHookInstaller(nodeExe: string, toolsDir: string) {
     const before = fs.existsSync(target) ? readText(target) : ''
     // 空文件当"还不存在"；有内容但解析不了直接抛，绝不能当空对象写回去
     const root = before.trim() ? parseJson(before, 'settings.json') : {}
-    if (hasOurHook(root)) {
+    if (hasExactOurHook(root, command)) {
       return { target, before, after: before, willChange: false, alreadyInstalled: true }
     }
+
+    // 旧版命令或重复安装：先删掉所有旧条目，再写入当前命令
+    removeOurHook(root)
     insertOurHook(root)
+    
     return {
       target, before, after: JSON.stringify(root, null, 2),
       willChange: true, alreadyInstalled: false,

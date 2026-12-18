@@ -1,17 +1,22 @@
 /* =========================================================
-   质疑之书 · 状态仓库（当前全部为内存状态）
-   刷新页面会恢复初始演示数据。
+   质疑之书 · 状态仓库
+   判据启用 / Hook 选择来自桌面 server 配置；
+   工具状态、体检结果、提醒仍为演示状态。
    ========================================================= */
+
 
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import {
     BOOK_PAGES,
-    INITIAL_ENABLED_IDS,
-    INITIAL_HOOK_IDS,
     INITIAL_REMINDERS,
     INITIAL_TOOLS,
 } from '@/mock/book/book'
+import {
+    fetchBookConfig,
+    saveBookCriteria,
+    saveBookHook,
+} from '@/api/book'
 import type {
     BookPage,
     BookReminder,
@@ -36,9 +41,24 @@ export const useBookStore = defineStore('book', () => {
         return pages.find((page) => page.id === id)
     }
 
+    /* ---------- 配置加载状态 ---------- */
+
+    const configReady = ref(false)
+    const configLoading = ref(false)
+    const configError = ref<string | null>(null)
+    const configWarning = ref<string | null>(null)
+    const criterionSaving = ref(false)
+    const hookSaving = ref(false)
+
+    function errorMessage(error: unknown): string {
+        return error instanceof Error && error.message
+            ? error.message
+            : '请求失败，请重试'
+    }
+
     /* ---------- 判据开关 ---------- */
 
-    const enabledPageIds = ref<Set<string>>(new Set(INITIAL_ENABLED_IDS))
+    const enabledPageIds = ref<Set<string>>(new Set())
 
     const enabledPages = computed(() =>
         pages.filter((page) => enabledPageIds.value.has(page.id)),
@@ -48,26 +68,75 @@ export const useBookStore = defineStore('book', () => {
         return enabledPageIds.value.has(id)
     }
 
+    /** 启动或重试时从后端读取配置 */
+    async function loadConfig(): Promise<boolean> {
+        if (configLoading.value) return false
+        configLoading.value = true
+        configError.value = null
+
+        try {
+            const loaded = await fetchBookConfig()
+            enabledPageIds.value = new Set(loaded.config.enabledCriterionIds)
+            hookPageIds.value = new Set(loaded.config.hookCriterionIds)
+            savedHookPageIds.value = new Set(loaded.config.hookCriterionIds)
+            configWarning.value = loaded.warning
+            configReady.value = true
+            return true
+        } catch (error) {
+            enabledPageIds.value = new Set()
+            hookPageIds.value = new Set()
+            savedHookPageIds.value = new Set()
+            configWarning.value = null
+            configReady.value = false
+            configError.value = errorMessage(error)
+            return false
+        } finally {
+            configLoading.value = false
+        }
+    }
+
     /**
-     * 切换判据启用。
-     * 关闭时不动 Hook 选择：重新启用后恢复原来的勾选；
-     * 判据本身不删除，只是不再进入任何检查。
-     */
-    function toggleCriterion(id: string) {
-        if (!findPage(id)) return
-        const next = new Set(enabledPageIds.value)
+        * 切换判据启用。
+        * 先反映到界面，立即 PUT 保存；失败回滚到请求前状态。
+        */
+    async function toggleCriterion(id: string): Promise<boolean> {
+        if (!configReady.value || criterionSaving.value || !findPage(id)) {
+            return false
+        }
+
+        //原子读写
+        const previous = enabledPageIds.value
+        const next = new Set(previous)
         if (next.has(id)) next.delete(id)
         else next.add(id)
+
         enabledPageIds.value = next
+        criterionSaving.value = true
+        configError.value = null
+
+        try {
+            const saved = await saveBookCriteria([...next])
+            enabledPageIds.value = new Set(saved.enabledCriterionIds)
+            // 只更新已保存的 Hook；保留用户尚未点确定的 Hook 草稿
+            savedHookPageIds.value = new Set(saved.hookCriterionIds)
+            configWarning.value = null
+            return true
+        } catch (error) {
+            enabledPageIds.value = previous
+            configError.value = errorMessage(error)
+            return false
+        } finally {
+            criterionSaving.value = false
+        }
     }
 
     /* ---------- Hook 开关 ---------- */
 
     /** 用户在 HOOK 章勾选的名单（含尚未保存的草稿） */
-    const hookPageIds = ref<Set<string>>(new Set(INITIAL_HOOK_IDS))
+    const hookPageIds = ref<Set<string>>(new Set())
 
     /** 上次点“确定”保存的名单，只用来判断是否有未保存改动 */
-    const savedHookPageIds = ref<Set<string>>(new Set(INITIAL_HOOK_IDS))
+    const savedHookPageIds = ref<Set<string>>(new Set())
 
     function isHookEnabled(id: string): boolean {
         return hookPageIds.value.has(id)
@@ -108,11 +177,35 @@ export const useBookStore = defineStore('book', () => {
         return false
     })
 
-    function saveHook() {
-        savedHookPageIds.value = new Set(hookPageIds.value)
+    /**
+        * 只有点“确定”才保存 Hook 草稿。
+        * 失败时保留草稿与未保存状态，方便重试。
+        */
+
+
+    async function saveHook(): Promise<boolean> {
+        if (!configReady.value || hookSaving.value) return false
+
+        hookSaving.value = true
+        configError.value = null
+
+
+        try {
+            const saved = await saveBookHook([...hookPageIds.value])
+            enabledPageIds.value = new Set(saved.enabledCriterionIds)
+            hookPageIds.value = new Set(saved.hookCriterionIds)
+            savedHookPageIds.value = new Set(saved.hookCriterionIds)
+            configWarning.value = null
+            return true
+        } catch (error) {
+            configError.value = errorMessage(error)
+            return false
+        } finally {
+            hookSaving.value = false
+        }
     }
 
-      /* ---------- 依赖工具 ---------- */
+    /* ---------- 依赖工具 ---------- */
 
     const tools = ref<BookToolState[]>(
         INITIAL_TOOLS.map((tool) => ({ ...tool })),
@@ -167,7 +260,7 @@ export const useBookStore = defineStore('book', () => {
         }
     }
 
-        /* ---------- 个性化提醒 ---------- */
+    /* ---------- 个性化提醒 ---------- */
 
     const reminders = ref<BookReminder[]>(
         INITIAL_REMINDERS.map((item) => ({ ...item })),
@@ -252,7 +345,7 @@ export const useBookStore = defineStore('book', () => {
         reminder.enabled = !reminder.enabled
     }
 
-      /** 移除提醒；如果删的是当前选中项，选相邻项，列表为空则清空选中 */
+    /** 移除提醒；如果删的是当前选中项，选相邻项，列表为空则清空选中 */
     function removeReminder(id: string) {
         const index = reminders.value.findIndex((item) => item.id === id)
         if (index < 0) return
@@ -308,5 +401,15 @@ export const useBookStore = defineStore('book', () => {
         saveCriterionAsReminder,
         toggleReminder,
         removeReminder,
+
+        // 配置加载
+        configReady,
+        configLoading,
+        configError,
+        configWarning,
+        criterionSaving,
+        hookSaving,
+        loadConfig,
+
     }
 })
