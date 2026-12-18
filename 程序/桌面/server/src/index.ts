@@ -20,7 +20,7 @@ app.use(cors())
 app.use(express.json({ limit: '1mb' }))
 
 const store = createStore(cfg.dataDir)
-const runner = createRunner(cfg.nodeExe, cfg.toolsDir)
+const runner = createRunner(cfg.nodeExe, cfg.toolsDir,cfg.bookPath)
 const bookConfigService = createBookConfigService({
   dataDir: cfg.dataDir,
   bookPath: cfg.bookPath,
@@ -30,7 +30,7 @@ app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', time: new Date().toISOString() })
 })
 
-app.use('/api/reports', reportsRouter({ store, runner }))
+app.use('/api/reports', reportsRouter({ store, runner,bookConfig: bookConfigService  }))
 
 app.use('/api/book', bookConfigRouter({ service: bookConfigService }))
 
