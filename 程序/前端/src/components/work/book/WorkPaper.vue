@@ -16,6 +16,9 @@ const props = defineProps<{
   reportLabel: string
   note: string
   summary: ReportSummary  // 1 红 2 黄 7 绿 —— 来自 report.json，不在这里编
+  autoCheckCount: number | null
+  autoCheckLoading: boolean
+  autoCheckError: string | null
 }>()
 
 const emit = defineEmits<{
@@ -49,20 +52,60 @@ function onScroll() {
   <section class="bk-body wk-body" :class="`st-${status}`">
     <p class="wk-eyebrow">WORK · 会话 {{ sessionId }}</p>
 
-    <!-- 任务不是标题：底下永远留一条写字线，运行中只变只读 -->
-    <input class="wk-task" :value="task" :readonly="!editable" placeholder="例：写一个 .txt 文本，里面写“写入成功”" spellcheck="false"
-      autocomplete="off" aria-label="这一页的活" @input="emit('update:task', ($event.target as HTMLInputElement).value)" />
-
-    <p class="wk-meta">{{ path }} · 起于 {{ startedAt }} · 共查 <b>{{ summary.total }}</b> 条</p>
-
+        <!-- 先选项目：确定在哪做 -->
     <div class="wk-path">
       <span class="wk-path-l">项目</span>
-      <input class="wk-path-in" :value="path" :readonly="!editable" placeholder="例：D:\code\my-app" spellcheck="false"
-        autocomplete="off" aria-label="项目目录" @input="emit('update:path', ($event.target as HTMLInputElement).value)" />
-      <!-- 第 9 步接 dialog:pick-folder 后去掉 disabled。现在点了也没有目录可挑，
-           宁可灰着也不假装能用 -->
-      <button class="wk-ghost" type="button" disabled title="桌面版才能选目录">选择文件夹</button>
+      <input
+        class="wk-path-in"
+        :value="path"
+        :readonly="!editable"
+        placeholder="例：D:\code\my-app"
+        spellcheck="false"
+        autocomplete="off"
+        aria-label="项目目录"
+        @input="emit('update:path', ($event.target as HTMLInputElement).value)"
+      />
+      <!-- 第 9 步接 dialog:pick-folder 后去掉 disabled -->
+      <button class="wk-ghost" type="button" disabled title="桌面版才能选目录">
+        选择文件夹
+      </button>
     </div>
+
+    <!-- 再选检查方式并写任务：左边选 Hook，右边写要做什么 -->
+    <div class="wk-task-row">
+      <RouterLink
+        class="wk-hook-pick"
+        to="/book?chapter=hook"
+        :title="autoCheckError ?? '去质疑之书选择收工自动检查的判据'"
+      >
+        <span class="wk-hook-k">选 Hook</span>
+        <span class="wk-hook-v">
+          <template v-if="autoCheckLoading">读取中…</template>
+          <template v-else-if="autoCheckCount !== null">
+            自动查 {{ autoCheckCount }} 条
+          </template>
+          <template v-else>未读取</template>
+        </span>
+      </RouterLink>
+
+      <!-- 任务不是标题：底下永远留一条写字线，运行中只变只读 -->
+      <input
+        class="wk-task"
+        :value="task"
+        :readonly="!editable"
+        placeholder="例：写一个 .txt 文本，里面写“写入成功”"
+        spellcheck="false"
+        autocomplete="off"
+        aria-label="这一页的活"
+        @input="emit('update:task', ($event.target as HTMLInputElement).value)"
+      />
+    </div>
+
+    <!-- 项目已经在上面显示，这里不再重复路径 -->
+    <p class="wk-meta">
+      起于 {{ startedAt }} · 共查 <b>{{ summary.total }}</b> 条
+    </p>
+
 
     <p v-if="formError" class="wk-err">{{ formError }}</p>
 
@@ -73,9 +116,18 @@ function onScroll() {
 
     <!-- 规矩只在新会话出现：它写的是"我承诺什么"，跑起来就不该还占着纸 -->
     <dl class="wk-pact">
-      <div><dt>目录</dt><dd>只在这个目录里动 · 不接收任意命令，也不接收任意可执行文件路径</dd></div>
-      <div><dt>收工</dt><dd>退出即跑 {{ summary.total }} 条判据 · 数字进报告 · 关掉窗口还能读</dd></div>
-      <div><dt>停止</dt><dd>收整个进程树 · 不留端口 · 不留半截会话</dd></div>
+      <div>
+        <dt>目录</dt>
+        <dd>只在这个目录里动 · 不接收任意命令，也不接收任意可执行文件路径</dd>
+      </div>
+      <div>
+        <dt>收工</dt>
+        <dd>退出即跑 {{ summary.total }} 条判据 · 数字进报告 · 关掉窗口还能读</dd>
+      </div>
+      <div>
+        <dt>停止</dt>
+        <dd>收整个进程树 · 不留端口 · 不留半截会话</dd>
+      </div>
     </dl>
 
     <div class="wk-out-head">

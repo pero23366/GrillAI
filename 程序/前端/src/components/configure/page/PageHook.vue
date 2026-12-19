@@ -157,7 +157,6 @@ async function doRemove() {
 
 
     <h2 id="configMethod">两种装法</h2>
-    <h2>两种装法</h2>
     <div class="cfg-tbl">
       <div class="tr hd">
         <div class="th"></div>

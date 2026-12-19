@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, onMounted } from 'vue'
 import WorkCover from '@/components/work/book/WorkCover.vue'
 import { useWorkSession } from '@/composables/useWorkSession'
 import { RUN_STATE, WORK_STEPS, sayWithSummary, noteWithTotal } from '@/mock/work/work'
@@ -12,6 +12,7 @@ import { buildReportView, compareChecks, type ReportView, type RunComparison, } 
 import { readChecks } from '@/api/checks'
 import { hasAgent } from '@/api/agent'
 import { DEMO_FIRST, DEMO_FINAL } from '@/mock/work/check'
+import { fetchBookConfig } from '@/api/book'
 import type { ReportSummary } from '@/types/report'
 
 const beforeView = ref<ReportView | null>(null)
@@ -24,6 +25,33 @@ const reportNote = ref<string | null>(null)   // 读不到的原因
 const reading = ref(false)
 // 能力判断看桥，不看壳：桌面壳在，但 preload 没装好时，这里也不能开工
 const desktop = hasAgent()
+
+/** 写作页只读摘要：已启用判据 ∩ 已保存 Hook，不读取 Hook 草稿 */
+const autoCheckCount = ref<number | null>(null)
+const autoCheckLoading = ref(true)
+const autoCheckError = ref<string | null>(null)
+
+async function loadAutoCheckSummary() {
+  autoCheckLoading.value = true
+  autoCheckError.value = null
+
+  try {
+    const loaded = await fetchBookConfig()
+    const hookIds = new Set(loaded.config.hookCriterionIds)
+    autoCheckCount.value = loaded.config.enabledCriterionIds.filter((id) =>
+      hookIds.has(id),
+    ).length
+  } catch (error) {
+    // 读不到就显示未读取，不拿旧的条数或演示数字冒充当前设置
+    autoCheckCount.value = null
+    autoCheckError.value =
+      error instanceof Error && error.message
+        ? error.message
+        : '读取 Hook 设置失败'
+  } finally {
+    autoCheckLoading.value = false
+  }
+}
 
 
 const {
@@ -48,10 +76,16 @@ async function loadChecks() {
   reading.value = false
 }
 
+// 写作页每次进入都会重新挂载；从质疑之书回来时重新读取最新配置
+onMounted(() => {
+  void loadAutoCheckSummary()
+})
+
+
 // 收工时读一次；点 05 再读一次（复判可能刚落盘，缓存会读到旧的）
 watch(status, (s) => {
   if (s === 'exited') void loadChecks()
-  if (s === 'running') {  
+  if (s === 'running') {
     // 新一轮开始：旧的两份报告都作废，不拿上一次的绿冒充这一次的绿
     beforeView.value = null
     afterView.value = null
@@ -128,10 +162,12 @@ function onPick(key: (typeof WORK_STEPS)[number]['key']) {
 
         <WorkPaper v-if="status !== 'report'" :status="status" :session-id="session.sessionId" v-model:task="draft.task"
           v-model:path="draft.projectPath" :started-at="session.startedAt" :editable="editable" :lines="lines"
-          :form-error="formError" :report-label="reportLabel" :note="note" :summary="summary" @start="start"
-          @stop="stop" @again="again" @report="openReport" />
+          :form-error="formError" :report-label="reportLabel" :note="note" :summary="summary"
+          :auto-check-count="autoCheckCount" :auto-check-loading="autoCheckLoading" :auto-check-error="autoCheckError"
+          @start="start" @stop="stop" @again="again" @report="openReport" />
 
-        <WorkReport v-else-if="beforeView" :before="beforeView" :after="afterView" :comparison="comparison" @back="back" />
+        <WorkReport v-else-if="beforeView" :before="beforeView" :after="afterView" :comparison="comparison"
+          @back="back" />
 
         <!-- 读不到：说清楚是"没记录"，不是"全部通过"。这是 hook 没装/没触发时的唯一诚实说法 -->
         <section v-else class="bk-body wk-body wk-rep">
