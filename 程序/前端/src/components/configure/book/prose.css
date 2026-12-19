@@ -302,36 +302,6 @@
     background: #fff;
 }
 
-/* =========================================================
-   依赖行：勾选 + 卸载
-   ========================================================= */
-
-/* 四列变体：复选框 / 名字 / 说明 / 状态 */
-.cfg-list.cols-check>div {
-    grid-template-columns: 15px 96px 1fr auto;
-    align-items: start;
-    /* 说明换行时，勾选框留在第一行 */
-}
-
-.cfg-check {
-    width: 14px;
-    height: 14px;
-    margin: 4px 0 0;
-    /* 和首行文字对齐，不是和整块居中 */
-    accent-color: var(--ink);
-    /* 勾上是深墨色，不是浏览器蓝 */
-    cursor: pointer;
-}
-
-/* 没勾的行：整行退到背景里，一眼看出「这条不算」 */
-.cfg-list.cols-check>div.off dt,
-.cfg-list.cols-check>div.off dd {
-    color: var(--ink-4);
-    text-decoration: line-through;
-    text-decoration-thickness: 1px;
-    text-decoration-color: rgba(28, 27, 25, .25);
-}
-
 .cfg-list.cols-3>div {
     grid-template-columns: 96px 1fr auto;
 }
@@ -351,11 +321,19 @@
 
 /* ===== 721–1000：书壳收窄，别把纸挤死 ===== */
 @media (min-width: 721px) and (max-width: 1080px) {
-    /* 封面留白随壳变窄：这是页面的事 */
-    .cfg-cover { padding: 32px 18px 26px 22px; }
 
-    .cfg-cover-title { font-size: 21px; }
-    .cfg-cover-rule { margin: 16px 0 20px; }
+    /* 封面留白随壳变窄：这是页面的事 */
+    .cfg-cover {
+        padding: 32px 18px 26px 22px;
+    }
+
+    .cfg-cover-title {
+        font-size: 21px;
+    }
+
+    .cfg-cover-rule {
+        margin: 16px 0 20px;
+    }
 
     .cfg-toc button {
         grid-template-columns: 22px 1fr auto;
@@ -363,7 +341,10 @@
         padding: 11px 8px 11px 10px;
         margin-left: -10px;
     }
-    .cfg-toc .t { font-size: 14px; }
+
+    .cfg-toc .t {
+        font-size: 14px;
+    }
 
     .cfg-quote {
         margin-top: 30px;
@@ -375,6 +356,7 @@
         grid-template-columns: 96px 1fr;
         gap: 14px;
     }
+
     .cfg-tbl .tr {
         grid-template-columns: 72px 1fr 1fr;
         gap: 12px;
@@ -387,16 +369,6 @@
     .cfg-list>div {
         grid-template-columns: 1fr;
         gap: 3px;
-    }
-
-    /* 名字/说明上下排 */
-    .cfg-list.cols-check>div {
-        grid-template-columns: 15px 1fr;
-    }
-
-    .cfg-list.cols-check>div>dt,
-    .cfg-list.cols-check>div>dd {
-        grid-column: 2;
     }
 
     .cfg-list.cols-3>div {
