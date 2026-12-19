@@ -7,6 +7,8 @@ export interface HookPlan {
   after: string            // 合并之后的内容
   willChange: boolean
   alreadyInstalled: boolean
+  corrupt?: boolean        // 原文件无法解析或结构异常，需要明确确认才能覆盖
+  parseError?: string | null // 损坏原因，用于界面提示
 }
 
 export interface HookApplyResult {

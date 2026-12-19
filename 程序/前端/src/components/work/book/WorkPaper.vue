@@ -19,12 +19,14 @@ const props = defineProps<{
   autoCheckCount: number | null
   autoCheckLoading: boolean
   autoCheckError: string | null
+  hookSetupRequired: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'update:task', v: string): void
   (e: 'update:path', v: string): void
   (e: 'start'): void
+  (e: 'setupHook'): void
   (e: 'stop'): void
   (e: 'again'): void
   (e: 'report'): void
@@ -107,8 +109,17 @@ function onScroll() {
     </p>
 
 
-    <p v-if="formError" class="wk-err">{{ formError }}</p>
+     <p v-if="formError" class="wk-err">{{ formError }}</p>
 
+    <div v-if="hookSetupRequired" class="wk-hook-setup-row">
+      <button
+        class="wk-link wk-hook-setup"
+        type="button"
+        @click="emit('setupHook')"
+      >
+        去配置页安装收工 Hook →
+      </button>
+    </div>
     <div class="wk-actions">
       <button class="wk-btn" type="button" @click="emit('start')">开始</button>
       <span class="wk-hint">codebuddy · 非交互 · 只在这个目录里动</span>

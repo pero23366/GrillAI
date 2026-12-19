@@ -14,8 +14,11 @@ import { hasAgent } from '@/api/agent'
 import { DEMO_FIRST, DEMO_FINAL } from '@/mock/work/check'
 import { fetchBookConfig } from '@/api/book'
 import type { ReportSummary } from '@/types/report'
+import { useRouter } from 'vue-router'
+import { writeProject } from '@/utils/projectPath'
 
 const beforeView = ref<ReportView | null>(null)
+const router = useRouter()
 const afterView = ref<ReportView | null>(null)
 const comparison = ref<RunComparison | null>(null)
 // 兼容旧 WorkReport：它现在只收一份 view，这里先给它“最新那份”。
@@ -25,6 +28,27 @@ const reportNote = ref<string | null>(null)   // 读不到的原因
 const reading = ref(false)
 // 能力判断看桥，不看壳：桌面壳在，但 preload 没装好时，这里也不能开工
 const desktop = hasAgent()
+
+const WORK_TASK_KEY = 'grill.workTask'
+
+/** 去配置页之前保存当前任务，返回写作页时继续保留 */
+function saveWorkTask() {
+  try {
+    sessionStorage.setItem(WORK_TASK_KEY, draft.task)
+  } catch {
+    // 存不了不影响跳转；项目路径仍由 writeProject 处理
+  }
+}
+
+function restoreWorkTask() {
+  try {
+    const saved = sessionStorage.getItem(WORK_TASK_KEY)
+    if (saved !== null && !draft.task) draft.task = saved
+  } catch {
+    // 隐私模式或存储被禁用时，忽略即可
+  }
+}
+
 
 /** 写作页只读摘要：已启用判据 ∩ 已保存 Hook，不读取 Hook 草稿 */
 const autoCheckCount = ref<number | null>(null)
@@ -56,7 +80,7 @@ async function loadAutoCheckSummary() {
 
 const {
   draft, status, steps, folio, say: sayBase, note: noteBase, session, lines, exitLabel, clockText,
-  editable, formError, reportLabel, start, stop, again, openReport, back,
+  editable, formError, hookSetupRequired, reportLabel, start, stop, again, openReport, back,
 } = useWorkSession()
 async function loadChecks() {
   reading.value = true
@@ -78,8 +102,23 @@ async function loadChecks() {
 
 // 写作页每次进入都会重新挂载；从质疑之书回来时重新读取最新配置
 onMounted(() => {
+  restoreWorkTask()
   void loadAutoCheckSummary()
 })
+
+function goHookSetup() {
+  const path = draft.projectPath.trim()
+
+  // 配置页 Hook 读取的是 sessionStorage 中的项目路径
+  if (path) writeProject(path)
+  saveWorkTask()
+
+  void router.push({
+    name: 'configure',
+    params: { tab: 'hook' },
+    hash: '#inject',
+  })
+}
 
 
 // 收工时读一次；点 05 再读一次（复判可能刚落盘，缓存会读到旧的）
@@ -164,7 +203,8 @@ function onPick(key: (typeof WORK_STEPS)[number]['key']) {
           v-model:path="draft.projectPath" :started-at="session.startedAt" :editable="editable" :lines="lines"
           :form-error="formError" :report-label="reportLabel" :note="note" :summary="summary"
           :auto-check-count="autoCheckCount" :auto-check-loading="autoCheckLoading" :auto-check-error="autoCheckError"
-          @start="start" @stop="stop" @again="again" @report="openReport" />
+          :hook-setup-required="hookSetupRequired" @setup-hook="goHookSetup" @start="start" @stop="stop" @again="again"
+          @report="openReport" />
 
         <WorkReport v-else-if="beforeView" :before="beforeView" :after="afterView" :comparison="comparison"
           @back="back" />

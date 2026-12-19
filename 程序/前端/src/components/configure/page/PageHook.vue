@@ -94,12 +94,16 @@ async function doInject() {
   error.value = ''
   notice.value = ''
 
+  // 只有用户刚看过“原文件无法解析，将整体覆盖”的方案，才带 overwrite
+  const overwrite = plan.value?.corrupt === true
   try {
-    const r = await applyHook(projectPath.value)
+    const r = await applyHook(projectPath.value, { overwrite })
     installed.value = r.changed || r.alreadyInstalled
-    notice.value = r.changed
-      ? `已写入${r.backedUp ? '，原文件备份为 settings.json.bak' : ''}。`
-      : '已经装过了，这次没有改动。'
+    notice.value = overwrite
+      ? `已用新配置覆盖原文件${r.backedUp ? '，原文件备份为 settings.json.bak' : ''}。`
+      : r.changed
+        ? `已写入${r.backedUp ? '，原文件备份为 settings.json.bak' : ''}。`
+        : '已经装过了，这次没有改动。'
     plan.value = null            // 收掉 diff：写完了还留着，会让人以为能再点一次
   } catch (e) {
     error.value = e instanceof Error ? e.message : '注入失败'
@@ -258,7 +262,7 @@ async function doRemove() {
           <!-- 没装：必须先看过 diff 才能点。这行 disabled 就是那条产品边界 -->
           <button v-if="!installed" class="cfg-btn" type="button" :disabled="installing || !plan?.willChange"
             @click="doInject">
-            {{ installing ? '写入中…' : '确认写入' }}
+            {{ installing ? '写入中…' : plan?.corrupt ? '确认覆盖写入' : '确认写入' }}
           </button>
 
           <button v-else class="cfg-btn danger" type="button" :disabled="installing" @click="doRemove">
@@ -281,17 +285,22 @@ async function doRemove() {
       <div v-if="plan" class="cfg-diff">
         <div class="hd">
           <span class="path">{{ plan.target }}</span>
-          <span v-if="plan.alreadyInstalled" class="tag">已经装过，不会重复写</span>
+          <span v-if="plan.corrupt" class="tag hot">原文件无法解析，确认后将整体覆盖</span>
+          <span v-else-if="plan.alreadyInstalled" class="tag">已经装过，不会重复写</span>
           <span v-else-if="!plan.willChange" class="tag">内容一致，无需改动</span>
           <span v-else class="tag hot">会新增一条</span>
         </div>
 
         <div class="cols">
           <div class="col">
-            <div class="k">改之前</div>
+            <div class="k">改之前{{ plan.corrupt ? '（原文件无法解析）' : '' }}</div>
             <pre v-if="plan.before.trim()">{{ plan.before }}</pre>
             <p v-else class="empty">文件还不存在，会新建。</p>
+            <p v-if="plan.corrupt" class="empty">
+              原因：{{ plan.parseError }}。确认写入会把原文件整体替换为右侧的新配置，并先备份为 settings.json.bak。
+            </p>
           </div>
+
 
           <div class="col">
             <div class="k">

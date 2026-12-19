@@ -4,6 +4,8 @@ import path from 'node:path'
 export type HookPlan = {
   target: string; before: string; after: string
   willChange: boolean; alreadyInstalled: boolean
+  corrupt: boolean          // 原文件解析失败或结构异常，after 是整份新配置
+  parseError: string | null // 给人看的原因
 }
 export type HookApplyResult = {
   target: string; changed: boolean
@@ -146,74 +148,119 @@ export function createHookInstaller(
   function plan(projectPath: string): HookPlan {
     const target = targetOf(projectPath)
     const before = fs.existsSync(target) ? readText(target) : ''
-    // 空文件当"还不存在"；有内容但解析不了直接抛，绝不能当空对象写回去
-    const root = before.trim() ? parseJson(before, 'settings.json') : {}
-    if (hasExactOurHook(root, command)) {
-      return { target, before, after: before, willChange: false, alreadyInstalled: true }
+
+    // 空文件当"还不存在"；有内容但解析不了，不再直接抛错，
+    // 而是返回一份可覆盖的方案，由调用方明确确认后再写。
+    let root: JsonObj = {}
+    let corrupt = false
+    let parseError: string | null = null
+
+    if (before.trim()) {
+      try {
+        root = parseJson(before, 'settings.json')
+      } catch (e) {
+        if (!(e instanceof JsonError)) throw e
+        corrupt = true
+        parseError = (e as Error).message
+      }
     }
 
-    // 旧版命令或重复安装：先删掉所有旧条目，再写入当前命令
-    removeOurHook(root)
-    insertOurHook(root)
-    
+    if (!corrupt) {
+      try {
+        if (hasExactOurHook(root, command)) {
+          return {
+            target, before, after: before,
+            willChange: false, alreadyInstalled: true,
+            corrupt: false, parseError: null,
+          }
+        }
+
+
+        // 旧版命令或重复安装：先删掉所有旧条目，再写入当前命令
+        removeOurHook(root)
+        insertOurHook(root)
+      } catch (e) {
+        if (!(e instanceof JsonError)) throw e
+        // 合法 JSON 但 hooks / hooks.Stop 结构不对：同样走可覆盖流程
+        corrupt = true
+        parseError = (e as Error).message
+        root = {}
+      }
+    }
+
+    if (corrupt) {
+      // 原配置无法安全合并：生成一份只含我们这条 Hook 的完整新配置
+      root = {}
+      insertOurHook(root)
+    }
+
     return {
       target, before, after: JSON.stringify(root, null, 2),
       willChange: true, alreadyInstalled: false,
+      corrupt, parseError,
     }
   }
 
-  function apply(projectPath: string): HookApplyResult {
-    const p = plan(projectPath)          // 预演和真写共用一套逻辑，避免"说会变、其实没变"
+
+function apply(projectPath: string,
+  options: { overwrite?: boolean } = {},
+): HookApplyResult {
+  const p = plan(projectPath)          // 预演和真写共用一套逻辑，避免"说会变、其实没变"
+  
+  if (p.corrupt && !options.overwrite) {
+      throw new JsonError(p.parseError ?? 'settings.json 无法解析')
+    }
+  
     if (!p.willChange) {
-      return { target: p.target, changed: false, alreadyInstalled: p.alreadyInstalled, backedUp: false, after: p.before }
-    }
-    fs.mkdirSync(path.dirname(p.target), { recursive: true })   // .codebuddy 可能不存在
-    let backedUp = false
-    if (fs.existsSync(p.target)) {
-      fs.copyFileSync(p.target, p.target + '.bak')   // 覆盖旧 bak：语义是"最近一次动手之前"
-      backedUp = true
-    }
-    writeAtomic(p.target, p.after)
-    return { target: p.target, changed: true, alreadyInstalled: false, backedUp, after: p.after }
+    return { target: p.target, changed: false, alreadyInstalled: p.alreadyInstalled, backedUp: false, after: p.before }
   }
-
-  function remove(projectPath: string): HookApplyResult {
-    const target = targetOf(projectPath)
-    if (!fs.existsSync(target)) {
-      return { target, changed: false, alreadyInstalled: false, backedUp: false, after: '' }
-    }
-    const before = readText(target)
-    const root = parseJson(before, 'settings.json')
-    if (!removeOurHook(root)) {
-      return { target, changed: false, alreadyInstalled: false, backedUp: false, after: before }
-    }
-    // 删空了就把容器一起收掉：留 {"hooks":{"Stop":[]}} 比没有更难解释
-    if (isObj(root.hooks)) {
-      if (Array.isArray(root.hooks.Stop) && root.hooks.Stop.length === 0) delete root.hooks.Stop
-      if (Object.keys(root.hooks).length === 0) delete root.hooks
-    }
-    if (Object.keys(root).length === 0) {
-      fs.rmSync(target)          // 整个文件空了 → 恢复到"从来没有这个文件"
-      return { target, changed: true, alreadyInstalled: false, backedUp: false, after: '' }
-    }
-    const after = JSON.stringify(root, null, 2)
-
-    // 【验收第 5 条的唯一解】删完语义与动手前相同 → 把 .bak 整份拷回。
-    // 重新序列化永远还原不了用户原来的缩进和字段顺序，只有拷回能做到逐字节相同。
-    const bak = target + '.bak'
-    if (fs.existsSync(bak)) {
-      try {
-        if (deepEqual(root, parseJson(readText(bak), 'settings.json.bak'))) {
-          fs.copyFileSync(bak, target)
-          return { target, changed: true, alreadyInstalled: false, backedUp: false, after }
-        }
-      } catch { /* .bak 坏了，走普通写回 */ }
-    }
-    writeAtomic(target, after)
-    return { target, changed: true, alreadyInstalled: false, backedUp: false, after }
+  fs.mkdirSync(path.dirname(p.target), { recursive: true })   // .codebuddy 可能不存在
+  let backedUp = false
+  if (fs.existsSync(p.target)) {
+    fs.copyFileSync(p.target, p.target + '.bak')   // 覆盖旧 bak：语义是"最近一次动手之前"
+    backedUp = true
   }
+  writeAtomic(p.target, p.after)
+  return { target: p.target, changed: true, alreadyInstalled: false, backedUp, after: p.after }
+}
 
-  return { plan, apply, remove }
+function remove(projectPath: string): HookApplyResult {
+  const target = targetOf(projectPath)
+  if (!fs.existsSync(target)) {
+    return { target, changed: false, alreadyInstalled: false, backedUp: false, after: '' }
+  }
+  const before = readText(target)
+  const root = parseJson(before, 'settings.json')
+  if (!removeOurHook(root)) {
+    return { target, changed: false, alreadyInstalled: false, backedUp: false, after: before }
+  }
+  // 删空了就把容器一起收掉：留 {"hooks":{"Stop":[]}} 比没有更难解释
+  if (isObj(root.hooks)) {
+    if (Array.isArray(root.hooks.Stop) && root.hooks.Stop.length === 0) delete root.hooks.Stop
+    if (Object.keys(root.hooks).length === 0) delete root.hooks
+  }
+  if (Object.keys(root).length === 0) {
+    fs.rmSync(target)          // 整个文件空了 → 恢复到"从来没有这个文件"
+    return { target, changed: true, alreadyInstalled: false, backedUp: false, after: '' }
+  }
+  const after = JSON.stringify(root, null, 2)
+
+  // 【验收第 5 条的唯一解】删完语义与动手前相同 → 把 .bak 整份拷回。
+  // 重新序列化永远还原不了用户原来的缩进和字段顺序，只有拷回能做到逐字节相同。
+  const bak = target + '.bak'
+  if (fs.existsSync(bak)) {
+    try {
+      if (deepEqual(root, parseJson(readText(bak), 'settings.json.bak'))) {
+        fs.copyFileSync(bak, target)
+        return { target, changed: true, alreadyInstalled: false, backedUp: false, after }
+      }
+    } catch { /* .bak 坏了，走普通写回 */ }
+  }
+  writeAtomic(target, after)
+  return { target, changed: true, alreadyInstalled: false, backedUp: false, after }
+}
+
+return { plan, apply, remove }
 }
 
 export type HookInstaller = ReturnType<typeof createHookInstaller>

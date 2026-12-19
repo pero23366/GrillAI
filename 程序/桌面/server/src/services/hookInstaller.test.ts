@@ -73,14 +73,78 @@ test('remove 后与原文逐字节相同', (t) => {
   assert.equal(fs.readFileSync(settings, 'utf8'), ORIGINAL)
 })
 
-test('坏 JSON 抛 JsonError，且不修改原文件', (t) => {
+test('坏 JSON：plan 返回可覆盖方案，不修改原文件', (t) => {
   const { root, project, settings, installer } = setup()
   t.after(() => fs.rmSync(root, { recursive: true, force: true }))
 
   fs.writeFileSync(settings, '{oops')
-  assert.throws(() => installer.plan(project), JsonError)
+  const p = installer.plan(project)
+
+  assert.equal(p.corrupt, true)
+  assert.match(p.parseError ?? '', /解析失败/)
+  assert.equal(p.willChange, true)
+  assert.equal(p.alreadyInstalled, false)
+  assert.equal(p.before, '{oops')
   assert.equal(fs.readFileSync(settings, 'utf8'), '{oops')
+
+  // after 是全新合法配置，包含我们的 Hook
+  const after = JSON.parse(p.after)
+  const cmds = after.hooks.Stop.flatMap((g: any) => g.hooks)
+    .map((h: any) => h.command)
+  assert.equal(cmds.length, 1)
+  assert.match(cmds[0], /grill-stop\.mjs/)
 })
+
+test('坏 JSON：未显式确认覆盖时 apply 仍拒绝，不改原文件', (t) => {
+  const { root, project, settings, installer } = setup()
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+
+  fs.writeFileSync(settings, '{oops')
+  assert.throws(() => installer.apply(project), JsonError)
+  assert.throws(() => installer.apply(project, { overwrite: false }), JsonError)
+  assert.equal(fs.readFileSync(settings, 'utf8'), '{oops')
+  assert.equal(fs.existsSync(settings + '.bak'), false)
+})
+
+test('坏 JSON：显式 overwrite 后覆盖写入，原内容进入 .bak 且再次安装幂等', (t) => {
+  const { root, project, settings, installer } = setup()
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+
+  fs.writeFileSync(settings, '{oops')
+  const r = installer.apply(project, { overwrite: true })
+
+  assert.equal(r.changed, true)
+  assert.equal(r.backedUp, true)
+  assert.equal(fs.readFileSync(settings + '.bak', 'utf8'), '{oops')
+  assert.equal(countOurHooks(settings), 1)
+  assert.doesNotThrow(() => JSON.parse(fs.readFileSync(settings, 'utf8')))
+
+  const second = installer.apply(project)
+  assert.equal(second.changed, false)
+  assert.equal(second.alreadyInstalled, true)
+})
+
+test('结构异常（hooks 不是对象）：同样可覆盖，未确认前不动原文件', (t) => {
+  const { root, project, settings, installer } = setup()
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+
+  const broken = JSON.stringify({ hooks: [] }, null, 2)
+  fs.writeFileSync(settings, broken)
+
+  const p = installer.plan(project)
+  assert.equal(p.corrupt, true)
+  assert.match(p.parseError ?? '', /hooks 不是一个对象/)
+
+  assert.throws(() => installer.apply(project), JsonError)
+  assert.equal(fs.readFileSync(settings, 'utf8'), broken)
+
+  const r = installer.apply(project, { overwrite: true })
+  assert.equal(r.changed, true)
+  assert.equal(r.backedUp, true)
+  assert.equal(fs.readFileSync(settings + '.bak', 'utf8'), broken)
+  assert.equal(countOurHooks(settings), 1)
+})
+
 
 test('安装命令携带配置目录与判据书路径', (t) => {
   const { root, project, settings, installer, dataDir, bookPath } = setup()

@@ -466,6 +466,23 @@
     color: var(--red);
 }
 
+/* 收工 Hook 阻塞时的修复入口 */
+.wk-hook-setup-row {
+    margin-top: 8px;
+}
+
+.wk-hook-setup {
+    color: var(--red);
+    border-bottom-color: var(--red);
+    font-family: var(--serif);
+    letter-spacing: .03em;
+}
+
+.wk-hook-setup:hover {
+    color: var(--ink);
+    border-bottom-color: var(--ink);
+}
+
 /* 动作与规矩：只有空白页出现 */
 .wk-actions {
     display: flex;
