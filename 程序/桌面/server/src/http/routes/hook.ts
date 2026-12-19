@@ -4,6 +4,9 @@ import { ok, fail } from '../envelope.js'
 import { JsonError, type HookInstaller } from '../../services/hookInstaller.js'
 
 const bodyPath = (req: Request): unknown => (req.body as any)?.projectPath
+// 只有明确传 true 才算确认覆盖；缺省、字符串、undefined 都按“不覆盖”处理
+const bodyOverwrite = (req: Request): boolean =>
+  (req.body as any)?.overwrite === true
 
 export function hookRouter(deps: { installer: HookInstaller }) {
   const r = Router()
@@ -38,7 +41,9 @@ export function hookRouter(deps: { installer: HookInstaller }) {
     const err = validate(p)
     if (err) { fail(res, 400, err); return }
     try {
-      ok(res, deps.installer.apply(p as string))
+      ok(res, deps.installer.apply(p as string,{
+        overwrite: bodyOverwrite(req),
+      }))
     } catch (e) {
       if (e instanceof JsonError) {
         fail(res, 400, `settings.json 解析失败，为避免覆盖你的配置，这次没有写：${e.message}`)

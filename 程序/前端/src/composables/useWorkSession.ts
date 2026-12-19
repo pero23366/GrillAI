@@ -4,9 +4,9 @@ import { DEMO, buildScript, playScript } from '@/mock/work/script'
 import { FOLIO, NOTE, SAY, SAY_ERROR, stepStates } from '@/mock/work/work'
 import { startAgent, stopAgent, onAgentEvent, hasAgent, type AgentEvent } from '@/api/agent'
 import { adaptLine } from '@/components/work/agent/adapt'
-import { checkProjectPath } from '@/utils/projectPath'
+import { checkProjectPath, readProject } from '@/utils/projectPath'
 import { checkWorkTask } from '@/utils/workTask'
-
+import { planHook } from '@/api/hook'
 
 // 停止后回空白页的等待时间。V3 定的 2.4 秒：够看见"已停止"那一行，又不至于卡着不动
 const STOP_RESET_MS = 2400
@@ -24,7 +24,7 @@ export function useWorkSession() {
     // reactive 是为了 <input v-model="draft.task"> 能直接绑，不用再包一层 ref
     const draft = reactive<WorkDraft>({
         task: '',
-        projectPath: '',
+        projectPath: readProject(),
     })
 
     // ---------- 状态 ----------
@@ -35,7 +35,7 @@ export function useWorkSession() {
     const sessionId = ref<string>(DEMO.sessionId)  // 真机由主进程给，这里先用演示值
     const startedAt = ref('--:--')
     const reportReady = ref(false)         // 这一次有没有可看的报告
-    const formError = ref<string | null>(null) // 路径空掉时的那句红字
+    const formError = ref<string | null>(null) // 路径空掉时的那句红字 
     // 从 05 翻回来要回到哪一页。不能直接用 status —— 它此刻就是 report
     const workStatus = ref<WorkStatus>('idle')
     // 真会话 id：事件靠它过滤，别让上一个会话的尾巴飘进这一页
@@ -105,8 +105,18 @@ export function useWorkSession() {
         liveId.value = null
     }
     // ---------- 动作 ----------
+
+    // 收工 Hook 缺失、版本不对或检测失败时，页面据此显示“去配置页安装”
+    const hookSetupRequired = ref(false)
+
+    // 启动前检测是异步的：防止连续点“开始”发出两次检测/启动
+    let checkingStart = false
+
     async function start() {
-        if (status.value === 'running') return
+        if (status.value === 'running' || checkingStart) return
+
+        formError.value = null
+        hookSetupRequired.value = false
         // 和体检页同一套：先校验，不合法就不进 running。
         // 前端只判"形状"：空值、像不像盘符、非法字符、长度。
         // 存在性不在这里判——浏览器没有 fs，那是桌面版主进程的事
@@ -119,7 +129,30 @@ export function useWorkSession() {
         const path = pathCheck.value
         const task = taskCheck.value
 
-
+        // 桌面真实运行前，先确认项目里有当前环境可用的收工 Hook。
+        // 网页版没有 Agent，也不写项目配置，继续走演示脚本。
+        if (hasAgent()) {
+            checkingStart = true
+            try {
+                const plan = await planHook(path)
+                if (!plan.alreadyInstalled) {
+                    formError.value = plan.willChange
+                        ? '这个项目的收工 Hook 缺失或与当前环境不一致，请先到配置页安装或更新后再开始。'
+                        : '这个项目还没有可用的收工 Hook，请先到配置页安装后再开始。'
+                    hookSetupRequired.value = true
+                    return
+                }
+            } catch (error) {
+                const reason = error instanceof Error && error.message
+                    ? error.message
+                    : '无法检查收工 Hook'
+                formError.value = `无法检查收工 Hook：${reason}`
+                hookSetupRequired.value = true
+                return
+            } finally {
+                checkingStart = false
+            }
+        }
 
 
         stopTimers()
@@ -219,7 +252,10 @@ export function useWorkSession() {
     // 只有"改成了非空路径"才撤红字。原来是无条件清空 ——
     // 用户把路径删空时，那句提示会被自己吃掉
     watch(() => draft.projectPath, (v) => {
-        if (formError.value && checkProjectPath(v).ok) formError.value = null
+        if (formError.value && checkProjectPath(v).ok) {
+            formError.value = null
+            hookSetupRequired.value = false
+        }
     })
 
     // 订阅一次，整个组件生命周期都在听
@@ -261,6 +297,6 @@ export function useWorkSession() {
     return {
         exitCode, draft, status, session, lines, elapsed, reportReady, formError,
         steps, folio, say, note, editable, exitLabel, clockText, reportLabel,
-        start, stop, again, openReport, back, dispose,
+        start, stop, again, openReport, back, dispose, hookSetupRequired
     }
 }

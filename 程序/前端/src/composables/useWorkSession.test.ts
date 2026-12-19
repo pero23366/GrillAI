@@ -2,7 +2,14 @@ import { nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useWorkSession } from './useWorkSession'
 import { TICK_MS } from '@/mock/work/script'
+import { planHook } from '@/api/hook'
 import type { AgentEvent } from '@/api/agent'
+
+vi.mock('@/api/hook', () => ({
+    planHook: vi.fn(),
+}))
+
+const mockedPlanHook = vi.mocked(planHook)
 
 
 // 和 composable 里同名常量：它是页面行为的一部分，不是实现细节
@@ -32,6 +39,16 @@ beforeEach(() => {
                 return () => { listeners = listeners.filter(x => x !== cb) }
             },
         }
+
+    mockedPlanHook.mockReset()
+    mockedPlanHook.mockResolvedValue({
+        target: 'D:\\code\\my-app\\.codebuddy\\settings.json',
+        before: '',
+        after: '',
+        willChange: false,
+        alreadyInstalled: true,
+    })
+
 
     s = useWorkSession()
     s.draft.task = '写一个测试文件'
@@ -161,6 +178,102 @@ describe('诘作会话状态机', () => {
             await s.start()
             expect(s.formError.value).toContain('不能换行')
             expect(startMock).not.toHaveBeenCalled()
+        })
+
+        it('没有 Hook：阻止启动并提示去配置页', async () => {
+            mockedPlanHook.mockResolvedValueOnce({
+                target: 'D:\\code\\my-app\\.codebuddy\\settings.json',
+                before: '',
+                after: '{}',
+                willChange: true,
+                alreadyInstalled: false,
+            })
+
+            await s.start()
+
+            expect(s.status.value).toBe('idle')
+            expect(s.formError.value).toContain('收工 Hook')
+            expect(s.hookSetupRequired.value).toBe(true)
+            expect(startMock).not.toHaveBeenCalled()
+
+            vi.advanceTimersByTime(TICK_MS * 3)
+            expect(s.elapsed.value).toBe(0)
+            expect(s.lines.value).toHaveLength(0)
+        })
+
+        it('Hook 是旧版或路径不一致：同样阻止启动', async () => {
+            mockedPlanHook.mockResolvedValueOnce({
+                target: 'D:\\code\\my-app\\.codebuddy\\settings.json',
+                before: '{"hooks":{"Stop":[{"hooks":[{"command":"old"}]}]}}',
+                after: '{}',
+                willChange: true,
+                alreadyInstalled: false,
+            })
+
+            await s.start()
+
+            expect(s.status.value).toBe('idle')
+            expect(s.formError.value).toContain('收工 Hook')
+            expect(s.hookSetupRequired.value).toBe(true)
+            expect(startMock).not.toHaveBeenCalled()
+        })
+
+        it('检测接口失败：阻止启动，不把失败当成已安装', async () => {
+            mockedPlanHook.mockRejectedValueOnce(new Error('本机服务未连接'))
+
+            await s.start()
+
+            expect(s.status.value).toBe('idle')
+            expect(s.formError.value).toContain('收工 Hook')
+            expect(s.formError.value).toContain('本机服务未连接')
+            expect(s.hookSetupRequired.value).toBe(true)
+            expect(startMock).not.toHaveBeenCalled()
+        })
+
+        it('Hook 已安装：正常启动，不显示安装入口', async () => {
+            await s.start()
+
+            expect(mockedPlanHook).toHaveBeenCalledWith('D:\\code\\my-app')
+            expect(s.status.value).toBe('running')
+            expect(s.hookSetupRequired.value).toBe(false)
+            expect(startMock).toHaveBeenCalledTimes(1)
+        })
+
+        it('被拦截后修正 Hook，再点开始可以恢复启动', async () => {
+            mockedPlanHook
+                .mockResolvedValueOnce({
+                    target: 'D:\\code\\my-app\\.codebuddy\\settings.json',
+                    before: '',
+                    after: '{}',
+                    willChange: true,
+                    alreadyInstalled: false,
+                })
+                .mockResolvedValueOnce({
+                    target: 'D:\\code\\my-app\\.codebuddy\\settings.json',
+                    before: '',
+                    after: '',
+                    willChange: false,
+                    alreadyInstalled: true,
+                })
+
+            await s.start()
+            expect(s.status.value).toBe('idle')
+            expect(startMock).not.toHaveBeenCalled()
+
+            await s.start()
+            expect(s.status.value).toBe('running')
+            expect(s.hookSetupRequired.value).toBe(false)
+            expect(startMock).toHaveBeenCalledTimes(1)
+        })
+
+        it('网页演示模式不调用 Hook 检测，仍运行演示脚本', async () => {
+            delete (globalThis as any).__DESKTOP_AGENT__
+
+            await s.start()
+
+            expect(mockedPlanHook).not.toHaveBeenCalled()
+            expect(s.status.value).toBe('running')
+            expect(s.formError.value).toBeNull()
         })
     })
 

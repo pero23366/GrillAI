@@ -94,12 +94,16 @@ async function doInject() {
   error.value = ''
   notice.value = ''
 
+  // 只有用户刚看过“原文件无法解析，将整体覆盖”的方案，才带 overwrite
+  const overwrite = plan.value?.corrupt === true
   try {
-    const r = await applyHook(projectPath.value)
+    const r = await applyHook(projectPath.value, { overwrite })
     installed.value = r.changed || r.alreadyInstalled
-    notice.value = r.changed
-      ? `已写入${r.backedUp ? '，原文件备份为 settings.json.bak' : ''}。`
-      : '已经装过了，这次没有改动。'
+    notice.value = overwrite
+      ? `已用新配置覆盖原文件${r.backedUp ? '，原文件备份为 settings.json.bak' : ''}。`
+      : r.changed
+        ? `已写入${r.backedUp ? '，原文件备份为 settings.json.bak' : ''}。`
+        : '已经装过了，这次没有改动。'
     plan.value = null            // 收掉 diff：写完了还留着，会让人以为能再点一次
   } catch (e) {
     error.value = e instanceof Error ? e.message : '注入失败'
@@ -132,9 +136,8 @@ async function doRemove() {
     <div class="cfg-eyebrow">第五章 · 让它在收工时停一下</div>
     <h1 class="cfg-h1">HOOK 配置</h1>
     <p class="cfg-lead">
-      hook 是 Agent 自己的约定：走到某个时刻，先停下来跑一条命令，
-      看完结果再决定要不要继续。要用的那个时刻叫 Stop ——
-      它想说「做完了」的那一刻。
+      这一页只做一件事：给当前项目安装收工检查的入口，也就是 Stop Hook。
+      它决定收工时会不会停下来检查；具体检查哪些判据，装好之后再决定。
     </p>
 
     <h2>为什么必须配</h2>
@@ -146,19 +149,18 @@ async function doRemove() {
       配了之后，退出码不撒谎：检查没过，这一轮就不算结束，它得回去改。
     </p>
 
-    <h2>要装进去的是什么</h2>
+    <h2>这一页装的是入口，不是判据</h2>
     <p>
-      判据在质疑之书里挑，这一页不重复问。要装的其实只有一件事：
-      让 Agent 在收工时，把书里那些判据跑一遍。
+      这里给项目装的是一个“箱子”：收工时会触发检查的 Stop Hook。
+      箱子本身不挑判据，只负责让收工检查这件事有一个启动入口。
+    </p>
+    <p>
+      装好之后，再去质疑之书的 Hook 章把判据放进这个箱子。
+      如果项目里连 Hook 都没装，书里选得再全，收工也不会自动触发。
     </p>
 
-    <RouterLink class="cfg-link-out" to="/book">
-      <span>质疑之书 · 看看收工时要跑哪几页</span>
-      <span class="r">/book →</span>
-    </RouterLink>
 
     <h2 id="configMethod">两种装法</h2>
-    <h2>两种装法</h2>
     <div class="cfg-tbl">
       <div class="tr hd">
         <div class="th"></div>
@@ -260,7 +262,7 @@ async function doRemove() {
           <!-- 没装：必须先看过 diff 才能点。这行 disabled 就是那条产品边界 -->
           <button v-if="!installed" class="cfg-btn" type="button" :disabled="installing || !plan?.willChange"
             @click="doInject">
-            {{ installing ? '写入中…' : '确认写入' }}
+            {{ installing ? '写入中…' : plan?.corrupt ? '确认覆盖写入' : '确认写入' }}
           </button>
 
           <button v-else class="cfg-btn danger" type="button" :disabled="installing" @click="doRemove">
@@ -270,6 +272,12 @@ async function doRemove() {
 
       </div>
 
+      <RouterLink v-if="installed" class="cfg-link-out" to="/book?chapter=hook">
+        <span>下一步 · 去质疑之书选择放进箱子的判据</span>
+        <span class="r">/book?chapter=hook →</span>
+      </RouterLink>
+
+
       <p v-if="notice" class="cfg-ok">{{ notice }}</p>
 
       <p v-if="error" class="cfg-err">{{ error }}</p>
@@ -277,17 +285,22 @@ async function doRemove() {
       <div v-if="plan" class="cfg-diff">
         <div class="hd">
           <span class="path">{{ plan.target }}</span>
-          <span v-if="plan.alreadyInstalled" class="tag">已经装过，不会重复写</span>
+          <span v-if="plan.corrupt" class="tag hot">原文件无法解析，确认后将整体覆盖</span>
+          <span v-else-if="plan.alreadyInstalled" class="tag">已经装过，不会重复写</span>
           <span v-else-if="!plan.willChange" class="tag">内容一致，无需改动</span>
           <span v-else class="tag hot">会新增一条</span>
         </div>
 
         <div class="cols">
           <div class="col">
-            <div class="k">改之前</div>
+            <div class="k">改之前{{ plan.corrupt ? '（原文件无法解析）' : '' }}</div>
             <pre v-if="plan.before.trim()">{{ plan.before }}</pre>
             <p v-else class="empty">文件还不存在，会新建。</p>
+            <p v-if="plan.corrupt" class="empty">
+              原因：{{ plan.parseError }}。确认写入会把原文件整体替换为右侧的新配置，并先备份为 settings.json.bak。
+            </p>
           </div>
+
 
           <div class="col">
             <div class="k">
@@ -310,8 +323,11 @@ async function doRemove() {
     <p>两种删除，作用不同：</p>
     <dl class="cfg-list">
       <div>
-        <dt>只删 hook</dt>
-        <dd>不再自动跑。判据还在，你随时能手动扫一次。</dd>
+        <dt>只删 hook入口</dt>
+        <dd>
+          把项目的启动入口拿掉，收工不再自动跑。
+          书里的判据和 Hook 选择还在，手动体检也照常可用；以后重新装回 Hook 即可恢复。
+        </dd>
       </div>
       <div>
         <dt>去书里关判据</dt>
