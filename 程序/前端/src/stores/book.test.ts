@@ -7,6 +7,9 @@ import {
     type BookServerConfig,
 } from '@/api/book'
 import { useBookStore } from './book'
+import { fetchDoctor } from '@/api/doctor'
+import type { DoctorResult } from '@/types/doctor'
+
 
 let store: ReturnType<typeof useBookStore>
 
@@ -16,6 +19,11 @@ vi.mock('@/api/book', () => ({
     saveBookHook: vi.fn(),
 }))
 
+vi.mock('@/api/doctor', () => ({
+    fetchDoctor: vi.fn(),
+}))
+
+const mockedDoctor = vi.mocked(fetchDoctor)
 const mockedFetch = vi.mocked(fetchBookConfig)
 const mockedSaveCriteria = vi.mocked(saveBookCriteria)
 const mockedSaveHook = vi.mocked(saveBookHook)
@@ -31,6 +39,44 @@ const NODE_IDS = [
     'sec-v-html-raw',
     'sec-frontend-permission',
 ]
+
+type DoctorDepOverride = { installed: boolean; version?: string }
+
+/** 默认：node / git 已装、npm 未装，与之前演示初始态一致 */
+function doctorResult(
+    overrides: Partial<Record<'node' | 'git' | 'npm', DoctorDepOverride>> = {},
+): DoctorResult {
+    const pick = (
+        id: 'node' | 'git' | 'npm',
+        label: string,
+        fallback: DoctorDepOverride,
+    ) => {
+        const value = overrides[id] ?? fallback
+        return {
+            id,
+            label,
+            installed: value.installed,
+            version: value.installed ? (value.version ?? fallback.version ?? '') : '',
+        }
+    }
+
+    return {
+        deps: [
+            { id: 'dotnet', label: '.NET', installed: false, version: '' },
+            pick('node', 'Node.js', { installed: true, version: 'v24.22.0' }),
+            pick('git', 'git', { installed: true, version: 'git version 2.47.1' }),
+            pick('npm', 'npm', { installed: false, version: '' }),
+        ],
+        agent: {
+            cliInstalled: false,
+            version: '',
+            projectDirExists: false,
+            projectPath: '',
+        },
+        checkedAt: '2026-12-19T00:00:00.000Z',
+    }
+}
+
 let serverState: BookServerConfig
 
 function snapshot(): BookServerConfig {
@@ -87,8 +133,10 @@ beforeEach(async () => {
     setActivePinia(createPinia())
     vi.resetAllMocks()
     primeServer()
+    mockedDoctor.mockResolvedValue(doctorResult())
     store = useBookStore()
     await store.loadConfig()
+    await store.loadTools()
 })
 
 describe('配置加载', () => {
@@ -204,8 +252,11 @@ describe('判据层与 Hook 层解耦', () => {
         expect(store.toolNeedCount('git')).toBe(1)
         expect(store.toolNeedCount('node')).toBe(9)
 
-        store.simulateRecheck()
+        // doctor 仍报告 npm 缺失时，重新检测不能把它标成已装
+        await store.recheckTools()
+        expect(mockedDoctor).toHaveBeenCalledTimes(2)
         expect(store.findTool('npm')?.installed).toBe(false)
+
         await store.toggleCriterion('sec-npm-audit')
         expect(store.missingTools.map((tool) => tool.id)).toEqual(['npm'])
     })
@@ -216,6 +267,83 @@ describe('判据层与 Hook 层解耦', () => {
         expect(store.missingToolsForPage('不存在')).toEqual([])
     })
 })
+
+describe('工具真实检测', () => {
+    it('启动检测后采用 doctor 结果，只取 node / git / npm', async () => {
+        expect(store.toolsReady).toBe(true)
+        expect(store.toolsError).toBeNull()
+        expect(store.tools.map((tool) => tool.id)).toEqual(['node', 'git', 'npm'])
+        expect(store.findTool('node')).toMatchObject({
+            installed: true,
+            version: 'v24.22.0',
+        })
+        expect(store.findTool('git')).toMatchObject({
+            installed: true,
+            version: 'git version 2.47.1',
+        })
+        expect(store.findTool('npm')).toMatchObject({
+            installed: false,
+            version: null,
+        })
+    })
+
+    it('重新检测采用最新结果：缺的变已装、版本同步更新', async () => {
+        mockedDoctor.mockResolvedValueOnce(
+            doctorResult({ npm: { installed: true, version: '10.9.0' } }),
+        )
+
+        const ok = await store.recheckTools()
+
+        expect(ok).toBe(true)
+        expect(store.findTool('npm')).toMatchObject({
+            installed: true,
+            version: '10.9.0',
+        })
+        expect(store.missingTools).toEqual([])
+    })
+
+    it('首次检测失败：未就绪、不把未知当缺失，重试后恢复', async () => {
+        setActivePinia(createPinia())
+        store = useBookStore()
+        await store.loadConfig()
+
+        mockedDoctor.mockRejectedValueOnce(new Error('本机服务未连接'))
+        const ok = await store.loadTools()
+
+        expect(ok).toBe(false)
+        expect(store.toolsReady).toBe(false)
+        expect(store.toolsError).toBe('本机服务未连接')
+        expect(store.missingTools).toEqual([])
+        expect(store.missingToolsForPage('sec-npm-audit')).toEqual([])
+        expect(store.findTool('npm')?.installed).toBe(false)
+
+        expect(await store.loadTools()).toBe(true)
+        expect(store.toolsReady).toBe(true)
+        expect(store.toolsError).toBeNull()
+    })
+
+       it('已检测成功后再失败：保留上次结果并显示本次错误', async () => {
+        // 先启用一条需要 npm 的判据，npm 才会进入 missingTools 统计
+        await loadWith([...NODE_IDS, 'sec-npm-audit'])
+
+        mockedDoctor.mockRejectedValueOnce(new Error('检测超时'))
+
+        const ok = await store.recheckTools()
+
+        expect(ok).toBe(false)
+        expect(store.toolsReady).toBe(true)
+        expect(store.toolsError).toBe('检测超时')
+        // 仍按上一次成功的真实结果判断缺失
+        expect(store.missingTools.map((tool) => tool.id)).toEqual(['npm'])
+    })
+
+    it('Hook 开关不影响工具需求', async () => {
+        await loadWith([...NODE_IDS, 'sec-npm-audit'], ['sec-hardcoded-key'])
+
+        expect(store.neededTools.map((tool) => tool.id)).toEqual(['node', 'npm'])
+    })
+})
+
 
 describe('保存、失败回滚与 Hook 草稿', () => {
     it('判据保存失败：回滚开关并记录错误；重试成功清错', async () => {

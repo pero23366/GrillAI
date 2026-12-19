@@ -31,6 +31,11 @@ function isNeeded(tool: BookToolState): boolean {
 }
 
 function statusText(tool: BookToolState): string {
+    if (!book.toolsReady) {
+        if (book.toolsLoading) return '检测中…'
+        return book.toolsError ? '检测失败' : '未检测'
+    }
+
     if (tool.id === 'node') return tool.installed ? '自带' : '未安装'
     return tool.installed ? '已安装' : '未安装'
 }
@@ -74,11 +79,14 @@ const installCards = computed<InstallCard[]>(() => {
     })
 })
 
-const rightHead = computed(() =>
-    installCards.value.length
+const rightHead = computed(() => {
+    if (!book.toolsReady) {
+        return book.toolsLoading ? '检测 · 正在检查本机' : '检测 · 还没有结果'
+    }
+    return installCards.value.length
         ? '安装命令 · 复制即用'
-        : '安装命令 · 没有缺的',
-)
+        : '安装命令 · 没有缺的'
+})
 
 /* ---------- 动作 ---------- */
 
@@ -100,15 +108,29 @@ function copyLabel(key: string, fallback = '复制'): string {
     return copied.value.ok ? '已复制' : '复制失败'
 }
 
-const rechecked = ref(false)
+const recheckOk = ref(false)
+let recheckTimer: ReturnType<typeof setTimeout> | null = null
 
-function recheck() {
-    book.simulateRecheck()
-    rechecked.value = true
+async function recheck() {
+    if (book.toolsLoading) return
+    recheckOk.value = false
+    if (recheckTimer) {
+        clearTimeout(recheckTimer)
+        recheckTimer = null
+    }
+
+    const ok = await book.recheckTools()
+    if (!ok) return          // 失败时不显示“已重新检测”，错误由 store 的 toolsError 呈现
+    recheckOk.value = true
+    recheckTimer = setTimeout(() => {
+        recheckOk.value = false
+        recheckTimer = null
+    }, 1600)
 }
 
 onBeforeUnmount(() => {
     if (copyTimer) clearTimeout(copyTimer)
+    if (recheckTimer) clearTimeout(recheckTimer)
 })
 </script>
 
@@ -133,11 +155,22 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
+            <p v-if="book.toolsLoading" class="qb-tool-note" role="status">
+                正在检测本机工具…
+            </p>
+            <p v-else-if="!book.toolsReady" class="qb-tool-note is-error" role="alert">
+                工具检测失败：{{ book.toolsError || '尚未得到检测结果' }}
+            </p>
+            <p v-else-if="book.toolsError" class="qb-tool-note is-error" role="alert">
+                重新检测失败，下面仍是上一次的结果：{{ book.toolsError }}
+            </p>
+
+
             <div class="qb-tool-list">
                 <div v-for="tool in book.tools" :key="tool.id" class="qb-tool" :class="{
                     'is-idle': !isNeeded(tool),
-                    'is-ok': tool.installed,
-                    'is-missing': isNeeded(tool) && !tool.installed,
+                    'is-ok': book.toolsReady && tool.installed,
+                    'is-missing': book.toolsReady && isNeeded(tool) && !tool.installed,
                 }">
                     <span class="qb-tool-mark" aria-hidden="true">
                         <i>{{ TOOL_MARK[tool.id] }}</i>
@@ -172,7 +205,34 @@ onBeforeUnmount(() => {
 
     <!-- 右页：安装卡或空态 -->
     <BookSheet side="right" :head-right="rightHead" foot-left="03 · 右页" foot-right="装完回来重新检测">
-        <div v-if="installCards.length" class="qb-deps-right">
+
+        <div v-if="!book.toolsReady" class="qb-deps-right qb-tools-state">
+            <div class="qb-r-top">
+                <div>
+                    <p class="qb-eyebrow">DETECT · 尚未得到工具状态</p>
+                    <h2 class="qb-r-title">先检测本机工具</h2>
+                </div>
+                <div class="qb-seal" aria-hidden="true">
+                    <span>检</span>
+                </div>
+            </div>
+
+            <p v-if="book.toolsLoading" class="qb-r-lead">
+                正在检查本机的 Node.js、Git 和 npm…
+            </p>
+            <p v-else class="qb-r-lead">
+                没能完成检测：{{ book.toolsError || '请求失败' }}。
+                在拿到结果之前，不会把任何工具误标成缺失或已安装。
+            </p>
+
+            <div class="qb-deps-result is-center">
+                <button type="button" class="qb-mini-btn" :disabled="book.toolsLoading" @click="recheck">
+                    {{ book.toolsLoading ? '检测中…' : '重新检测' }}
+                </button>
+            </div>
+        </div>
+
+        <div v-else-if="installCards.length" class="qb-deps-right">
             <div class="qb-r-top">
                 <div>
                     <p class="qb-eyebrow">
@@ -223,9 +283,16 @@ onBeforeUnmount(() => {
                     命令只装全局工具，不进你的项目，也不卸载任何东西。
                     <b>一键下载</b>这一版还没做。
                 </p>
-                <button type="button" class="qb-mini-btn" @click="recheck">
-                    重新检测
+                <button type="button" class="qb-mini-btn" :disabled="book.toolsLoading" @click="recheck">
+                    {{
+                        book.toolsLoading
+                            ? '检测中…'
+                            : recheckOk
+                                ? '已重新检测'
+                                : '重新检测'
+                    }}
                 </button>
+
                 <button type="button" class="qb-mini-btn" disabled title="这一版还没做，先复制上面的命令">
                     一键下载 · 尚未上线
                 </button>
@@ -251,9 +318,16 @@ onBeforeUnmount(() => {
                 在判据页重新启用需要 npm 或 Git 的判据，这里会立刻把安装命令补上。
             </p>
             <div class="qb-deps-result is-center">
-                <button type="button" class="qb-mini-btn" @click="recheck">
-                    {{ rechecked ? '已重新检测' : '重新检测' }}
+                <button type="button" class="qb-mini-btn" :disabled="book.toolsLoading" @click="recheck">
+                    {{
+                        book.toolsLoading
+                            ? '检测中…'
+                            : recheckOk
+                                ? '已重新检测'
+                                : '重新检测'
+                    }}
                 </button>
+
                 <button type="button" class="qb-mini-btn" disabled title="这一版还没做">
                     一键下载 · 尚未上线
                 </button>
@@ -428,6 +502,34 @@ onBeforeUnmount(() => {
     letter-spacing: .04em;
     color: var(--qb-ink-4);
 }
+
+/* ---------- 真实检测状态 ---------- */
+
+.qb-tool-note {
+    margin: 10px 0 0;
+    padding: 7px 9px;
+    border-left: 2px solid var(--qb-rule-firm);
+    font-size: 11px;
+    line-height: 1.65;
+    color: var(--qb-ink-3);
+    overflow-wrap: anywhere;
+    text-wrap: pretty;
+}
+
+.qb-tool-note.is-error {
+    border-left-color: var(--qb-red);
+    background: rgba(178, 58, 46, .055);
+    color: var(--qb-red);
+}
+
+.qb-tools-state {
+    padding-bottom: 10px;
+}
+
+.qb-tools-state .qb-deps-result {
+    margin-top: 16px;
+}
+
 
 .qb-footnote {
     margin: 14px 0 0;

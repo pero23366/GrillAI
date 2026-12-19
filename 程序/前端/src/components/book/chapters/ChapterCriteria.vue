@@ -193,6 +193,21 @@ const missingInstall = computed<MissingInstall[]>(() => {
         }]
     })
 })
+
+/** 当前判据需要额外工具，但本机工具还没有检测结果 */
+const depCheckPending = computed(() => {
+    const page = selectedPage.value
+    if (!page || !selectedEnabled.value) return false
+    if (page.tools.length === 0) return false
+    return !book.toolsReady
+})
+
+async function recheckTools() {
+    if (book.toolsLoading) return
+    await book.recheckTools()
+}
+
+
 /* ---------- 动作 ---------- */
 
 /**判据载入中间态 */
@@ -429,6 +444,26 @@ onBeforeUnmount(() => {
                 </p>
             </div>
 
+            <!-- 需要工具但检测还没出结果：先不判断缺不缺 -->
+            <div v-if="depCheckPending" class="qb-dep-need is-pending">
+                <p class="qb-dn-head">
+                    <template v-if="book.toolsLoading">
+                        正在检测本机工具… 检测完成后才能判断这条判据缺不缺依赖。
+                    </template>
+                    <template v-else>
+                        工具检测还没有结果：{{ book.toolsError || '尚未检测' }}。
+                        暂时无法判断这条判据缺不缺依赖。
+                    </template>
+                </p>
+                <div class="qb-dn-acts">
+                    <button type="button" class="qb-mini-btn" :disabled="book.toolsLoading" @click="recheckTools">
+                        {{ book.toolsLoading ? '检测中…' : '重新检测' }}
+                    </button>
+                    <button type="button" class="qb-mini-link" @click="emit('navigate', 'deps')">
+                        去依赖页看全部
+                    </button>
+                </div>
+            </div>
 
 
             <!-- 启用且缺工具时给命令 -->
@@ -1096,6 +1131,14 @@ onBeforeUnmount(() => {
     border-left: 3px solid var(--qb-red);
     background: rgba(178, 58, 46, .055);
 }
+
+/* 工具状态未就绪：不确定缺不缺，用等待色而不是告警红 */
+.qb-dep-need.is-pending {
+    border-color: var(--qb-rule);
+    border-left-color: var(--qb-yellow);
+    background: rgba(138, 109, 31, .06);
+}
+
 
 .qb-dn-head {
     margin: 0 0 7px;

@@ -1,7 +1,8 @@
 /* =========================================================
    质疑之书 · 状态仓库
    判据启用 / Hook 选择来自桌面 server 配置；
-   工具状态、体检结果、提醒仍为演示状态。
+   工具状态来自 /api/doctor 真实检测；
+   体检结果、提醒仍为演示状态。
    ========================================================= */
 
 
@@ -23,6 +24,7 @@ import type {
     BookToolId,
     BookToolState,
 } from '@/types/book'
+import { fetchDoctor } from '@/api/doctor'
 
 /** 今天，格式 YYYY-MM-DD，按本地时区 */
 function today(): string {
@@ -205,11 +207,28 @@ export const useBookStore = defineStore('book', () => {
         }
     }
 
-    /* ---------- 依赖工具 ---------- */
+    /* ---------- 依赖工具（来自 /api/doctor 真实检测） ---------- */
 
+    /** 书里只关心这三样；顺序固定为 Node → Git → npm */
+    const BOOK_TOOL_META: readonly { id: BookToolId; label: string }[] = [
+        { id: 'node', label: 'Node.js' },
+        { id: 'git', label: 'Git' },
+        { id: 'npm', label: 'npm' },
+    ]
+
+    /** 初始只是三条未检测的壳记录，不代表「未安装」 */
     const tools = ref<BookToolState[]>(
-        INITIAL_TOOLS.map((tool) => ({ ...tool })),
+        BOOK_TOOL_META.map((item) => ({
+            ...item,
+            installed: false,
+            version: null,
+        })),
     )
+
+    /** 是否至少成功检测过一次 */
+    const toolsReady = ref(false)
+    const toolsLoading = ref(false)
+    const toolsError = ref<string | null>(null)
 
     function findTool(id: BookToolId): BookToolState | undefined {
         return tools.value.find((tool) => tool.id === id)
@@ -226,39 +245,65 @@ export const useBookStore = defineStore('book', () => {
         tools.value.filter((tool) => toolNeedCount(tool.id) > 0),
     )
 
-    /** 需要的工具里还没装的 */
+    /** 需要的工具里还没装的；尚未检测出结果时不把未知当成缺失 */
     const missingTools = computed(() =>
-        neededTools.value.filter((tool) => !tool.installed),
+        toolsReady.value
+            ? neededTools.value.filter((tool) => !tool.installed)
+            : [],
     )
 
-    /** 某条判据自己需要的工具里，哪些还没装 */
+    /** 某条判据自己需要的工具里，哪些确实还没装 */
     function missingToolsForPage(pageId: string): BookToolId[] {
+        if (!toolsReady.value) return []
         const page = findPage(pageId)
         if (!page) return []
         return page.tools.filter((id) => {
             const tool = findTool(id)
-            return !tool || !tool.installed
+            return tool ? !tool.installed : false
         })
     }
 
-    /** 更新某项工具的安装状态，依赖章真实检测接通后也走这里 */
-    function setToolInstalled(
-        id: BookToolId,
-        installed: boolean,
-        version?: string,
-    ) {
-        const tool = findTool(id)
-        if (!tool) return
-        tool.installed = installed
-        tool.version = installed ? (version ?? '已检测到') : null
-    }
+    /**
+     * 读取真实工具状态。
+     * 失败时记录错误，不把「没查到」说成已安装或缺失；
+     * 若之前成功过，保留上次结果但页面仍可显示本次错误。
+     */
+    async function loadTools(): Promise<boolean> {
+        if (toolsLoading.value) return false
+        toolsLoading.value = true
+        toolsError.value = null
 
-    /** 演示用“重新检测”：把当前缺失的工具标成已装好 */
-    function simulateRecheck() {
-        for (const tool of missingTools.value) {
-            setToolInstalled(tool.id, true)
+        try {
+            const doctor = await fetchDoctor()
+            const byId = new Map(doctor.deps.map((dep) => [dep.id, dep]))
+
+            tools.value = BOOK_TOOL_META.map((item) => {
+                const dep = byId.get(item.id)
+                const installed = dep?.installed === true
+                return {
+                    ...item,
+                    installed,
+                    version: installed ? (dep?.version || null) : null,
+                }
+            })
+            toolsReady.value = true
+            return true
+        } catch (error) {
+            toolsError.value =
+                error instanceof Error && error.message
+                    ? error.message
+                    : '工具检测失败'
+            return false
+        } finally {
+            toolsLoading.value = false
         }
     }
+
+    /** 「重新检测」与首次检测走同一条真实接口 */
+    async function recheckTools(): Promise<boolean> {
+        return loadTools()
+    }
+
 
     /* ---------- 个性化提醒 ---------- */
 
@@ -384,13 +429,16 @@ export const useBookStore = defineStore('book', () => {
 
         // 工具
         tools,
+        toolsReady,
+        toolsLoading,
+        toolsError,
         findTool,
         toolNeedCount,
         neededTools,
         missingTools,
         missingToolsForPage,
-        setToolInstalled,
-        simulateRecheck,
+        loadTools,
+        recheckTools,
 
         // 提醒
         reminders,
