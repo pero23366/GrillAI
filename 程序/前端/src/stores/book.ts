@@ -11,7 +11,6 @@ import { defineStore } from 'pinia'
 import {
     BOOK_PAGES,
     INITIAL_REMINDERS,
-    INITIAL_TOOLS,
 } from '@/mock/book/book'
 import {
     fetchBookConfig,
@@ -23,8 +22,17 @@ import type {
     BookReminder,
     BookToolId,
     BookToolState,
+    BookLastResult
 } from '@/types/book'
 import { fetchDoctor } from '@/api/doctor'
+import { readChecks } from '@/api/checks'
+import { readProject } from '@/utils/projectPath'
+import type { CheckResult } from '@/components/work/report/fromCheck'
+
+// 网页演示（VITE_USE_MOCK=1）没有桌面桥：书页用 mock 里的演示体检结果；
+// 桌面真实模式只读项目 .grill 记录。
+const USE_MOCK = import.meta.env.VITE_USE_MOCK === '1'
+
 
 /** 今天，格式 YYYY-MM-DD，按本地时区 */
 function today(): string {
@@ -32,6 +40,25 @@ function today(): string {
     const mm = String(d.getMonth() + 1).padStart(2, '0')
     const dd = String(d.getDate()).padStart(2, '0')
     return `${d.getFullYear()}-${mm}-${dd}`
+}
+
+type LastCheckValue = NonNullable<BookLastResult>
+
+/** 把 check.mjs 的一条结果整理成书页要展示的“上次体检” */
+function toLastResult(item: CheckResult): LastCheckValue {
+    const detail = (item.detail ?? '').trim()
+    const hit = item.hits?.[0]
+
+    // 红色明细末尾可能带「  例: src/a.js:3」，拆出来，避免 summary 和 location 重复
+    const match = detail.match(/^(.*?)\s*例:\s*(\S+:\d+)\s*$/)
+    const summary =
+        (match ? match[1] : detail).trim() ||
+        (item.status === 'green' ? '通过' : '无详情')
+    const location = hit ? `${hit.file}:${hit.line}` : match?.[2]
+
+    return location
+        ? { status: item.status, summary, location }
+        : { status: item.status, summary }
 }
 
 export const useBookStore = defineStore('book', () => {
@@ -304,6 +331,103 @@ export const useBookStore = defineStore('book', () => {
         return loadTools()
     }
 
+        /* ---------- 上次体检（读取当前项目的 .grill 真实记录） ---------- */
+
+    const lastResults = ref<Record<string, LastCheckValue>>({})
+    const lastCheckProject = ref('')
+    const lastCheckAt = ref<string | null>(null)
+    const lastCheckLoading = ref(false)
+    const lastCheckError = ref<string | null>(null)
+    let lastCheckRequest = 0
+
+    /** 这条判据上次真实体检的结果；没查过或这份记录里没有它时为 null */
+    function lastResultFor(pageId: string): BookLastResult {
+        return lastResults.value[pageId] ?? null
+    }
+    /**
+     * 读取当前项目的上次体检记录，与 05 页读同一批文件。
+     * 网页演示（VITE_USE_MOCK=1）用 mock 书页的演示结果，不走桌面桥；
+     * 桌面真实模式优先复检 final，没有再取 first；没项目/没记录/没跑成时清空，
+     * 不能沿用旧项目的结果，更不能拿演示值充数。
+     */
+
+    async function loadLastCheck(): Promise<boolean> {
+        
+        // 网页演示：没有桌面桥，保留 mock 里的演示体检结果
+        if (USE_MOCK) {
+            const demo: Record<string, LastCheckValue> = {}
+            for (const page of pages) {
+                if (page.lastResult) demo[page.id] = page.lastResult
+            }
+            lastResults.value = demo
+            // 让页面 title 直接说明这是网页展示数据，不冒充真实项目
+            lastCheckProject.value = '演示项目（网页展示）'
+            lastCheckAt.value = null
+            lastCheckError.value = null
+            lastCheckLoading.value = false
+            return true
+        }
+        const requestId = ++lastCheckRequest
+        const project = readProject().trim()
+
+        // 换了项目：旧结果立即作废，不等异步返回
+        if (lastCheckProject.value && lastCheckProject.value !== project) {
+            lastResults.value = {}
+            lastCheckAt.value = null
+        }
+        lastCheckProject.value = project
+
+        if (!project) {
+            lastResults.value = {}
+            lastCheckAt.value = null
+            lastCheckError.value = null
+            lastCheckLoading.value = false
+            return true
+        }
+
+        lastCheckLoading.value = true
+        lastCheckError.value = null
+
+        try {
+            const pair = await readChecks(project)
+            if (requestId !== lastCheckRequest) return false
+
+            const record = pair.final ?? pair.first
+            lastCheckAt.value = record?.checkedAt ?? null
+
+            if (!record) {
+                lastResults.value = {}
+                return true
+            }
+
+            if (record.error) {
+                lastResults.value = {}
+                lastCheckError.value = record.error
+                return false
+            }
+
+            const next: Record<string, LastCheckValue> = {}
+            const results = Array.isArray(record.results) ? record.results : []
+            for (const item of results) {
+                if (!item?.pageId) continue
+                next[item.pageId] = toLastResult(item)
+            }
+            lastResults.value = next
+            return true
+        } catch (error) {
+            if (requestId !== lastCheckRequest) return false
+            lastResults.value = {}
+            lastCheckAt.value = null
+            lastCheckError.value =
+                error instanceof Error && error.message
+                    ? error.message
+                    : '读取上次体检失败'
+            return false
+        } finally {
+            if (requestId === lastCheckRequest) lastCheckLoading.value = false
+        }
+    }
+
 
     /* ---------- 个性化提醒 ---------- */
 
@@ -458,6 +582,16 @@ export const useBookStore = defineStore('book', () => {
         criterionSaving,
         hookSaving,
         loadConfig,
+
+                // 上次体检
+        lastResults,
+        lastCheckProject,
+        lastCheckAt,
+        lastCheckLoading,
+        lastCheckError,
+        lastResultFor,
+        loadLastCheck,
+
 
     }
 })

@@ -8,7 +8,6 @@ import BookRail from '../shell/BookRail.vue'
 import BookSheet from '../shell/BookSheet.vue'
 import type {
     BookChapterKey,
-    BookLastResult,
     BookStrength,
     BookTierFilter,
 } from '@/types/book'
@@ -129,11 +128,34 @@ const LAST_TEXT: Record<LastTone, string> = {
     unknown: '待定',
 }
 
+function formatLastCheck(iso: string): string {
+    const d = new Date(iso)
+    if (Number.isNaN(d.getTime())) return iso
+    const p = (n: number) => String(n).padStart(2, '0')
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
+const lastCheckTitle = computed(() => {
+    if (!book.lastCheckProject) return '尚未选择项目路径'
+    const when = book.lastCheckAt ? formatLastCheck(book.lastCheckAt) : ''
+    return when ? `${book.lastCheckProject} · ${when}` : book.lastCheckProject
+})
+
 const selectedLast = computed<{ tone: LastTone; text: string }>(() => {
-    const result: BookLastResult = selectedPage.value?.lastResult ?? null
+    if (book.lastCheckLoading) {
+        return { tone: 'unknown', text: '读取中…' }
+    }
+    if (book.lastCheckError) {
+        return { tone: 'unknown', text: `没判成 · ${book.lastCheckError}` }
+    }
+
+    const result = selectedPage.value
+        ? book.lastResultFor(selectedPage.value.id)
+        : null
     if (!result) {
         return { tone: 'unknown', text: '还没查过' }
     }
+
     const tone: LastTone = result.status
     const location = result.location ? ` · ${result.location}` : ''
     return {
@@ -359,10 +381,11 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
-            <p class="qb-last">
+            <p class="qb-last" :title="lastCheckTitle">
                 <i class="qb-last-dot" :class="selectedLast.tone"></i>
-                上次体检（演示）· {{ selectedLast.text }}
+                上次体检 · {{ selectedLast.text }}
             </p>
+
 
             <!-- 两层开关：判据启用 / Hook 启用，互不误伤 -->
             <div class="qb-switches">
