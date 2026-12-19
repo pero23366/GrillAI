@@ -15,6 +15,7 @@ export type Item = {
   manualCheck: string
   challengeForHuman: string
   detail: string
+  missingTools?: string[]
 }
 
 export type Report = {
