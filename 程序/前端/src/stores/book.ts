@@ -28,6 +28,8 @@ import { fetchDoctor } from '@/api/doctor'
 import { readChecks } from '@/api/checks'
 import { readProject } from '@/utils/projectPath'
 import type { CheckResult } from '@/components/work/report/fromCheck'
+import { fetchLatestReportFor } from '@/api/report'
+import type { ReportItem } from '@/types/report'
 
 // 网页演示（VITE_USE_MOCK=1）没有桌面桥：书页用 mock 里的演示体检结果；
 // 桌面真实模式只读项目 .grill 记录。
@@ -60,6 +62,46 @@ function toLastResult(item: CheckResult): LastCheckValue {
         ? { status: item.status, summary, location }
         : { status: item.status, summary }
 }
+
+/** 体检页报告的一条结果 → 书页展示结构 */
+
+//单条报告 → 书页展示结构
+function toReportLastResult(item: ReportItem): LastCheckValue {
+    const raw = (item.detail || item.symptom || '')
+        .trim()
+        .replace(/^问题[：:]\s*/, '')
+    //尝试提取
+    const match = raw.match(/^(.*?)\s*例:\s*(\S+:\d+)\s*$/)
+    //兜底摘要
+    const summary =
+        (match ? match[1] : raw).trim() ||
+        (item.status === 'green' ? '通过' : '无详情')
+    const location = match?.[2]
+    //返回结构
+    return location
+        ? { status: item.status, summary, location }
+        : { status: item.status, summary }
+}
+
+//把“一个数组”，变成“按 pageId 可以直接查的对象”
+function mapLastResults<T extends { pageId: string }>(
+    items: readonly T[],
+    convert: (item: T) => LastCheckValue,
+): Record<string, LastCheckValue> {
+    const next: Record<string, LastCheckValue> = {}
+    for (const item of items) {
+        if (!item?.pageId) continue
+        next[item.pageId] = convert(item)
+    }
+    return next
+}
+//安全解析时间
+function timeOf(iso: string | null | undefined): number {
+    if (!iso) return 0
+    const t = Date.parse(iso)
+    return Number.isNaN(t) ? 0 : t
+}
+
 
 export const useBookStore = defineStore('book', () => {
     /* ---------- 书页（只读数据源） ---------- */
@@ -331,7 +373,7 @@ export const useBookStore = defineStore('book', () => {
         return loadTools()
     }
 
-        /* ---------- 上次体检（读取当前项目的 .grill 真实记录） ---------- */
+    /* ---------- 上次体检（读取当前项目的 .grill 真实记录） ---------- */
 
     const lastResults = ref<Record<string, LastCheckValue>>({})
     const lastCheckProject = ref('')
@@ -352,7 +394,7 @@ export const useBookStore = defineStore('book', () => {
      */
 
     async function loadLastCheck(): Promise<boolean> {
-        
+
         // 网页演示：没有桌面桥，保留 mock 里的演示体检结果
         if (USE_MOCK) {
             const demo: Record<string, LastCheckValue> = {}
@@ -389,31 +431,58 @@ export const useBookStore = defineStore('book', () => {
         lastCheckError.value = null
 
         try {
-            const pair = await readChecks(project)
+            // 两个真实来源并行：诘作的 .grill 记录 + 体检页生成的报告
+            const [pair, reportOutcome] = await Promise.all([
+                readChecks(project),
+                fetchLatestReportFor(project).then(
+                    (report) => ({ ok: true as const, report }),
+                    (error: unknown) => ({ ok: false as const, error }),
+                ),
+            ])
             if (requestId !== lastCheckRequest) return false
 
             const record = pair.final ?? pair.first
-            lastCheckAt.value = record?.checkedAt ?? null
+            const grillResults = Array.isArray(record?.results) ? record.results : []
+            const grillOk = !!record && !record.error && grillResults.length > 0
 
-            if (!record) {
-                lastResults.value = {}
+            const report = reportOutcome.ok ? reportOutcome.report : null
+            const reportItems =
+                report && Array.isArray(report.items) ? report.items : []
+            const reportOk = !!report && reportItems.length > 0
+
+            // 两份都有：取时间较新的那一份
+            if (
+                reportOk &&
+                report &&
+                (!grillOk || timeOf(report.generatedAt) > timeOf(record?.checkedAt))
+            ) {
+                lastResults.value = mapLastResults(reportItems, toReportLastResult)
+                lastCheckAt.value = report.generatedAt || null
+                lastCheckError.value = null
                 return true
             }
 
-            if (record.error) {
-                lastResults.value = {}
-                lastCheckError.value = record.error
-                return false
+            if (grillOk && record) {
+                lastResults.value = mapLastResults(grillResults, toLastResult)
+                lastCheckAt.value = record.checkedAt || null
+                lastCheckError.value = null
+                return true
             }
 
-            const next: Record<string, LastCheckValue> = {}
-            const results = Array.isArray(record.results) ? record.results : []
-            for (const item of results) {
-                if (!item?.pageId) continue
-                next[item.pageId] = toLastResult(item)
-            }
-            lastResults.value = next
-            return true
+
+            // 两份都没有可用结果：显示空态或错误，不沿用旧项目的颜色
+
+
+            // 都没有可用结果：显示空态或错误，不沿用旧项目的颜色
+            lastResults.value = {}
+            lastCheckAt.value = record?.checkedAt ?? null
+            const reportError = reportOutcome.ok
+                ? null
+                : reportOutcome.error instanceof Error && reportOutcome.error.message
+                    ? reportOutcome.error.message
+                    : '读取体检页结果失败'
+            lastCheckError.value = record?.error ?? reportError
+            return !lastCheckError.value
         } catch (error) {
             if (requestId !== lastCheckRequest) return false
             lastResults.value = {}
@@ -583,7 +652,7 @@ export const useBookStore = defineStore('book', () => {
         hookSaving,
         loadConfig,
 
-                // 上次体检
+        // 上次体检
         lastResults,
         lastCheckProject,
         lastCheckAt,

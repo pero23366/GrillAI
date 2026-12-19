@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it,vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import {
     fetchBookConfig,
@@ -12,6 +12,8 @@ import type { DoctorResult } from '@/types/doctor'
 import { readChecks, type CheckPair } from '@/api/checks'
 import { readProject } from '@/utils/projectPath'
 import type { CheckRecord, CheckResult } from '@/components/work/report/fromCheck'
+import { fetchLatestReportFor } from '@/api/report'
+import type { Report, ReportItem } from '@/types/report'
 
 vi.mock('@/api/checks', () => ({
     readChecks: vi.fn(),
@@ -19,6 +21,11 @@ vi.mock('@/api/checks', () => ({
 vi.mock('@/utils/projectPath', () => ({
     readProject: vi.fn(),
 }))
+vi.mock('@/api/report', () => ({
+    fetchLatestReportFor: vi.fn(),
+}))
+
+const mockedLatestReport = vi.mocked(fetchLatestReportFor)
 
 const mockedReadChecks = vi.mocked(readChecks)
 const mockedReadProject = vi.mocked(readProject)
@@ -149,6 +156,7 @@ beforeEach(async () => {
     mockedDoctor.mockResolvedValue(doctorResult())
     mockedReadProject.mockReturnValue('')
     mockedReadChecks.mockResolvedValue({ first: null, final: null })
+    mockedLatestReport.mockResolvedValue(null)
     store = useBookStore()
     await store.loadConfig()
     await store.loadTools()
@@ -337,7 +345,7 @@ describe('工具真实检测', () => {
         expect(store.toolsError).toBeNull()
     })
 
-       it('已检测成功后再失败：保留上次结果并显示本次错误', async () => {
+    it('已检测成功后再失败：保留上次结果并显示本次错误', async () => {
         // 先启用一条需要 npm 的判据，npm 才会进入 missingTools 统计
         await loadWith([...NODE_IDS, 'sec-npm-audit'])
 
@@ -530,116 +538,297 @@ describe('个性化提醒', () => {
         expect(store.selectedReminder).toBeNull()
     })
 
-function makeResult(
-    pageId: string,
-    status: CheckResult['status'],
-    overrides: Partial<CheckResult> = {},
-): CheckResult {
-    return {
-        pageId,
-        status,
-        block: status === 'red',
-        strength: 'medium',
-        detail: status === 'green' ? '3 个文件，命中 0 处' : '',
-        ...overrides,
+    function makeResult(
+        pageId: string,
+        status: CheckResult['status'],
+        overrides: Partial<CheckResult> = {},
+    ): CheckResult {
+        return {
+            pageId,
+            status,
+            block: status === 'red',
+            strength: 'medium',
+            detail: status === 'green' ? '3 个文件，命中 0 处' : '',
+            ...overrides,
+        }
     }
-}
 
-function makeRecord(
-    phase: 'first' | 'final',
-    results: CheckResult[],
-    overrides: Partial<CheckRecord> = {},
-): CheckRecord {
-    return {
-        phase,
-        checkedAt: phase === 'final'
-            ? '2026-12-19T09:00:00.000Z'
-            : '2026-12-19T08:00:00.000Z',
-        projectPath: 'D:\\code\\a',
-        sessionId: 's1',
-        generationId: 'g1',
-        results,
-        summary: {
-            total: results.length,
-            red: results.filter((r) => r.status === 'red').length,
-            yellow: results.filter((r) => r.status === 'yellow').length,
-            green: results.filter((r) => r.status === 'green').length,
-            block: results.some((r) => r.block),
-        },
-        ...overrides,
+    function makeRecord(
+        phase: 'first' | 'final',
+        results: CheckResult[],
+        overrides: Partial<CheckRecord> = {},
+    ): CheckRecord {
+        return {
+            phase,
+            checkedAt: phase === 'final'
+                ? '2026-12-19T09:00:00.000Z'
+                : '2026-12-19T08:00:00.000Z',
+            projectPath: 'D:\\code\\a',
+            sessionId: 's1',
+            generationId: 'g1',
+            results,
+            summary: {
+                total: results.length,
+                red: results.filter((r) => r.status === 'red').length,
+                yellow: results.filter((r) => r.status === 'yellow').length,
+                green: results.filter((r) => r.status === 'green').length,
+                block: results.some((r) => r.block),
+            },
+            ...overrides,
+        }
     }
-}
 
-describe('上次体检（真实记录）', () => {
-    it('没有项目路径：不读记录，结果为空', async () => {
-        const ok = await store.loadLastCheck()
+    describe('上次体检（真实记录）', () => {
+        it('没有项目路径：不读记录，结果为空', async () => {
+            const ok = await store.loadLastCheck()
 
-        expect(ok).toBe(true)
-        expect(mockedReadChecks).not.toHaveBeenCalled()
-        expect(store.lastResultFor('sec-hardcoded-key')).toBeNull()
-        expect(store.lastCheckProject).toBe('')
-        expect(store.lastCheckError).toBeNull()
-    })
-
-    it('项目没有 .grill 记录：结果为空，不沿用旧值', async () => {
-        mockedReadProject.mockReturnValue('D:\\code\\a')
-        mockedReadChecks.mockResolvedValueOnce({
-            first: null,
-            final: null,
-            reason: '这个项目没有 .grill 记录',
+            expect(ok).toBe(true)
+            expect(mockedReadChecks).not.toHaveBeenCalled()
+            expect(store.lastResultFor('sec-hardcoded-key')).toBeNull()
+            expect(store.lastCheckProject).toBe('')
+            expect(store.lastCheckError).toBeNull()
         })
 
-        const ok = await store.loadLastCheck()
+        it('项目没有 .grill 记录：结果为空，不沿用旧值', async () => {
+            mockedReadProject.mockReturnValue('D:\\code\\a')
+            mockedReadChecks.mockResolvedValueOnce({
+                first: null,
+                final: null,
+                reason: '这个项目没有 .grill 记录',
+            })
 
-        expect(ok).toBe(true)
-        expect(mockedReadChecks).toHaveBeenCalledWith('D:\\code\\a')
-        expect(store.lastResultFor('sec-npm-audit')).toBeNull()
-        expect(store.lastCheckAt).toBeNull()
-        expect(store.lastCheckError).toBeNull()
+            const ok = await store.loadLastCheck()
+
+            expect(ok).toBe(true)
+            expect(mockedReadChecks).toHaveBeenCalledWith('D:\\code\\a')
+            expect(store.lastResultFor('sec-npm-audit')).toBeNull()
+            expect(store.lastCheckAt).toBeNull()
+            expect(store.lastCheckError).toBeNull()
+        })
+
+        it('只有 first 时按 detail / hits 映射颜色、摘要和位置', async () => {
+            mockedReadProject.mockReturnValue('D:\\code\\a')
+            mockedReadChecks.mockResolvedValueOnce({
+                first: makeRecord('first', [
+                    makeResult('sec-hardcoded-key', 'red', {
+                        detail: '41 个文件，命中 1 处  例: src/a.js:3',
+                        hits: [{ file: 'src/a.js', line: 3 }],
+                    }),
+                    makeResult('sec-npm-audit', 'yellow', {
+                        detail: '缺少 npm，这条未执行',
+                        block: false,
+                    }),
+                ]),
+                final: null,
+            })
+
+            await store.loadLastCheck()
+
+            expect(store.lastResultFor('sec-hardcoded-key')).toEqual({
+                status: 'red',
+                summary: '41 个文件，命中 1 处',
+                location: 'src/a.js:3',
+            })
+            expect(store.lastResultFor('sec-npm-audit')).toEqual({
+                status: 'yellow',
+                summary: '缺少 npm，这条未执行',
+            })
+            expect(store.lastResultFor('sec-eval-usage')).toBeNull()
+            expect(store.lastCheckProject).toBe('D:\\code\\a')
+            expect(store.lastCheckAt).toBe('2026-12-19T08:00:00.000Z')
+        })
+
+        it('有复检 final 时优先用 final', async () => {
+            mockedReadProject.mockReturnValue('D:\\code\\a')
+            mockedReadChecks.mockResolvedValueOnce({
+                first: makeRecord('first', [
+                    makeResult('sec-hardcoded-key', 'red', { detail: '命中 1 处' }),
+                ]),
+                final: makeRecord('final', [
+                    makeResult('sec-hardcoded-key', 'green', { detail: '3 个文件，命中 0 处' }),
+                ]),
+            })
+
+            await store.loadLastCheck()
+
+            expect(store.lastResultFor('sec-hardcoded-key')).toEqual({
+                status: 'green',
+                summary: '3 个文件，命中 0 处',
+            })
+            expect(store.lastCheckAt).toBe('2026-12-19T09:00:00.000Z')
+        })
+
+        it('复检带 error：视为没判成，不回退显示 first 的颜色', async () => {
+            mockedReadProject.mockReturnValue('D:\\code\\a')
+            mockedReadChecks.mockResolvedValueOnce({
+                first: makeRecord('first', [
+                    makeResult('sec-hardcoded-key', 'green', { detail: '3 个文件，命中 0 处' }),
+                ]),
+                final: makeRecord('final', [], { error: '书不存在' }),
+            })
+
+            const ok = await store.loadLastCheck()
+
+            expect(ok).toBe(false)
+            expect(store.lastResultFor('sec-hardcoded-key')).toBeNull()
+            expect(store.lastCheckError).toBe('书不存在')
+        })
+
+        it('换项目立即清空旧项目结果', async () => {
+            mockedReadProject.mockReturnValue('D:\\code\\a')
+            mockedReadChecks.mockResolvedValueOnce({
+                first: makeRecord('first', [
+                    makeResult('sec-hardcoded-key', 'red', { detail: '命中 1 处' }),
+                ]),
+                final: null,
+            })
+            await store.loadLastCheck()
+            expect(store.lastResultFor('sec-hardcoded-key')).not.toBeNull()
+
+            mockedReadProject.mockReturnValue('D:\\code\\b')
+            mockedReadChecks.mockResolvedValueOnce({ first: null, final: null })
+            await store.loadLastCheck()
+
+            expect(store.lastResultFor('sec-hardcoded-key')).toBeNull()
+            expect(store.lastCheckProject).toBe('D:\\code\\b')
+        })
+
+        it('先发出的读取回来得晚：不覆盖后选项目的空结果', async () => {
+            let releaseFirst!: (pair: CheckPair) => void
+            mockedReadChecks
+                .mockImplementationOnce(
+                    () => new Promise<CheckPair>((resolve) => { releaseFirst = resolve }),
+                )
+                .mockResolvedValueOnce({ first: null, final: null })
+
+            mockedReadProject.mockReturnValue('D:\\code\\a')
+            const firstLoad = store.loadLastCheck()
+
+            mockedReadProject.mockReturnValue('D:\\code\\b')
+            await store.loadLastCheck()
+
+            releaseFirst({
+                first: makeRecord('first', [
+                    makeResult('sec-hardcoded-key', 'red', { detail: '命中 1 处' }),
+                ]),
+                final: null,
+            })
+            await firstLoad
+
+            expect(store.lastCheckProject).toBe('D:\\code\\b')
+            expect(store.lastResultFor('sec-hardcoded-key')).toBeNull()
+        })
+
+        it('网页演示模式保留 mock 展示结果，不调用桌面桥', async () => {
+            vi.resetModules()
+            vi.stubEnv('VITE_USE_MOCK', '1')
+            try {
+                setActivePinia(createPinia())
+                const { useBookStore: useDemoBookStore } = await import('./book')
+                const demoStore = useDemoBookStore()
+
+                const ok = await demoStore.loadLastCheck()
+
+                expect(ok).toBe(true)
+                expect(mockedReadChecks).not.toHaveBeenCalled()
+                expect(demoStore.lastCheckProject).toBe('演示项目（网页展示）')
+                expect(demoStore.lastResultFor('sec-hardcoded-key')).toEqual({
+                    status: 'red',
+                    summary: '命中 1 处',
+                    location: 'src/config.ts:12',
+                })
+            } finally {
+                vi.unstubAllEnvs()
+                vi.resetModules()
+            }
+        })
     })
 
-    it('只有 first 时按 detail / hits 映射颜色、摘要和位置', async () => {
+    function makeReportItem(
+        pageId: string,
+        status: ReportItem['status'],
+        overrides: Partial<ReportItem> = {},
+    ): ReportItem {
+        return {
+            pageId,
+            status,
+            strength: 'medium',
+            symptom: '',
+            whyItMatters: '',
+            trust: '',
+            manualCheck: '',
+            challengeForHuman: '',
+            ...overrides,
+        }
+    }
+
+    function makeReport(
+        generatedAt: string,
+        items: ReportItem[],
+        overrides: Partial<Report> = {},
+    ): Report {
+        return {
+            runId: `run-${generatedAt}`,
+            title: '这次被拦下的东西',
+            generatedAt,
+            source: 'D:\\code\\a',
+            summary: {
+                total: items.length,
+                red: items.filter((i) => i.status === 'red').length,
+                yellow: items.filter((i) => i.status === 'yellow').length,
+                green: items.filter((i) => i.status === 'green').length,
+            },
+            items,
+            ...overrides,
+        }
+    }
+
+    it('只有体检页报告：没有 .grill 也能显示结果', async () => {
         mockedReadProject.mockReturnValue('D:\\code\\a')
-        mockedReadChecks.mockResolvedValueOnce({
-            first: makeRecord('first', [
-                makeResult('sec-hardcoded-key', 'red', {
-                    detail: '41 个文件，命中 1 处  例: src/a.js:3',
-                    hits: [{ file: 'src/a.js', line: 3 }],
+        mockedReadChecks.mockResolvedValueOnce({ first: null, final: null })
+        mockedLatestReport.mockResolvedValueOnce(
+            makeReport('2026-12-19T10:00:00.000Z', [
+                makeReportItem('sec-hardcoded-key', 'red', {
+                    symptom: '问题：密钥写死',
+                    detail: '41 个文件，命中 1 处  例: src/config.ts:12',
                 }),
-                makeResult('sec-npm-audit', 'yellow', {
-                    detail: '缺少 npm，这条未执行',
-                    block: false,
+                makeReportItem('sec-eval-usage', 'green', {
+                    detail: '3 个文件，命中 0 处',
                 }),
             ]),
-            final: null,
-        })
+        )
 
-        await store.loadLastCheck()
+        const ok = await store.loadLastCheck()
 
+        expect(ok).toBe(true)
         expect(store.lastResultFor('sec-hardcoded-key')).toEqual({
             status: 'red',
             summary: '41 个文件，命中 1 处',
-            location: 'src/a.js:3',
+            location: 'src/config.ts:12',
         })
-        expect(store.lastResultFor('sec-npm-audit')).toEqual({
-            status: 'yellow',
-            summary: '缺少 npm，这条未执行',
+        expect(store.lastResultFor('sec-eval-usage')).toEqual({
+            status: 'green',
+            summary: '3 个文件，命中 0 处',
         })
-        expect(store.lastResultFor('sec-eval-usage')).toBeNull()
-        expect(store.lastCheckProject).toBe('D:\\code\\a')
-        expect(store.lastCheckAt).toBe('2026-12-19T08:00:00.000Z')
+        expect(store.lastCheckAt).toBe('2026-12-19T10:00:00.000Z')
+        expect(store.lastCheckError).toBeNull()
     })
 
-    it('有复检 final 时优先用 final', async () => {
+    it('两份都有：体检页报告较新时用报告', async () => {
         mockedReadProject.mockReturnValue('D:\\code\\a')
         mockedReadChecks.mockResolvedValueOnce({
             first: makeRecord('first', [
                 makeResult('sec-hardcoded-key', 'red', { detail: '命中 1 处' }),
             ]),
-            final: makeRecord('final', [
-                makeResult('sec-hardcoded-key', 'green', { detail: '3 个文件，命中 0 处' }),
-            ]),
+            final: null,
         })
+        mockedLatestReport.mockResolvedValueOnce(
+            makeReport('2026-12-19T10:00:00.000Z', [
+                makeReportItem('sec-hardcoded-key', 'green', {
+                    detail: '3 个文件，命中 0 处',
+                }),
+            ]),
+        )
 
         await store.loadLastCheck()
 
@@ -647,93 +836,67 @@ describe('上次体检（真实记录）', () => {
             status: 'green',
             summary: '3 个文件，命中 0 处',
         })
-        expect(store.lastCheckAt).toBe('2026-12-19T09:00:00.000Z')
+        expect(store.lastCheckAt).toBe('2026-12-19T10:00:00.000Z')
     })
 
-    it('复检带 error：视为没判成，不回退显示 first 的颜色', async () => {
+    it('两份都有：.grill 记录较新时用 .grill', async () => {
+        mockedReadProject.mockReturnValue('D:\\code\\a')
+        mockedReadChecks.mockResolvedValueOnce({
+            first: makeRecord(
+                'first',
+                [makeResult('sec-hardcoded-key', 'red', { detail: '命中 1 处' })],
+                { checkedAt: '2026-12-19T11:00:00.000Z' },
+            ),
+            final: null,
+        })
+        mockedLatestReport.mockResolvedValueOnce(
+            makeReport('2026-12-19T10:00:00.000Z', [
+                makeReportItem('sec-hardcoded-key', 'green', {
+                    detail: '3 个文件，命中 0 处',
+                }),
+            ]),
+        )
+
+        await store.loadLastCheck()
+
+        expect(store.lastResultFor('sec-hardcoded-key')).toEqual({
+            status: 'red',
+            summary: '命中 1 处',
+        })
+        expect(store.lastCheckAt).toBe('2026-12-19T11:00:00.000Z')
+    })
+
+    it('体检页接口失败但 .grill 有记录：仍然用 .grill', async () => {
         mockedReadProject.mockReturnValue('D:\\code\\a')
         mockedReadChecks.mockResolvedValueOnce({
             first: makeRecord('first', [
-                makeResult('sec-hardcoded-key', 'green', { detail: '3 个文件，命中 0 处' }),
+                makeResult('sec-hardcoded-key', 'red', { detail: '命中 1 处' }),
             ]),
-            final: makeRecord('final', [], { error: '书不存在' }),
+            final: null,
         })
+        mockedLatestReport.mockRejectedValueOnce(new Error('接口超时'))
+
+        const ok = await store.loadLastCheck()
+
+        expect(ok).toBe(true)
+        expect(store.lastResultFor('sec-hardcoded-key')).toEqual({
+            status: 'red',
+            summary: '命中 1 处',
+        })
+        expect(store.lastCheckError).toBeNull()
+    })
+
+    it('体检页接口失败且没有 .grill：显示错误而不是还没查过', async () => {
+        mockedReadProject.mockReturnValue('D:\\code\\a')
+        mockedReadChecks.mockResolvedValueOnce({ first: null, final: null })
+        mockedLatestReport.mockRejectedValueOnce(new Error('接口超时'))
 
         const ok = await store.loadLastCheck()
 
         expect(ok).toBe(false)
         expect(store.lastResultFor('sec-hardcoded-key')).toBeNull()
-        expect(store.lastCheckError).toBe('书不存在')
+        expect(store.lastCheckError).toBe('接口超时')
     })
 
-    it('换项目立即清空旧项目结果', async () => {
-        mockedReadProject.mockReturnValue('D:\\code\\a')
-        mockedReadChecks.mockResolvedValueOnce({
-            first: makeRecord('first', [
-                makeResult('sec-hardcoded-key', 'red', { detail: '命中 1 处' }),
-            ]),
-            final: null,
-        })
-        await store.loadLastCheck()
-        expect(store.lastResultFor('sec-hardcoded-key')).not.toBeNull()
-
-        mockedReadProject.mockReturnValue('D:\\code\\b')
-        mockedReadChecks.mockResolvedValueOnce({ first: null, final: null })
-        await store.loadLastCheck()
-
-        expect(store.lastResultFor('sec-hardcoded-key')).toBeNull()
-        expect(store.lastCheckProject).toBe('D:\\code\\b')
-    })
-
-    it('先发出的读取回来得晚：不覆盖后选项目的空结果', async () => {
-        let releaseFirst!: (pair: CheckPair) => void
-        mockedReadChecks
-            .mockImplementationOnce(
-                () => new Promise<CheckPair>((resolve) => { releaseFirst = resolve }),
-            )
-            .mockResolvedValueOnce({ first: null, final: null })
-
-        mockedReadProject.mockReturnValue('D:\\code\\a')
-        const firstLoad = store.loadLastCheck()
-
-        mockedReadProject.mockReturnValue('D:\\code\\b')
-        await store.loadLastCheck()
-
-        releaseFirst({
-            first: makeRecord('first', [
-                makeResult('sec-hardcoded-key', 'red', { detail: '命中 1 处' }),
-            ]),
-            final: null,
-        })
-        await firstLoad
-
-        expect(store.lastCheckProject).toBe('D:\\code\\b')
-        expect(store.lastResultFor('sec-hardcoded-key')).toBeNull()
-    })
-
-    it('网页演示模式保留 mock 展示结果，不调用桌面桥', async () => {
-        vi.resetModules()
-        vi.stubEnv('VITE_USE_MOCK', '1')
-        try {
-            setActivePinia(createPinia())
-            const { useBookStore: useDemoBookStore } = await import('./book')
-            const demoStore = useDemoBookStore()
-
-            const ok = await demoStore.loadLastCheck()
-
-            expect(ok).toBe(true)
-            expect(mockedReadChecks).not.toHaveBeenCalled()
-            expect(demoStore.lastCheckProject).toBe('演示项目（网页展示）')
-            expect(demoStore.lastResultFor('sec-hardcoded-key')).toEqual({
-                status: 'red',
-                summary: '命中 1 处',
-                location: 'src/config.ts:12',
-            })
-        } finally {
-            vi.unstubAllEnvs()
-            vi.resetModules()
-        }
-    })
-})
 
 })

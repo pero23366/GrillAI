@@ -383,7 +383,7 @@ onBeforeUnmount(() => {
 
             <p class="qb-last" :title="lastCheckTitle">
                 <i class="qb-last-dot" :class="selectedLast.tone"></i>
-                上次体检 · {{ selectedLast.text }}
+                上次报告 · {{ selectedLast.text }}
             </p>
 
 

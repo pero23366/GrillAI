@@ -15,7 +15,7 @@ const hint = ref('')            // 错误提示；空字符串表示没有错误
 const IS_MOCK = import.meta.env.VITE_USE_MOCK === '1'
 
 
-import { checkProjectPath } from '@/utils/projectPath'
+import { checkProjectPath, writeProject } from '@/utils/projectPath'
 
 async function start() {
   const r = checkProjectPath(projectPath.value)
@@ -29,6 +29,7 @@ async function start() {
 
   try {
     const { runId } = await submitReport({ projectPath: r.value })
+    writeProject(r.value)
     router.push({ name: 'report', params: { runId } })
   } catch (e) {
     hint.value = e instanceof Error ? e.message : '提交失败，请稍后再试'

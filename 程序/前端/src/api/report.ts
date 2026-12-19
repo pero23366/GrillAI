@@ -21,3 +21,12 @@ export async function submitReport(input:CreateReportInput):Promise<CreateReport
         return httpPost<CreateReportResult>('/reports',input)
     
 }
+/**
+ * 读取某个项目最近一份体检页报告。
+ * 没有记录时后端返回 null（不是错误）；网页演示模式不读。
+ */
+export async function fetchLatestReportFor(projectPath: string): Promise<Report | null> {
+    const value = projectPath.trim()
+    if (!value || USE_MOCK) return null
+    return httpGet<Report | null>('/reports/latest', { projectPath: value })
+}

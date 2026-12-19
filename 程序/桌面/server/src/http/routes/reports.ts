@@ -43,12 +43,23 @@ function newRunId(): string {
 export function reportsRouter(deps: { store: Store; runner: Runner; bookConfig: BookConfigService }) {
   const r = Router()
 
-  // 顺序不能反：/:runId 在前会把 "latest" 当 runId
-  r.get('/latest', (_req, res) => {
+    // 顺序不能反：/:runId 在前会把 "latest" 当 runId
+  r.get('/latest', (req, res) => {
+    // 带 projectPath：返回该项目最近一份体检页报告；
+    // 没匹配返回 null（200），让前端显示“还没查过”，不算错误。
+    if ('projectPath' in req.query) {
+      const raw = req.query.projectPath
+      const projectPath = typeof raw === 'string' ? raw.trim() : ''
+      ok(res, projectPath ? deps.store.latestFor(projectPath) : null)
+      return
+    }
+
+    // 不带项目：保持原行为，返回全局最新
     const report = deps.store.latest()
     if (!report) return fail(res, 404, '还没有任何一次检测记录')
     ok(res, report)
   })
+
 
   r.get('/:runId', (req, res) => {
     const report = deps.store.get(req.params.runId)
