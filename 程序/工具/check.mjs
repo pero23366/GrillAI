@@ -141,6 +141,47 @@ function runCommand(verdict, projectRoot) {
   }
 }
 
+// 工具探测：node 就是当前跑体检的进程，视为始终可用；
+// npm / git 实际执行一次版本命令，失败或超时都算未安装。
+// 同一进程内缓存，避免每条判据重复探测。
+const TOOL_PROBES = {
+  npm: 'npm -v',
+  git: 'git --version',
+}
+const toolProbeCache = new Map()
+
+function hasTool(tool) {
+  if (tool === 'node') return true
+  if (toolProbeCache.has(tool)) return toolProbeCache.get(tool)
+
+  const cmd = TOOL_PROBES[tool]
+  if (!cmd) {
+    // 书里出现未知工具，不能假装它存在
+    toolProbeCache.set(tool, false)
+    return false
+  }
+
+  let ok = false
+  try {
+    execSync(cmd, {
+      encoding: 'utf8',
+      timeout: 3000,
+      stdio: 'pipe',
+      windowsHide: true,
+    })
+    ok = true
+  } catch {
+    ok = false
+  }
+  toolProbeCache.set(tool, ok)
+  return ok
+}
+
+/** 某条判据需要的工具里，当前缺失的都有哪些 */
+function missingToolsFor(page) {
+  const required = Array.isArray(page.tools) ? page.tools : []
+  return required.filter((tool) => !hasTool(tool))
+}
 
 
 //结果可视化
@@ -258,11 +299,17 @@ function main() {
     let hits = []
 
     const missing = page.requires && !fs.existsSync(path.join(projectRoot, page.requires))
+    const missingTools = missingToolsFor(page)
 
-    if (missing) {
+    if (missingTools.length > 0) {
+      status = 'yellow'
+      detail = `缺少 ${missingTools.join('、')}，这条未执行`
+    }
+    else if (missing) {
       status = 'yellow'
       detail = `缺少 ${page.requires}，这条判不了`
     }
+
     else if (v.type === 'regex') {
       const targets = pickFile(files, projectRoot, v.scope)
       hits = scanRegex(v, targets)
@@ -280,7 +327,7 @@ function main() {
       detail = '未知类型 ' + v.type
     }
 
-    results.push({
+    const item={
       pageId: page.id,
       status,
       block: shouldBlock(status),
@@ -293,7 +340,9 @@ function main() {
       manualCheck: page.manualCheck ?? '',
       challenge: page.challengeForAgent,
       challengeForHuman: page.challengeForHuman ?? '',
-    })
+    }
+    if (missingTools.length > 0) item.missingTools = missingTools
+    results.push(item)
   }
 
   const summary = {

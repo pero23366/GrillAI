@@ -32,20 +32,24 @@ export function checkProjectPath(raw: string): ProjectPathCheck {
 }
 
 const KEY = 'grill.projectPath'
-
+/**
+ * 当前项目路径是界面偏好，放 localStorage：
+ * 关闭应用重启后仍能知道上次选的是哪个项目；
+ * 它只是查询报告的指针，报告本身仍在 .grill 或后端 runs 里。
+ */
 export function readProject(): string {
   try {
-    return sessionStorage.getItem(KEY) ?? ''
+    return localStorage.getItem(KEY) ?? ''
   } catch {
-    // 隐私模式/被策略禁用时，读 sessionStorage 会直接抛
+    // 隐私模式/被策略禁用时，读 localStorage 会直接抛
     return ''
   }
 }
 
 export function writeProject(path: string) {
   try {
-    if (path) sessionStorage.setItem(KEY, path)
-    else sessionStorage.removeItem(KEY)
+    if (path) localStorage.setItem(KEY, path)
+    else localStorage.removeItem(KEY)
   } catch {
     // 存不了就算了。本次会话里 projectPath.value 仍然是有效的，
     // 只是刷新之后会丢 —— 不该因为这个让页面报错

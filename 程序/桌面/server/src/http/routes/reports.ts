@@ -13,6 +13,7 @@ type ToolItem = {
   pageId?: string; status?: string; strength?: string; symptom?: string
   whyItMatters?: string; trust?: string; manualCheck?: string
   challengeForHuman?: string; detail?: string
+  missingTools?: unknown
 }
 type ToolOutput = {
   results?: ToolItem[]
@@ -21,6 +22,13 @@ type ToolOutput = {
 }
 
 const stripProblemPrefix = (s: string) => (s.startsWith('问题：') ? s.slice(3) : s)
+
+// 只接受非空字符串数组；空数组、混入非字符串都视为没有缺工具
+function readMissingTools(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  const tools = value.filter((v): v is string => typeof v === 'string' && v.trim() !== '')
+  return tools.length > 0 ? tools : undefined
+}
 
 // 对应 $"run-{yyyyMMdd-HHmmss}-{Guid.NewGuid().ToString("N")[..6]}"
 function newRunId(): string {
@@ -32,15 +40,26 @@ function newRunId(): string {
 
 // 依赖由外面传进来：store/runner 仍然只在 index.ts new 一次，
 // store.ts 里"单例靠约定"那条不会被打破。
-export function reportsRouter(deps: { store: Store; runner: Runner ;bookConfig: BookConfigService}) {
+export function reportsRouter(deps: { store: Store; runner: Runner; bookConfig: BookConfigService }) {
   const r = Router()
 
-  // 顺序不能反：/:runId 在前会把 "latest" 当 runId
-  r.get('/latest', (_req, res) => {
+    // 顺序不能反：/:runId 在前会把 "latest" 当 runId
+  r.get('/latest', (req, res) => {
+    // 带 projectPath：返回该项目最近一份体检页报告；
+    // 没匹配返回 null（200），让前端显示“还没查过”，不算错误。
+    if ('projectPath' in req.query) {
+      const raw = req.query.projectPath
+      const projectPath = typeof raw === 'string' ? raw.trim() : ''
+      ok(res, projectPath ? deps.store.latestFor(projectPath) : null)
+      return
+    }
+
+    // 不带项目：保持原行为，返回全局最新
     const report = deps.store.latest()
     if (!report) return fail(res, 404, '还没有任何一次检测记录')
     ok(res, report)
   })
+
 
   r.get('/:runId', (req, res) => {
     const report = deps.store.get(req.params.runId)
@@ -60,7 +79,7 @@ export function reportsRouter(deps: { store: Store; runner: Runner ;bookConfig: 
     try { isDir = fs.statSync(raw).isDirectory() } catch { /* 当不存在 */ }
     if (!isDir) { fail(res, 400, `目录不存在：${raw}`); return }
 
-       // 每次体检都重新读取，确保刚在质疑之书里改过的判据立即生效
+    // 每次体检都重新读取，确保刚在质疑之书里改过的判据立即生效
     let enabledCriterionIds: string[]
     try {
       enabledCriterionIds =
@@ -92,17 +111,20 @@ export function reportsRouter(deps: { store: Store; runner: Runner ;bookConfig: 
       generatedAt: new Date().toISOString(),
       source: raw,
       summary: { total: s.total ?? 0, red: s.red ?? 0, yellow: s.yellow ?? 0, green: s.green ?? 0 },
-      // C# 的 DTO 属性有默认值，缺字段要补 '' ，不能留 undefined
-      items: (Array.isArray(output.results) ? output.results : []).map((i) => ({
-        pageId: i.pageId ?? '', status: i.status ?? '', strength: i.strength ?? '',
-        symptom: stripProblemPrefix(i.symptom ?? ''), whyItMatters: i.whyItMatters ?? '',
-        trust: i.trust ?? '', manualCheck: i.manualCheck ?? '',
-        challengeForHuman: i.challengeForHuman ?? '', detail: i.detail ?? '',
-      })),
+      items: (Array.isArray(output.results) ? output.results : []).map((i) => {
+        const missingTools = readMissingTools(i.missingTools)
+        return {
+          pageId: i.pageId ?? '', status: i.status ?? '', strength: i.strength ?? '',
+          symptom: stripProblemPrefix(i.symptom ?? ''), whyItMatters: i.whyItMatters ?? '',
+          trust: i.trust ?? '', manualCheck: i.manualCheck ?? '',
+          challengeForHuman: i.challengeForHuman ?? '', detail: i.detail ?? '',
+          ...(missingTools ? { missingTools } : {}),
+        }
+      }),
     })
 
     ok(res, { runId })
   })
 
-  return r
-}
+    return r
+  }

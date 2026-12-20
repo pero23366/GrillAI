@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "build": "node esbuild.config.mjs",
-    "test": "node --experimental-strip-types --test src/store.test.ts src/services/hookInstaller.test.ts src/services/bookConfig.test.ts src/http/routes/bookConfig.http.test.ts ../../工具/lib/book-config.test.mjs"
+    "test": "npm run build && node --experimental-strip-types --test src/store.test.ts src/services/hookInstaller.test.ts src/services/bookConfig.test.ts src/services/reminders.test.ts src/http/routes/bookConfig.http.test.ts src/http/routes/reminders.http.test.ts ../../工具/lib/book-config.test.mjs ../../工具/lib/reminders-store.test.mjs"
 
   },
   "dependencies": {

@@ -127,6 +127,9 @@ watch(
 onMounted(() => {
     document.addEventListener('keydown', onKeydown)
     void book.loadConfig()
+    void book.loadTools()
+    void book.loadLastCheck()
+    void book.loadReminders()
 })
 //组件销毁前立刻解绑
 onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown))

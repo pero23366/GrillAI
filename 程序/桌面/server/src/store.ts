@@ -15,6 +15,7 @@ export type Item = {
   manualCheck: string
   challengeForHuman: string
   detail: string
+  missingTools?: string[]
 }
 
 export type Report = {
@@ -110,7 +111,52 @@ export function createStore(dataDir: string) {
     }
   }
 
-  return { save, get, latest: current }
+  // 项目路径归一化：绝对路径、统一斜杠；桌面端在 Windows，大小写不敏感
+  function normalizeProject(p: string): string {
+    return path.resolve(p).replace(/\\/g, '/').toLowerCase()
+  }
+
+  /**
+   * 按项目找最近一份报告（体检页 POST /api/reports 生成的）。
+   * 先看内存里本轮已保存的，再看磁盘上以前的；没有匹配返回 null。
+   */
+  function latestFor(projectPath: string): Report | null {
+    if (!projectPath.trim()) return null
+    const target = normalizeProject(projectPath)
+    let best: Report | null = null
+
+    const consider = (report: Report) => {
+      if (typeof report.source !== 'string' || !report.source.trim()) return
+      if (normalizeProject(report.source) !== target) return
+      if (!best || report.generatedAt > best.generatedAt) best = report
+    }
+    //先查内存里的报告
+    for (const report of map.values()) consider(report)
+
+    let files: string[] = []
+    try {
+      files = fs.readdirSync(dir)
+    } catch {
+      files = []
+    }
+    //再查磁盘历史报告
+    for (const file of files) {
+      if (!file.startsWith('run-') || !file.endsWith('.json')) continue
+      const runId = file.slice(0, -'.json'.length)
+      if (!isSafeRunId(runId) || map.has(runId)) continue
+      try {
+        const parsed: unknown = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'))
+        if (isReport(parsed)) consider(parsed)
+      } catch {
+        // 单个坏文件跳过，不影响其它项目报告
+      }
+    }
+
+    return best
+  }
+
+
+  return { save, get, latest: current,latestFor  }
 }
 
 export type Store = ReturnType<typeof createStore>

@@ -8,7 +8,6 @@ import BookRail from '../shell/BookRail.vue'
 import BookSheet from '../shell/BookSheet.vue'
 import type {
     BookChapterKey,
-    BookLastResult,
     BookStrength,
     BookTierFilter,
 } from '@/types/book'
@@ -24,6 +23,7 @@ const book = useBookStore()
 const keyword = ref('')
 const tierFilter = ref<BookTierFilter>('all')
 const selectedPageId = ref<string>(book.pages[0]?.id ?? '')
+const reminderActionError = ref('')
 
 const STRENGTH_LABEL: Record<BookStrength, string> = {
     strong: '一档 · 不可挽回',
@@ -74,6 +74,7 @@ function resetFilters() {
 //切换当前选中的书页
 function selectPage(id: string) {
     selectedPageId.value = id
+    reminderActionError.value = ''
 }
 
 /* ---------- 右页：当前判据 ---------- */
@@ -129,11 +130,34 @@ const LAST_TEXT: Record<LastTone, string> = {
     unknown: '待定',
 }
 
+function formatLastCheck(iso: string): string {
+    const d = new Date(iso)
+    if (Number.isNaN(d.getTime())) return iso
+    const p = (n: number) => String(n).padStart(2, '0')
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+}
+
+const lastCheckTitle = computed(() => {
+    if (!book.lastCheckProject) return '尚未选择项目路径'
+    const when = book.lastCheckAt ? formatLastCheck(book.lastCheckAt) : ''
+    return when ? `${book.lastCheckProject} · ${when}` : book.lastCheckProject
+})
+
 const selectedLast = computed<{ tone: LastTone; text: string }>(() => {
-    const result: BookLastResult = selectedPage.value?.lastResult ?? null
+    if (book.lastCheckLoading) {
+        return { tone: 'unknown', text: '读取中…' }
+    }
+    if (book.lastCheckError) {
+        return { tone: 'unknown', text: `没判成 · ${book.lastCheckError}` }
+    }
+
+    const result = selectedPage.value
+        ? book.lastResultFor(selectedPage.value.id)
+        : null
     if (!result) {
         return { tone: 'unknown', text: '还没查过' }
     }
+
     const tone: LastTone = result.status
     const location = result.location ? ` · ${result.location}` : ''
     return {
@@ -193,6 +217,21 @@ const missingInstall = computed<MissingInstall[]>(() => {
         }]
     })
 })
+
+/** 当前判据需要额外工具，但本机工具还没有检测结果 */
+const depCheckPending = computed(() => {
+    const page = selectedPage.value
+    if (!page || !selectedEnabled.value) return false
+    if (page.tools.length === 0) return false
+    return !book.toolsReady
+})
+
+async function recheckTools() {
+    if (book.toolsLoading) return
+    await book.recheckTools()
+}
+
+
 /* ---------- 动作 ---------- */
 
 /**判据载入中间态 */
@@ -228,9 +267,21 @@ function toggleHook() {
     book.toggleHook(selectedPage.value.id)
 }
 /**把当前判据存成“我的提醒”，然后通过 emit('navigate', 'mine') 通知父组件跳去“我的/提醒”章节 */
-function saveAsReminder() {
-    if (!selectedPage.value) return
-    book.saveCriterionAsReminder(selectedPage.value.id)
+async function saveAsReminder() {
+    if (!selectedPage.value || book.reminderSaving) return
+
+    reminderActionError.value = ''
+
+    const saved = await book.saveCriterionAsReminder(selectedPage.value.id)
+    if (!saved) {
+        reminderActionError.value =
+            book.remindersError ||
+            (book.remindersReady
+                ? '保存提醒失败，请重试。'
+                : '提醒还没读取完成，请稍后再试。')
+        return
+    }
+
     emit('navigate', 'mine')
 }
 
@@ -344,10 +395,11 @@ onBeforeUnmount(() => {
                 </div>
             </div>
 
-            <p class="qb-last">
+            <p class="qb-last" :title="lastCheckTitle">
                 <i class="qb-last-dot" :class="selectedLast.tone"></i>
-                上次体检（演示）· {{ selectedLast.text }}
+                上次报告 · {{ selectedLast.text }}
             </p>
+
 
             <!-- 两层开关：判据启用 / Hook 启用，互不误伤 -->
             <div class="qb-switches">
@@ -429,6 +481,26 @@ onBeforeUnmount(() => {
                 </p>
             </div>
 
+            <!-- 需要工具但检测还没出结果：先不判断缺不缺 -->
+            <div v-if="depCheckPending" class="qb-dep-need is-pending">
+                <p class="qb-dn-head">
+                    <template v-if="book.toolsLoading">
+                        正在检测本机工具… 检测完成后才能判断这条判据缺不缺依赖。
+                    </template>
+                    <template v-else>
+                        工具检测还没有结果：{{ book.toolsError || '尚未检测' }}。
+                        暂时无法判断这条判据缺不缺依赖。
+                    </template>
+                </p>
+                <div class="qb-dn-acts">
+                    <button type="button" class="qb-mini-btn" :disabled="book.toolsLoading" @click="recheckTools">
+                        {{ book.toolsLoading ? '检测中…' : '重新检测' }}
+                    </button>
+                    <button type="button" class="qb-mini-link" @click="emit('navigate', 'deps')">
+                        去依赖页看全部
+                    </button>
+                </div>
+            </div>
 
 
             <!-- 启用且缺工具时给命令 -->
@@ -486,8 +558,16 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="qb-detail-actions">
-                <button type="button" class="qb-link-btn is-accent" @click="saveAsReminder">
-                    ＋ {{ selectedReminderExists ? '已存为提醒 · 去看看' : '存为我的提醒' }}
+                <button type="button" class="qb-link-btn is-accent"
+                    :disabled="book.reminderSaving || !book.remindersReady" @click="saveAsReminder">
+                    {{
+                        book.reminderSaving
+                            ? '正在保存提醒…'
+                            : '＋ ' +
+                            (selectedReminderExists
+                                ? '已存为提醒 · 去看看'
+                                : '存为我的提醒')
+                    }}
                 </button>
                 <span class="qb-detail-id">
                     {{ selectedPage.id
@@ -495,7 +575,9 @@ onBeforeUnmount(() => {
                 </span>
             </div>
         </div>
-
+        <p v-if="reminderActionError" class="qb-reminder-error" role="alert">
+            {{ reminderActionError }}
+        </p>
         <template #rail>
             <BookRail mode="marks" :items="railItems" :active-id="selectedPageId" @pick="selectPage" />
         </template>
@@ -1097,6 +1179,14 @@ onBeforeUnmount(() => {
     background: rgba(178, 58, 46, .055);
 }
 
+/* 工具状态未就绪：不确定缺不缺，用等待色而不是告警红 */
+.qb-dep-need.is-pending {
+    border-color: var(--qb-rule);
+    border-left-color: var(--qb-yellow);
+    background: rgba(138, 109, 31, .06);
+}
+
+
 .qb-dn-head {
     margin: 0 0 7px;
     font-size: 11.5px;
@@ -1326,6 +1416,19 @@ onBeforeUnmount(() => {
     color: var(--qb-ink-4);
     text-align: right;
     word-break: break-all;
+}
+
+.qb-reminder-error {
+    margin: 8px 0 0;
+    font-size: 11px;
+    line-height: 1.65;
+    color: var(--qb-red);
+    text-wrap: pretty;
+}
+
+.qb-link-btn:disabled {
+    opacity: .45;
+    cursor: not-allowed;
 }
 
 /* ---------- 窄屏 ---------- */

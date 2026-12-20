@@ -10,13 +10,6 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 const SERVER_ROOT = path.resolve(HERE, '../../..')
 const BUNDLE = path.resolve(SERVER_ROOT, '../resources/server/server.mjs')
 
-// 保证测的是最新路由和入口代码
-execFileSync(
-    process.execPath,
-    [path.join(SERVER_ROOT, 'esbuild.config.mjs')],
-    { cwd: SERVER_ROOT, stdio: 'inherit' },
-)
-
 const BOOK = [
     {
         id: 'node-only',
