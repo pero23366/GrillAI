@@ -14,7 +14,19 @@ import { readProject } from '@/utils/projectPath'
 import type { CheckRecord, CheckResult } from '@/components/work/report/fromCheck'
 import { fetchLatestReportFor } from '@/api/report'
 import type { Report, ReportItem } from '@/types/report'
+import {
+    fetchBookReminders,
+    saveBookReminders,
+    type BookRemindersLoadResult,
+} from '@/api/reminders'
+import type { BookReminder } from '@/types/book'
+vi.mock('@/api/reminders', () => ({
+    fetchBookReminders: vi.fn(),
+    saveBookReminders: vi.fn(),
+}))
 
+const mockedFetchReminders = vi.mocked(fetchBookReminders)
+const mockedSaveReminders = vi.mocked(saveBookReminders)
 vi.mock('@/api/checks', () => ({
     readChecks: vi.fn(),
 }))
@@ -59,6 +71,55 @@ const NODE_IDS = [
     'sec-v-html-raw',
     'sec-frontend-permission',
 ]
+
+function starterReminders(): BookReminder[] {
+    return [
+        {
+            id: 'r1',
+            title: 'http:// 的地址总忘了改',
+            body: '收工前自己搜一遍。',
+            enabled: true,
+            source: 'criterion',
+            pageId: 'sec-plain-http',
+            updatedAt: '2026-12-14',
+        },
+        {
+            id: 'r2',
+            title: 'VITE_ 不是保险箱',
+            body: '别往里面放密钥。',
+            enabled: true,
+            source: 'criterion',
+            pageId: 'sec-vite-env-leak',
+            updatedAt: '2026-12-14',
+        },
+        {
+            id: 'r3',
+            title: '先看 .env 在不在 git 里',
+            body: '提交前跑一次 git ls-files .env。',
+            enabled: true,
+            source: 'criterion',
+            pageId: 'sec-env-committed',
+            updatedAt: '2026-12-14',
+        },
+    ]
+}
+
+function reminderResult(
+    reminders: BookReminder[],
+    source: 'file' | 'default' = 'file',
+    warning: string | null = null,
+): BookRemindersLoadResult {
+    return {
+        config: {
+            version: 1,
+            reminders: reminders.map((item) => ({ ...item })),
+        },
+        source,
+        warning,
+        backupPath: null,
+    }
+}
+
 
 type DoctorDepOverride = { installed: boolean; version?: string }
 
@@ -157,9 +218,14 @@ beforeEach(async () => {
     mockedReadProject.mockReturnValue('')
     mockedReadChecks.mockResolvedValue({ first: null, final: null })
     mockedLatestReport.mockResolvedValue(null)
+    mockedFetchReminders.mockResolvedValue(reminderResult(starterReminders()))
+    mockedSaveReminders.mockImplementation(async (reminders) =>
+        reminderResult(reminders, 'file'),
+    )
     store = useBookStore()
     await store.loadConfig()
     await store.loadTools()
+    await store.loadReminders()
 })
 
 describe('配置加载', () => {
@@ -332,6 +398,7 @@ describe('工具真实检测', () => {
 
         mockedDoctor.mockRejectedValueOnce(new Error('本机服务未连接'))
         const ok = await store.loadTools()
+        await store.loadReminders()
 
         expect(ok).toBe(false)
         expect(store.toolsReady).toBe(false)
@@ -459,12 +526,12 @@ describe('个性化提醒', () => {
         expect(store.reminders.every((item) => item.enabled)).toBe(true)
     })
 
-    it('新增提醒会去掉首尾空白并自动选中；空内容不接收', () => {
-        expect(store.addReminder('   ', '正文')).toBeNull()
-        expect(store.addReminder('标题', '   ')).toBeNull()
+    it('新增提醒会去掉首尾空白并自动选中；空内容不接收', async () => {
+        expect(await store.addReminder('   ', '正文')).toBeNull()
+        expect(await store.addReminder('标题', '   ')).toBeNull()
         expect(store.reminders).toHaveLength(3)
 
-        const added = store.addReminder('  收工前看 console  ', '  别打印 token  ')
+        const added = await store.addReminder('  收工前看 console  ', '  别打印 token  ')
 
         expect(added).not.toBeNull()
         expect(store.reminders).toHaveLength(4)
@@ -475,8 +542,8 @@ describe('个性化提醒', () => {
         expect(added?.enabled).toBe(true)
     })
 
-    it('把判据存为提醒：自动新增并选中，反复点不重复堆积', () => {
-        const first = store.saveCriterionAsReminder('sec-console-sensitive')
+    it('把判据存为提醒：自动新增并选中，反复点不重复堆积', async () => {
+        const first = await store.saveCriterionAsReminder('sec-console-sensitive')
 
         expect(first).not.toBeNull()
         expect(store.reminders).toHaveLength(4)
@@ -484,59 +551,89 @@ describe('个性化提醒', () => {
         expect(first?.source).toBe('criterion')
         expect(first?.pageId).toBe('sec-console-sensitive')
 
-        const second = store.saveCriterionAsReminder('sec-console-sensitive')
+        const second = await store.saveCriterionAsReminder('sec-console-sensitive')
         expect(second?.id).toBe(first?.id)
         expect(store.reminders).toHaveLength(4)
 
         // 不存在的判据不应生成空提醒
-        expect(store.saveCriterionAsReminder('不存在')).toBeNull()
+        expect(await store.saveCriterionAsReminder('不存在')).toBeNull()
         expect(store.reminders).toHaveLength(4)
     })
 
-    it('已从某条判据存过提醒时，再点“存为提醒”只选中已有的那条', () => {
+    it('已从某条判据存过提醒时，再点“存为提醒”只选中已有的那条', async () => {
         // 初始 r1 来自 sec-plain-http
         store.selectReminder('r3')
 
-        const existing = store.saveCriterionAsReminder('sec-plain-http')
+        const existing = await store.saveCriterionAsReminder('sec-plain-http')
 
         expect(existing?.id).toBe('r1')
         expect(store.reminders).toHaveLength(3)
         expect(store.selectedReminder?.id).toBe('r1')
     })
 
-    it('提醒可以单独开关，不影响其它提醒', () => {
-        store.toggleReminder('r2')
+    it('提醒可以单独开关，不影响其它提醒', async () => {
+        await store.toggleReminder('r2')
 
         expect(store.reminders.find((item) => item.id === 'r2')?.enabled).toBe(false)
         expect(store.reminders.find((item) => item.id === 'r1')?.enabled).toBe(true)
     })
 
-    it('删除当前选中项后，选中落到相邻项；删的不是当前项则选中不变', () => {
+    it('删除当前选中项后，选中落到相邻项；删的不是当前项则选中不变', async () => {
         // 初始选中 r1；先删 r1，应该落到原来的后一条 r2
-        store.removeReminder('r1')
+        await store.removeReminder('r1')
         expect(store.reminders).toHaveLength(2)
         expect(store.selectedReminder?.id).toBe('r2')
 
         // 此时选中 r2；切换选中 r3 后再删 r2，当前选中 r3 不应被改掉
         store.selectReminder('r3')
-        store.removeReminder('r2')
+        await store.removeReminder('r2')
         expect(store.reminders).toHaveLength(1)
         expect(store.selectedReminder?.id).toBe('r3')
     })
 
-    it('删除最后一条当前选中项：列表为空时选中也为空', () => {
+    it('删除最后一条当前选中项：列表为空时选中也为空', async () => {
         store.selectReminder('r3')
-        store.removeReminder('r3')
+        await store.removeReminder('r3')
 
         expect(store.reminders).toHaveLength(2)
         // 原列表里 r3 后面没有了，回退到前一条 r2
         expect(store.selectedReminder?.id).toBe('r2')
 
-        store.removeReminder('r2')
-        store.removeReminder('r1')
+        await store.removeReminder('r2')
+        await store.removeReminder('r1')
         expect(store.reminders).toHaveLength(0)
         expect(store.selectedReminder).toBeNull()
     })
+
+        it('保存失败：回滚列表和选中项，并保留错误', async () => {
+        mockedSaveReminders.mockRejectedValueOnce(new Error('提醒目录不可写'))
+
+        const added = await store.addReminder('新提醒', '正文')
+
+        expect(added).toBeNull()
+        expect(store.reminderSaving).toBe(false)
+        expect(store.reminders).toHaveLength(3)
+        expect(store.selectedReminder?.id).toBe('r1')
+        expect(store.remindersError).toBe('提醒目录不可写')
+    })
+
+    it('读取失败清空并报错；重新读取成功后可恢复，并保留损坏告警', async () => {
+        mockedFetchReminders.mockRejectedValueOnce(new Error('后端未连接'))
+        expect(await store.loadReminders()).toBe(false)
+        expect(store.remindersReady).toBe(false)
+        expect(store.remindersError).toBe('后端未连接')
+        expect(store.reminders).toHaveLength(0)
+
+        mockedFetchReminders.mockResolvedValueOnce(
+            reminderResult(starterReminders(), 'default', '提醒文件损坏，已备份'),
+        )
+        expect(await store.loadReminders()).toBe(true)
+        expect(store.remindersReady).toBe(true)
+        expect(store.remindersError).toBeNull()
+        expect(store.remindersWarning).toBe('提醒文件损坏，已备份')
+        expect(store.reminders).toHaveLength(3)
+    })
+
 
     function makeResult(
         pageId: string,

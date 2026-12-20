@@ -23,6 +23,7 @@ const book = useBookStore()
 const keyword = ref('')
 const tierFilter = ref<BookTierFilter>('all')
 const selectedPageId = ref<string>(book.pages[0]?.id ?? '')
+const reminderActionError = ref('')
 
 const STRENGTH_LABEL: Record<BookStrength, string> = {
     strong: '一档 · 不可挽回',
@@ -73,6 +74,7 @@ function resetFilters() {
 //切换当前选中的书页
 function selectPage(id: string) {
     selectedPageId.value = id
+    reminderActionError.value = ''
 }
 
 /* ---------- 右页：当前判据 ---------- */
@@ -265,9 +267,21 @@ function toggleHook() {
     book.toggleHook(selectedPage.value.id)
 }
 /**把当前判据存成“我的提醒”，然后通过 emit('navigate', 'mine') 通知父组件跳去“我的/提醒”章节 */
-function saveAsReminder() {
-    if (!selectedPage.value) return
-    book.saveCriterionAsReminder(selectedPage.value.id)
+async function saveAsReminder() {
+    if (!selectedPage.value || book.reminderSaving) return
+
+    reminderActionError.value = ''
+
+    const saved = await book.saveCriterionAsReminder(selectedPage.value.id)
+    if (!saved) {
+        reminderActionError.value =
+            book.remindersError ||
+            (book.remindersReady
+                ? '保存提醒失败，请重试。'
+                : '提醒还没读取完成，请稍后再试。')
+        return
+    }
+
     emit('navigate', 'mine')
 }
 
@@ -544,8 +558,16 @@ onBeforeUnmount(() => {
             </div>
 
             <div class="qb-detail-actions">
-                <button type="button" class="qb-link-btn is-accent" @click="saveAsReminder">
-                    ＋ {{ selectedReminderExists ? '已存为提醒 · 去看看' : '存为我的提醒' }}
+                <button type="button" class="qb-link-btn is-accent"
+                    :disabled="book.reminderSaving || !book.remindersReady" @click="saveAsReminder">
+                    {{
+                        book.reminderSaving
+                            ? '正在保存提醒…'
+                            : '＋ ' +
+                            (selectedReminderExists
+                                ? '已存为提醒 · 去看看'
+                                : '存为我的提醒')
+                    }}
                 </button>
                 <span class="qb-detail-id">
                     {{ selectedPage.id
@@ -553,7 +575,9 @@ onBeforeUnmount(() => {
                 </span>
             </div>
         </div>
-
+        <p v-if="reminderActionError" class="qb-reminder-error" role="alert">
+            {{ reminderActionError }}
+        </p>
         <template #rail>
             <BookRail mode="marks" :items="railItems" :active-id="selectedPageId" @pick="selectPage" />
         </template>
@@ -1392,6 +1416,19 @@ onBeforeUnmount(() => {
     color: var(--qb-ink-4);
     text-align: right;
     word-break: break-all;
+}
+
+.qb-reminder-error {
+    margin: 8px 0 0;
+    font-size: 11px;
+    line-height: 1.65;
+    color: var(--qb-red);
+    text-wrap: pretty;
+}
+
+.qb-link-btn:disabled {
+    opacity: .45;
+    cursor: not-allowed;
 }
 
 /* ---------- 窄屏 ---------- */

@@ -2,7 +2,7 @@
    质疑之书 · 状态仓库
    判据启用 / Hook 选择来自桌面 server 配置；
    工具状态来自 /api/doctor 真实检测；
-   体检结果、提醒仍为演示状态。
+      上次报告来自真实记录，提醒来自 /api/book/reminders（网页演示走 mock）。
    ========================================================= */
 
 
@@ -10,7 +10,6 @@ import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import {
     BOOK_PAGES,
-    INITIAL_REMINDERS,
 } from '@/mock/book/book'
 import {
     fetchBookConfig,
@@ -30,6 +29,10 @@ import { readProject } from '@/utils/projectPath'
 import type { CheckResult } from '@/components/work/report/fromCheck'
 import { fetchLatestReportFor } from '@/api/report'
 import type { ReportItem } from '@/types/report'
+import {
+    fetchBookReminders,
+    saveBookReminders,
+} from '@/api/reminders'
 
 // 网页演示（VITE_USE_MOCK=1）没有桌面桥：书页用 mock 里的演示体检结果；
 // 桌面真实模式只读项目 .grill 记录。
@@ -500,11 +503,14 @@ export const useBookStore = defineStore('book', () => {
 
     /* ---------- 个性化提醒 ---------- */
 
-    const reminders = ref<BookReminder[]>(
-        INITIAL_REMINDERS.map((item) => ({ ...item })),
-    )
+    const reminders = ref<BookReminder[]>([])
+    const remindersReady = ref(false)
+    const remindersLoading = ref(false)
+    const remindersError = ref<string | null>(null)
+    const remindersWarning = ref<string | null>(null)
+    const reminderSaving = ref(false)
 
-    const selectedReminderId = ref<string | null>(reminders.value[0]?.id ?? null)
+    const selectedReminderId = ref<string | null>(null)
 
     /** 提醒被删除后，选中项自动落到当前第一条 */
     const selectedReminder = computed<BookReminder | null>(() => {
@@ -520,18 +526,95 @@ export const useBookStore = defineStore('book', () => {
         selectedReminderId.value = id
     }
 
-    let reminderSeq = reminders.value.length
+    let reminderSeq = 0
 
     function nextReminderId(): string {
         reminderSeq += 1
-        return `r${reminderSeq}`
+        return `r-${Date.now().toString(36)}-${reminderSeq}`
+    }
+
+    /** 读取提醒；真实模式和网页演示模式统一走 api/reminders */
+    async function loadReminders(): Promise<boolean> {
+        if (remindersLoading.value) return false
+
+        remindersLoading.value = true
+        remindersError.value = null
+
+        try {
+            const loaded = await fetchBookReminders()
+            reminders.value = loaded.config.reminders
+            remindersWarning.value = loaded.warning
+            remindersReady.value = true
+
+            if (
+                !reminders.value.some(
+                    (item) => item.id === selectedReminderId.value,
+                )
+            ) {
+                selectedReminderId.value = reminders.value[0]?.id ?? null
+            }
+            return true
+        } catch (error) {
+            reminders.value = []
+            selectedReminderId.value = null
+            remindersReady.value = false
+            remindersWarning.value = null
+            remindersError.value = errorMessage(error)
+            return false
+        } finally {
+            remindersLoading.value = false
+        }
+    }
+
+    /**
+     * 整表保存的公共流程：
+     * 先改界面，再保存；成功采用后端返回结果，失败回滚列表和选中项。
+     */
+    async function persistReminders(
+        next: BookReminder[],
+        nextSelectedId?: string | null,
+    ): Promise<boolean> {
+        if (!remindersReady.value || reminderSaving.value) return false
+
+        const previous = reminders.value
+        const previousSelected = selectedReminderId.value
+
+        reminders.value = next
+        if (nextSelectedId !== undefined) {
+            selectedReminderId.value = nextSelectedId
+        }
+
+        reminderSaving.value = true
+        remindersError.value = null
+        try {
+            const saved = await saveBookReminders(next)
+            reminders.value = saved.config.reminders
+            remindersWarning.value = saved.warning
+
+            if (
+                !reminders.value.some(
+                    (item) => item.id === selectedReminderId.value,
+                )
+            ) {
+                selectedReminderId.value = reminders.value[0]?.id ?? null
+            }
+            return true
+        } catch (error) {
+            reminders.value = previous
+            selectedReminderId.value = previousSelected
+            remindersError.value = errorMessage(error)
+            return false
+        } finally {
+            reminderSaving.value = false
+        }
     }
 
     /** 手动新增提醒；标题和正文都去了空白，空内容不接收 */
-    function addReminder(title: string, body: string): BookReminder | null {
+    async function addReminder(title: string, body: string): Promise<BookReminder | null> {
         const cleanTitle = title.trim()
         const cleanBody = body.trim()
         if (!cleanTitle || !cleanBody) return null
+        if (!remindersReady.value || reminderSaving.value) return null
 
         const reminder: BookReminder = {
             id: nextReminderId(),
@@ -541,8 +624,12 @@ export const useBookStore = defineStore('book', () => {
             source: 'manual',
             updatedAt: today(),
         }
-        reminders.value.push(reminder)
-        selectedReminderId.value = reminder.id
+        const ok = await persistReminders(
+            [...reminders.value, reminder],
+            reminder.id,
+        )
+        if (!ok) return null
+
         return reminder
     }
 
@@ -551,7 +638,7 @@ export const useBookStore = defineStore('book', () => {
      * 已存在同源提醒就选中它；不存在就新增并选中。
      * 注意：这里只写进人的信道，不进 Agent 拦截理由。
      */
-    function saveCriterionAsReminder(pageId: string): BookReminder | null {
+    async function saveCriterionAsReminder(pageId: string): Promise<BookReminder | null> {
         const page = findPage(pageId)
         if (!page) return null
 
@@ -563,6 +650,8 @@ export const useBookStore = defineStore('book', () => {
             return existing
         }
 
+        if (!remindersReady.value || reminderSaving.value) return null
+
         const reminder: BookReminder = {
             id: nextReminderId(),
             title: page.title,
@@ -572,29 +661,45 @@ export const useBookStore = defineStore('book', () => {
             pageId,
             updatedAt: today(),
         }
-        reminders.value.push(reminder)
-        selectedReminderId.value = reminder.id
+        const ok = await persistReminders(
+            [...reminders.value, reminder],
+            reminder.id,
+        )
+        if (!ok) return null
+
         return reminder
     }
 
-    function toggleReminder(id: string) {
-        const reminder = reminders.value.find((item) => item.id === id)
-        if (!reminder) return
-        reminder.enabled = !reminder.enabled
+    async function toggleReminder(id: string): Promise<boolean> {
+        if (!remindersReady.value || reminderSaving.value) return false
+
+        const target = reminders.value.find((item) => item.id === id)
+        if (!target) return false
+
+        const next = reminders.value.map((item) =>
+            item.id === id
+                ? { ...item, enabled: !item.enabled, updatedAt: today() }
+                : item,
+        )
+        return persistReminders(next)
     }
 
     /** 移除提醒；如果删的是当前选中项，选相邻项，列表为空则清空选中 */
-    function removeReminder(id: string) {
+    async function removeReminder(id: string): Promise<boolean> {
+        if (!remindersReady.value || reminderSaving.value) return false
+
         const index = reminders.value.findIndex((item) => item.id === id)
-        if (index < 0) return
+        if (index < 0) return false
 
-        reminders.value.splice(index, 1)
+        const next = reminders.value.filter((item) => item.id !== id)
 
+        let nextSelected: string | null | undefined
         if (selectedReminderId.value === id) {
-            const next =
-                reminders.value[index] ?? reminders.value[index - 1] ?? null
-            selectedReminderId.value = next?.id ?? null
+            const adjacent = next[index] ?? next[index - 1] ?? null
+            nextSelected = adjacent?.id ?? null
         }
+
+        return persistReminders(next, nextSelected)
     }
 
 
@@ -660,6 +765,14 @@ export const useBookStore = defineStore('book', () => {
         lastCheckError,
         lastResultFor,
         loadLastCheck,
+
+        // 提醒
+        remindersReady,
+        remindersLoading,
+        remindersError,
+        remindersWarning,
+        reminderSaving,
+        loadReminders,
 
 
     }

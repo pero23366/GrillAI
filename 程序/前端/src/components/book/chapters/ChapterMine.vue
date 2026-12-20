@@ -31,6 +31,13 @@ const sourcePage = computed(() => {
     return book.findPage(selected.pageId) ?? null
 })
 
+/** 还没就绪时只区分“读取中”和“读取失败”，不让页面误显示空列表 */
+const readingText = computed(() =>
+    book.remindersLoading || (!book.remindersReady && !book.remindersError)
+        ? '读取中…'
+        : book.remindersError || '读取提醒失败',
+)
+
 /* ---------- 新增提醒 ---------- */
 
 const formTitle = ref('')
@@ -41,8 +48,15 @@ function clearError() {
     if (formError.value) formError.value = ''
 }
 
-function onAdd() {
-    const added = book.addReminder(formTitle.value, formBody.value)
+async function onAdd() {
+    if (book.reminderSaving) return
+
+    if (!formTitle.value.trim() || !formBody.value.trim()) {
+        formError.value = '标题和内容都要写一点，才存得进来。'
+        return
+    }
+
+    const added =await book.addReminder(formTitle.value, formBody.value)
     if (!added) {
         formError.value = '标题和内容都要写一点，才存得进来。'
         return
@@ -58,26 +72,38 @@ function onAdd() {
     <!-- 左页：提醒列表 -->
     <BookSheet side="left" head-right="第 05 章 · 个性化" foot-left="05 / 05" foot-right="个性化 · 只进人的信道">
         <div class="qb-mine-left">
-            <BookHero
-                eyebrow="MY REMINDERS · 只给自己看"
-                title="我自己的提醒"
-                 lead=
-                    "总是栽跟头的那几件事，记在这里。
-                    它只写给你看，不参与判据，也不进拦截 AI 的理由。"
-               />
+            <BookHero eyebrow="MY REMINDERS · 只给自己看" title="我自己的提醒" lead="总是栽跟头的那几件事，记在这里。
+                    它只写给你看，不参与判据，也不进拦截 AI 的理由。" />
 
-            <div class="qb-mine-count">
+            <div v-if="!book.remindersReady && !book.remindersError" class="qb-mine-empty" role="status">
+                读取中…
+            </div>
+
+            <div v-else-if="!book.remindersReady" class="qb-mine-empty" role="alert">
+                <span>{{ readingText }}</span>
+                <div class="qb-mine-retry">
+                    <button type="button" class="qb-mini-btn" @click="book.loadReminders()">
+                        重新读取
+                    </button>
+                </div>
+            </div>
+
+
+            <div v-if="book.remindersReady" class="qb-mine-count">
                 <span>{{ book.reminders.length }} 条提醒</span>
                 <span>{{ activeCount }} 条正在提醒</span>
             </div>
+            <p v-if="book.remindersReady && book.remindersWarning" class="qb-mine-warning" role="status">
+                {{ book.remindersWarning }}
+            </p>
 
-            <ul v-if="book.reminders.length" class="qb-mine-list">
+            <ul v-if="book.remindersReady && book.reminders.length" class="qb-mine-list">
                 <li v-for="(item, index) in book.reminders" :key="item.id">
                     <button type="button" class="qb-mine-item" :class="{
                         'is-sel':
                             item.id === book.selectedReminder?.id,
                     }" :aria-pressed="item.id === book.selectedReminder?.id
-                            " @click="book.selectReminder(item.id)">
+                        " @click="book.selectReminder(item.id)">
                         <span class="qb-mi-no">
                             {{ String(index + 1).padStart(2, '0') }}
                         </span>
@@ -97,7 +123,7 @@ function onAdd() {
                 在右页写一条，或在判据页点「＋ 存为我的提醒」。
             </div>
 
-            <p class="qb-footnote">
+            <p v-if="book.remindersReady" class="qb-footnote">
                 在判据右页点「＋ 存为我的提醒」，会自动收进这里。
             </p>
         </div>
@@ -107,7 +133,22 @@ function onAdd() {
     <!-- 右页：当前提醒详情 + 新增表单 -->
     <BookSheet side="right" head-right="提醒详情 · 只给人看" foot-left="05 · 右页" foot-right="写给你自己">
         <div class="qb-mine-right">
-            <template v-if="book.selectedReminder">
+
+            <div v-if="!book.remindersReady && !book.remindersError" class="qb-mine-empty" role="status">
+                读取中…
+            </div>
+
+            <div v-else-if="!book.remindersReady" class="qb-mine-empty" role="alert">
+                <span>{{ readingText }}</span>
+                <div class="qb-mine-retry">
+                    <button type="button" class="qb-mini-btn" @click="book.loadReminders()">
+                        重新读取
+                    </button>
+                </div>
+            </div>
+
+
+            <template v-if="book.remindersReady && book.selectedReminder">
                 <div class="qb-r-top">
                     <div class="qb-r-head">
                         <p class="qb-eyebrow">
@@ -133,7 +174,8 @@ function onAdd() {
                 </p>
 
                 <div class="qb-mine-acts">
-                    <button type="button" class="qb-mini-btn" @click="book.toggleReminder(book.selectedReminder.id)">
+                    <button type="button" class="qb-mini-btn" :disabled="book.reminderSaving"
+                        @click="book.toggleReminder(book.selectedReminder.id)">
                         {{
                             book.selectedReminder.enabled
                                 ? '先别提醒'
@@ -143,14 +185,14 @@ function onAdd() {
                     <button v-if="sourcePage" type="button" class="qb-mini-link" @click="emit('navigate', 'criteria')">
                         去判据页 →
                     </button>
-                    <button type="button" class="qb-mini-link is-danger"
+                    <button type="button" class="qb-mini-link is-danger" :disabled="book.reminderSaving"
                         @click="book.removeReminder(book.selectedReminder.id)">
                         移除
                     </button>
                 </div>
             </template>
 
-            <template v-else>
+            <template v-else-if="book.remindersReady">
                 <div class="qb-r-top">
                     <div class="qb-r-head">
                         <p class="qb-eyebrow">我的提醒 · 空</p>
@@ -165,8 +207,13 @@ function onAdd() {
                 </p>
             </template>
 
+            <p v-if="book.remindersReady && book.remindersError" class="qb-mine-error" role="alert">
+                {{ book.remindersError }}
+            </p>
+
+
             <!-- 新增提醒 -->
-            <form class="qb-mine-new" @submit.prevent="onAdd">
+            <form v-if="book.remindersReady" class="qb-mine-new" @submit.prevent="onAdd">
                 <h3 class="qb-mini-h">再写一条</h3>
                 <input v-model="formTitle" type="text" maxlength="40" placeholder="比如：提交前先看 .env 在不在 git 里"
                     autocomplete="off" spellcheck="false" aria-label="提醒标题" @input="clearError" />
@@ -175,16 +222,16 @@ function onAdd() {
                 <p v-if="formError" class="qb-mine-error" role="alert">
                     {{ formError }}
                 </p>
-                <button type="submit" class="qb-add-btn">
-                    加进我的书
+                <button type="submit" class="qb-add-btn" :disabled="book.reminderSaving">
+                    {{ book.reminderSaving ? '保存中…' : '加进我的书' }}
                 </button>
             </form>
 
-            <p class="qb-footnote">
+            <p v-if="book.remindersReady" class="qb-footnote">
                 个性化只写给你自己看；不参与判据，也不进拦截 AI 的理由。
             </p>
         </div>
-         <template #rail>
+        <template #rail>
             <BookRail />
         </template>
     </BookSheet>
@@ -549,8 +596,28 @@ function onAdd() {
     border-color: #34302a;
 }
 
+.qb-mine-retry {
+    margin-top: 10px;
+}
+
+.qb-mine-warning {
+    margin: 8px 0 0;
+    font-size: 11px;
+    line-height: 1.65;
+    color: var(--qb-red);
+    text-wrap: pretty;
+}
+
+.qb-mini-btn:disabled,
+.qb-mini-link:disabled,
+.qb-add-btn:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+
 @media (max-width: 600px) {
- .qb-r-title {
+    .qb-r-title {
         font-size: 21px;
     }
 }
