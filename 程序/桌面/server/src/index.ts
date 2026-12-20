@@ -10,6 +10,8 @@ import { hookRouter } from './http/routes/hook.js'
 import { createHookInstaller } from './services/hookInstaller.js'
 import { bookConfigRouter } from './http/routes/bookConfig.js'
 import { createBookConfigService } from './services/bookConfig.js'
+import { remindersRouter } from './http/routes/reminders.js'
+import { createRemindersService } from './services/reminders.js'
 
 const cfg = loadConfig()
 const app = express()
@@ -25,6 +27,7 @@ const bookConfigService = createBookConfigService({
   dataDir: cfg.dataDir,
   bookPath: cfg.bookPath,
 })
+const remindersService = createRemindersService({ dataDir: cfg.dataDir })
 
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', time: new Date().toISOString() })
@@ -32,6 +35,7 @@ app.get('/api/health', (_req, res) => {
 
 app.use('/api/reports', reportsRouter({ store, runner, bookConfig: bookConfigService }))
 
+app.use('/api/book/reminders', remindersRouter({ service: remindersService }))
 app.use('/api/book', bookConfigRouter({ service: bookConfigService }))
 
 app.get('/api/doctor', async (req, res) => {
