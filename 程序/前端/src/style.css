@@ -38,6 +38,12 @@
 
 }
 
+html,
+body,
+#app {
+  height: 100%;
+}
+
 #app {
   padding-top: env(titlebar-area-height, 0px);
 }
@@ -56,6 +62,26 @@ body {
   color: #1f2328;
   background: #fff;
 }
+
+/* 选中文字：用书里的纸面红压淡，取代系统刺眼蓝 */
+::selection {
+  background: rgba(178, 58, 46, .28);   /* --c-paper-danger #b23a2e 的淡色，在纸面上约 #deb6a9 */
+  color: inherit;                        /* 保留原文字颜色，不要变白字 */
+}
+
+/* Firefox 兼容（Electron 用 Chromium，加着无害） */
+::-moz-selection {
+  background: rgba(178, 58, 46, .28);
+  color: inherit;
+}
+
+/* 深色书壳/环衬上用浅墨色高亮，别拿红底压浅色字 */
+.bk-cover ::selection,
+.qb-page-dark ::selection {
+  background: rgba(207, 198, 180, .28);
+  color: inherit;
+}
+
 
 h1,
 h2,

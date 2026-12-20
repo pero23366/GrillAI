@@ -43,6 +43,7 @@
     display: grid;
     place-items: center;
     padding: 26px 24px 30px;
+    overflow-y: auto;
     background: #dcd5c5;
 }
 
@@ -55,7 +56,8 @@
        否则嵌在导航和页脚之间会顶出滚动条 */
     align-self: stretch;
     max-height: 820px;
-    min-height: 460px;
+    min-height: 0;
+    overflow: hidden;
     /* 阴影像书压在桌上。扩展半径给负数，阴影比书本身还小 */
     box-shadow: 0 30px 70px -44px rgba(48, 38, 22, .75);
 }
