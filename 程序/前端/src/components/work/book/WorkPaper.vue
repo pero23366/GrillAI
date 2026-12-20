@@ -47,6 +47,15 @@ watch(() => props.lines.length, async () => {
 function onScroll() {
   scrolled.value = (logEl.value?.scrollTop ?? 0) > 2
 }
+
+function onEnter(e: KeyboardEvent) {
+  // 中文输入法选词时的回车只用于上屏，不触发开始
+  if (e.isComposing) return
+  if (props.status !== 'idle' || !props.editable) return
+  e.preventDefault()
+  emit('start')
+}
+
 </script>
 
 <template>
@@ -54,19 +63,12 @@ function onScroll() {
   <section class="bk-body wk-body" :class="`st-${status}`">
     <p class="wk-eyebrow">WORK · 会话 {{ sessionId }}</p>
 
-        <!-- 先选项目：确定在哪做 -->
+    <!-- 先选项目：确定在哪做 -->
     <div class="wk-path">
       <span class="wk-path-l">项目</span>
-      <input
-        class="wk-path-in"
-        :value="path"
-        :readonly="!editable"
-        placeholder="例：D:\code\my-app"
-        spellcheck="false"
-        autocomplete="off"
-        aria-label="项目目录"
-        @input="emit('update:path', ($event.target as HTMLInputElement).value)"
-      />
+      <input class="wk-path-in" :value="path" :readonly="!editable" placeholder="例：D:\code\my-app" spellcheck="false"
+        autocomplete="off" aria-label="项目目录" @keydown.enter="onEnter"
+        @input="emit('update:path', ($event.target as HTMLInputElement).value)" />
       <!-- 第 9 步接 dialog:pick-folder 后去掉 disabled -->
       <button class="wk-ghost" type="button" disabled title="桌面版才能选目录">
         选择文件夹
@@ -75,11 +77,7 @@ function onScroll() {
 
     <!-- 再选检查方式并写任务：左边选 Hook，右边写要做什么 -->
     <div class="wk-task-row">
-      <RouterLink
-        class="wk-hook-pick"
-        to="/book?chapter=hook"
-        :title="autoCheckError ?? '去质疑之书选择收工自动检查的判据'"
-      >
+      <RouterLink class="wk-hook-pick" to="/book?chapter=hook" :title="autoCheckError ?? '去质疑之书选择收工自动检查的判据'">
         <span class="wk-hook-k">选 Hook</span>
         <span class="wk-hook-v">
           <template v-if="autoCheckLoading">读取中…</template>
@@ -91,16 +89,9 @@ function onScroll() {
       </RouterLink>
 
       <!-- 任务不是标题：底下永远留一条写字线，运行中只变只读 -->
-      <input
-        class="wk-task"
-        :value="task"
-        :readonly="!editable"
-        placeholder="例：写一个 .txt 文本，里面写“写入成功”"
-        spellcheck="false"
-        autocomplete="off"
-        aria-label="这一页的活"
-        @input="emit('update:task', ($event.target as HTMLInputElement).value)"
-      />
+      <input class="wk-task" :value="task" :readonly="!editable" placeholder="例：写一个 .txt 文本，里面写“写入成功”"
+        spellcheck="false" autocomplete="off" aria-label="这一页的活" @keydown.enter="onEnter"
+        @input="emit('update:task', ($event.target as HTMLInputElement).value)" />
     </div>
 
     <!-- 项目已经在上面显示，这里不再重复路径 -->
@@ -109,14 +100,10 @@ function onScroll() {
     </p>
 
 
-     <p v-if="formError" class="wk-err">{{ formError }}</p>
+    <p v-if="formError" class="wk-err">{{ formError }}</p>
 
     <div v-if="hookSetupRequired" class="wk-hook-setup-row">
-      <button
-        class="wk-link wk-hook-setup"
-        type="button"
-        @click="emit('setupHook')"
-      >
+      <button class="wk-link wk-hook-setup" type="button" @click="emit('setupHook')">
         去配置页安装收工 Hook →
       </button>
     </div>
@@ -146,6 +133,7 @@ function onScroll() {
       <div class="wk-out-tools">
         <span class="wk-out-count">{{ lines.length }} 行</span>
         <button class="wk-ghost wk-stop" type="button" @click="emit('stop')">停止</button>
+        <button class="wk-ghost wk-back" type="button" @click="emit('again')">返回</button>
       </div>
     </div>
 

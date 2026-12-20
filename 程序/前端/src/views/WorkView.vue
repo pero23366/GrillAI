@@ -80,7 +80,8 @@ async function loadAutoCheckSummary() {
 
 const {
   draft, status, steps, folio, say: sayBase, note: noteBase, session, lines, exitLabel, clockText,
-  editable, formError, hookSetupRequired, reportLabel, start, stop, again, openReport, back,
+  editable, formError, hookSetupRequired, reportLabel, hasSnapshot,
+  start, stop, again, openReport, back,
 } = useWorkSession()
 async function loadChecks() {
   reading.value = true
@@ -102,8 +103,10 @@ async function loadChecks() {
 
 // 写作页每次进入都会重新挂载；从质疑之书回来时重新读取最新配置
 onMounted(() => {
-  restoreWorkTask()
+  if (!hasSnapshot)
+    restoreWorkTask()
   void loadAutoCheckSummary()
+  if (status.value === 'exited' || status.value === 'report') void loadChecks()
 })
 
 function goHookSetup() {

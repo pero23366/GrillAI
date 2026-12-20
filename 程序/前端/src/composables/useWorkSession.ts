@@ -10,6 +10,52 @@ import { planHook } from '@/api/hook'
 
 // 停止后回空白页的等待时间。V3 定的 2.4 秒：够看见"已停止"那一行，又不至于卡着不动
 const STOP_RESET_MS = 2400
+const SNAP_KEY = 'grill.workSession'
+const SNAP_VER = 1
+
+interface WorkSnapshot {
+    v: 1
+    draft: { task: string; projectPath: string }
+    status: WorkStatus
+    sessionId: string
+    startedAt: string
+    elapsed: number
+    exitCode: number | null
+    lines: AgentLine[]
+    reportReady: boolean
+    workStatus: WorkStatus
+}
+
+const WORK_STATUSES: readonly WorkStatus[] = ['idle', 'running', 'stopped', 'exited', 'report']
+
+function readSnapshot(): WorkSnapshot | null {
+    try {
+        const raw = sessionStorage.getItem(SNAP_KEY)
+        if (!raw) return null
+        const s = JSON.parse(raw)
+        if (!s || s.v !== SNAP_VER) return null
+        if (!s.draft || typeof s.draft.task !== 'string' || typeof s.draft.projectPath !== 'string') return null
+        if (!WORK_STATUSES.includes(s.status)) return null
+        if (!Array.isArray(s.lines) || typeof s.elapsed !== 'number' || typeof s.reportReady !== 'boolean') return null
+        if (s.exitCode !== null && typeof s.exitCode !== 'number') return null
+        if (typeof s.sessionId !== 'string' || typeof s.startedAt !== 'string') return null
+        if (!WORK_STATUSES.includes(s.workStatus)) return null
+        return s as WorkSnapshot
+    } catch {
+        return null
+    }
+}
+
+// CLI 的 system/init 和前端启动时立刻写的"建立"行是同一件事，避免印两遍
+function isInitLine(raw: string): boolean {
+    try {
+        const o = JSON.parse(raw)
+        return o?.type === 'system' && o?.subtype === 'init'
+    } catch {
+        return false
+    }
+}
+
 
 export function useWorkSession() {
     // ---------- 表单：只有这两个字段是用户写的 ----------
@@ -21,23 +67,47 @@ export function useWorkSession() {
         projectPath: string
     }
 
+    // 先读上次界面快照（没有/损坏/旧版本都是 null）
+    const snap = readSnapshot()
+    const hasSnapshot = snap !== null
+
+    // 快照里是 running：原 Agent 进程不可能还活着，不能假装还在跑
+    const restoredRunning = snap?.status === 'running'
+    const initialStatus: WorkStatus = restoredRunning ? 'stopped' : (snap?.status ?? 'idle')
+
     // reactive 是为了 <input v-model="draft.task"> 能直接绑，不用再包一层 ref
     const draft = reactive<WorkDraft>({
-        task: '',
-        projectPath: readProject(),
+        task: snap?.draft.task ?? '',
+        projectPath: snap?.draft.projectPath ?? readProject(),
     })
 
     // ---------- 状态 ----------
-    const status = ref<WorkStatus>('idle') // 页面唯一的状态源，CSS 类也是它
-    const lines = ref<AgentLine[]>([])     // 已经吐出来的账目
-    const elapsed = ref(0)                 // 秒
-    const exitCode = ref<number | null>(null) // null = 没跑完，不要用 0 冒充
-    const sessionId = ref<string>(DEMO.sessionId)  // 真机由主进程给，这里先用演示值
-    const startedAt = ref('--:--')
-    const reportReady = ref(false)         // 这一次有没有可看的报告
+    const status = ref<WorkStatus>(initialStatus) // 页面唯一的状态源，CSS 类也是它
+    const lines = ref<AgentLine[]>(
+        restoredRunning
+            ? [
+                ...(snap?.lines ?? []),
+                {
+                    mark: '×',
+                    parts: [{ v: '上次会话已中断 · 页面已刷新或离开，原进程不再运行' }],
+                    note: '—',
+                    tone: 'need',
+                },
+            ]
+            : (snap?.lines ?? []),
+    )     // 已经吐出来的账目
+    const elapsed = ref(snap?.elapsed ?? 0)                 // 秒
+    const exitCode = ref<number | null>(
+        restoredRunning ? null : (snap?.exitCode ?? null),
+    )// null = 没跑完，不要用 0 冒充
+    const sessionId = ref<string>(snap?.sessionId ?? DEMO.sessionId)  // 真机由主进程给，这里先用演示值
+    const startedAt = ref(snap?.startedAt ?? '--:--')
+    const reportReady = ref(restoredRunning ? false : (snap?.reportReady ?? false))         // 这一次有没有可看的报告
     const formError = ref<string | null>(null) // 路径空掉时的那句红字 
     // 从 05 翻回来要回到哪一页。不能直接用 status —— 它此刻就是 report
-    const workStatus = ref<WorkStatus>('idle')
+    const workStatus = ref<WorkStatus>(
+        restoredRunning ? 'stopped' : (snap?.workStatus ?? 'idle'),
+    )
     // 真会话 id：事件靠它过滤，别让上一个会话的尾巴飘进这一页
     const liveId = ref<string | null>(null)
     // stderr 先攒着：它不是账目，只在收工异常时一起说
@@ -48,7 +118,7 @@ export function useWorkSession() {
     let cancelScript: (() => void) | null = null
     let clock: ReturnType<typeof setInterval> | null = null
     let resetTimer: ReturnType<typeof setTimeout> | null = null
-
+    let saveTimer: ReturnType<typeof setTimeout> | null = null
     // ---------- 派生 ----------
     // 组件要的"这一次的会话"，字段全部从这里取，桌宠念的数字也不例外
     const session = computed<WorkSession>(() => ({
@@ -95,11 +165,51 @@ export function useWorkSession() {
         if (resetTimer) { clearTimeout(resetTimer); resetTimer = null }
     }
 
+    // 把当前界面现场写进 sessionStorage（关窗即清，不写后端/磁盘）
+    function saveSnapshot() {
+        try {
+            const data: WorkSnapshot = {
+                v: SNAP_VER,
+                draft: { task: draft.task, projectPath: draft.projectPath },
+                status: status.value,
+                sessionId: sessionId.value,
+                startedAt: startedAt.value,
+                elapsed: elapsed.value,
+                exitCode: exitCode.value,
+                lines: lines.value,
+                reportReady: reportReady.value,
+                workStatus: workStatus.value,
+            }
+            sessionStorage.setItem(SNAP_KEY, JSON.stringify(data))
+        } catch {
+            // 隐私模式或存储异常：快照只是界面恢复便利，失败不影响页面
+        }
+        if (saveTimer) { clearTimeout(saveTimer); saveTimer = null }
+    }
+
+    // 运行中计时每秒跳、Agent 逐行吐字：节流，别每次都同步写
+    function scheduleSave() {
+        if (saveTimer) return
+        saveTimer = setTimeout(() => {
+            saveTimer = null
+            saveSnapshot()
+        }, 150)
+    }
+
+    // 离开路由 / 刷新前立即写一次
+    function flushSave() {
+        if (saveTimer) { clearTimeout(saveTimer); saveTimer = null }
+        saveSnapshot()
+    }
+
+
     // 清理入口。抽出来是为了两件事：
     //   1. 组件卸载挂它（onBeforeUnmount）
     //   2. 测试里能直接调，不必为了验证清理去挂一个组件
     function dispose() {
+        flushSave()
         stopTimers()
+        if (typeof window !== 'undefined') window.removeEventListener('beforeunload', flushSave)
         offEvent()                              // 先退订，免得停进程时还收事件
         if (liveId.value) stopAgent(liveId.value)
         liveId.value = null
@@ -191,6 +301,17 @@ export function useWorkSession() {
         }
         sessionId.value = res.sessionId
         liveId.value = res.sessionId   // start 事件通常先到，这里只是兜底
+        // 首帧：sessionId 和 cwd 这一刻已经确定，不等 CLI 吐 system/init
+        lines.value.push({
+            mark: '›',
+            parts: [
+                { mono: true, v: res.sessionId },
+                { v: ' 建立 · cwd = ' },
+                { mono: true, v: path },
+            ],
+            note: '0.0s',
+        })
+
     }
 
     function finish(code: number | null = 0) {
@@ -249,15 +370,13 @@ export function useWorkSession() {
         status.value = workStatus.value
     }
 
-    // 只有"改成了非空路径"才撤红字。原来是无条件清空 ——
-    // 用户把路径删空时，那句提示会被自己吃掉
-    watch(() => draft.projectPath, (v) => {
-        if (formError.value && checkProjectPath(v).ok) {
-            formError.value = null
-            hookSetupRequired.value = false
-        }
-    })
-
+    // 界面现场任何变化都记进快照（lines 逐行增加、计时跳秒走节流）
+    watch(
+        [draft, status, sessionId, startedAt, elapsed, exitCode, lines, reportReady, workStatus],
+        scheduleSave,
+        { deep: true, flush: 'post' },
+    )
+    if (typeof window !== 'undefined') window.addEventListener('beforeunload', flushSave)
     // 订阅一次，整个组件生命周期都在听
     const offEvent = onAgentEvent((e: AgentEvent) => {
 
@@ -271,6 +390,8 @@ export function useWorkSession() {
         if (!liveId.value || e.sessionId !== liveId.value) return
 
         if (e.type === 'stdout') {
+            // "建立"行已在 start() 立即写入，CLI 的 system/init 不再重复印
+            if (isInitLine(e.line)) return
             for (const line of adaptLine(e.line)) lines.value.push(line)
             return
         }
@@ -297,6 +418,6 @@ export function useWorkSession() {
     return {
         exitCode, draft, status, session, lines, elapsed, reportReady, formError,
         steps, folio, say, note, editable, exitLabel, clockText, reportLabel,
-        start, stop, again, openReport, back, dispose, hookSetupRequired
+        start, stop, again, openReport, back, dispose, hookSetupRequired, hasSnapshot
     }
 }
