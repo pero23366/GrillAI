@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="诘问 GrillAI：把该怀疑什么写成机器能判的判据。两条路，把一本质疑之书送到你面前。">
+  <title>诘问 GrillAI · 先知情，再上线</title>
+  <link rel="icon" href="assets/logo-w.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到正文</a>
+
+  <!-- 顶栏：沿用应用的五项导航，但每一项都落到它在指引里的那一页 -->
+  <header class="topbar" id="topbar">
+    <div class="topbar__inner">
+      <a class="brand" href="#top" aria-label="诘问 GrillAI 首页">
+        <img class="brand__mark" src="assets/logo-w.svg" alt="">
+        <span class="brand__name">诘问</span>
+        <span class="brand__en">GrillAI</span>
+      </a>
+      <nav class="topnav" aria-label="产品导航">
+        <button type="button" class="topnav__link" data-goto="2">体检</button>
+        <button type="button" class="topnav__link" data-goto="3">配置</button>
+        <button type="button" class="topnav__link" data-goto="3">诘作</button>
+        <button type="button" class="topnav__link" data-goto="1">质疑之书</button>
+      </nav>
+      <a class="nav-cta js-download" href="https://pub-006d1d0b195a48f193b6a69b98d67d23.r2.dev/releases/GrillAI-Setup-1.2.4.exe" target="_blank" rel="noopener">
+        下载 <span>v1.2.4</span>
+      </a>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ============ 首屏：合上的书 ============ -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero__rules" aria-hidden="true"></div>
+      <div class="hero__watermark" aria-hidden="true">问</div>
+      <div class="hero__inner">
+        <div class="hero__copy">
+          <p class="kicker hero__kicker">
+            <span class="seal seal--sm">诘</span>
+            <span>质疑之书 · 使用指引</span>
+            <i>FOR VIBE CODERS</i>
+          </p>
+          <h1 class="hero__title" id="hero-title">
+            AI 写完了。<br>
+            <em>现在轮到你<span>检查它。</span></em>
+            <svg class="hero__scribble" viewBox="0 0 420 16" aria-hidden="true" preserveAspectRatio="none">
+              <path d="M4 10 C 94 2, 188 14, 280 7 S 388 9, 416 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+          </h1>
+          <p class="hero__lead">
+            它说「能跑、最佳实践」。可密钥有没有写死、<code>.env</code> 有没有进 git、权限是不是只在前端拦——
+            <strong>你甚至不知道该从哪里问起。</strong>
+          </p>
+          <p class="hero__lead hero__lead--sub">
+            诘问把「该怀疑什么」写成 <b>10 条机器能判的判据</b>。两条路，把它送到你面前。
+          </p>
+
+          <div class="hero__cta">
+            <a class="btn btn--ink btn--lg js-download" href="https://pub-006d1d0b195a48f193b6a69b98d67d23.r2.dev/releases/GrillAI-Setup-1.2.4.exe" target="_blank" rel="noopener">
+              <span class="btn__main">下载桌面版</span>
+              <span class="btn__meta">Windows 10/11 · 约 100 MB</span>
+              <span class="btn__arrow" aria-hidden="true">↓</span>
+            </a>
+            <button class="link-arrow" type="button" data-goto="0">
+              往下滑，翻开书 <span aria-hidden="true">↓</span>
+            </button>
+          </div>
+          <p class="hero__boundary">代码不出本机 · 不承诺安全，只承诺知情</p>
+
+          <!-- 两条路线的目录索引：第一屏就把分岔讲清楚 -->
+          <div class="hero__index" aria-label="两条使用路线">
+            <button class="idx-btn" type="button" data-goto="2">
+              <span class="idx-btn__no">A</span>
+              <span class="idx-btn__body">
+                <b>手动 · 体检</b>
+                <small>下载桌面版 → 选文件夹 → 翻报告</small>
+              </span>
+              <span class="idx-btn__arrow" aria-hidden="true">→</span>
+            </button>
+            <button class="idx-btn idx-btn--red" type="button" data-goto="3">
+              <span class="idx-btn__no">B</span>
+              <span class="idx-btn__body">
+                <b>自动 · 诘作</b>
+                <small>配置 Agent 与 Hook → 派活 → 收工拦截</small>
+              </span>
+              <span class="idx-btn__arrow" aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 视觉：一本立着的精装书 + 真实报告样张 -->
+        <div class="hero__visual" aria-hidden="true">
+          <div class="hero-stage">
+            <div class="hero-stage__halo"></div>
+            <div class="hero-stage__ring"></div>
+
+            <div class="stamp stamp--round">
+              <span>先知情</span>
+              <span>再上线</span>
+            </div>
+
+            <div class="book3d" id="heroBook">
+              <div class="book3d__pages"></div>
+              <div class="book3d__cover">
+                <img class="book3d__logo" src="assets/logo-color.svg" alt="">
+                <span class="book3d__brand">GRILLAI · THE BOOK OF QUESTIONS</span>
+                <span class="book3d__title">质疑之书</span>
+                <span class="book3d__rule"></span>
+                <span class="book3d__sub">把该怀疑什么<br>写成机器能判的判据</span>
+                <span class="book3d__seal">诘</span>
+                <span class="book3d__foot">诘问 · GrillAI</span>
+              </div>
+              <div class="book3d__ribbon"></div>
+            </div>
+
+            <figure class="snap snap--report">
+              <span class="snap__tape"></span>
+              <img src="assets/report-red.png" alt="">
+              <figcaption><span>体检报告 · 红页</span><span>真实样张</span></figcaption>
+            </figure>
+
+            <div class="snap snap--note">
+              <span class="snap__dot"></span>
+              <span class="snap__code">1 红 · 2 黄 · 7 绿</span>
+              <small>示例报告</small>
+            </div>
+
+            <div class="snap snap--stamp">不承诺安全<br>只承诺知情</div>
+          </div>
+        </div>
+      </div>
+
+      <button class="hero__cue" type="button" data-goto="0" aria-label="往下滑，进入翻书指引">
+        <span class="hero__cue-line"></span>
+        <span>继续往下滑 · 书会自己翻开</span>
+      </button>
+    </section>
+
+    <!-- ============ 滚动翻书：5 个跨页 / 10 页 ============ -->
+    <section class="journey" id="journey" aria-label="使用指引：翻开质疑之书">
+      <div class="journey__pin">
+        <div class="journey__bar">
+          <div class="journey__toc" role="tablist" aria-label="指引章节">
+            <button type="button" class="toc-btn is-active" data-goto="0" role="tab" aria-selected="true"><i>01</i><span>开卷</span></button>
+            <button type="button" class="toc-btn" data-goto="1" role="tab" aria-selected="false"><i>02</i><span>两条路</span></button>
+            <button type="button" class="toc-btn" data-goto="2" role="tab" aria-selected="false"><i>03</i><span>手动 · 体检</span></button>
+            <button type="button" class="toc-btn" data-goto="3" role="tab" aria-selected="false"><i>04</i><span>自动 · 诘作</span></button>
+            <button type="button" class="toc-btn" data-goto="4" role="tab" aria-selected="false"><i>05</i><span>同一本书</span></button>
+          </div>
+          <div class="journey__meter" aria-hidden="true">
+            <span class="journey__count" id="meterCount">01 / 05</span>
+            <span class="journey__track"><i id="meterFill"></i></span>
+          </div>
+        </div>
+
+        <div class="journey__grid">
+          <aside class="rail" aria-live="polite">
+            <p class="rail__no"><span id="railNo">01</span><small>/ 05</small></p>
+            <p class="rail__kicker" id="railKicker">PREFACE</p>
+            <h2 class="rail__title" id="railTitle">先承认一件事：<br>你不知道该怀疑哪里。</h2>
+            <p class="rail__desc" id="railDesc">AI 写完了，代码也能跑。但有些问题偏偏藏在「看起来正常」里——这一章先把它们摊在纸上。</p>
+            <div class="rail__foot">
+              <div class="rail__dots" id="railDots" aria-hidden="true"></div>
+              <p class="rail__hint" id="railHint">继续下滑 · 翻到下一页</p>
+            </div>
+          </aside>
+
+          <div class="book-area">
+            <div class="book-shell">
+              <div class="book" id="book">
+                <div class="book__board" aria-hidden="true"></div>
+                <!-- 底页：A.left 与 B.right -->
+                <article class="page page--left" id="baseLeft" aria-hidden="true"></article>
+                <article class="page page--right" id="baseRight" aria-hidden="true"></article>
+                <!-- 翻动的书叶：正面 A.right，背面 B.left -->
+                <div class="leaf" id="leaf" aria-hidden="true">
+                  <div class="leaf__face leaf__face--front page page--right" id="leafFront"></div>
+                  <div class="leaf__face leaf__face--back page page--left" id="leafBack"></div>
+                </div>
+                <div class="book__shade book__shade--left" aria-hidden="true"></div>
+                <div class="book__shade book__shade--right" aria-hidden="true"></div>
+                <div class="spine" aria-hidden="true"></div>
+              </div>
+            </div>
+            <p class="book-area__cue" id="bookCue">
+              <span class="book-area__cue-icon" aria-hidden="true"></span>
+              <span id="bookCueText">滚动鼠标 · 翻到下一页</span>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 引擎室：后端那条线，一页讲清 ============ -->
+    <section class="engine" id="colophon" aria-labelledby="engine-title">
+      <div class="engine__inner">
+        <header class="engine__head reveal">
+          <div>
+            <p class="kicker kicker--light"><span class="kicker__line"></span>COLOPHON · 引擎室</p>
+            <h2 id="engine-title">一本能执行的书，<br>背后只有三件事。</h2>
+          </div>
+          <p class="engine__lead">
+            不是又一个 AI 在替你判断。是固定判据、本机进程，和写死的规则——
+            模型不参与判定，退出码不撒谎。
+          </p>
+        </header>
+
+        <div class="flow reveal" role="img" aria-label="一条请求线：前端页面到本机 Server，再到 check.mjs 判据，最后产出报告或 Hook 证据。">
+          <div class="flow__node">
+            <span class="flow__idx">01</span>
+            <b>页面</b>
+            <small>体检 / 配置 / 诘作</small>
+          </div>
+          <span class="flow__link"><i></i><em>请求</em></span>
+          <div class="flow__node">
+            <span class="flow__idx">02</span>
+            <b>本机 Server</b>
+            <small>Express · 127.0.0.1</small>
+          </div>
+          <span class="flow__link"><i></i><em>子进程</em></span>
+          <div class="flow__node flow__node--hot">
+            <span class="flow__idx">03</span>
+            <b>check.mjs</b>
+            <small>只跑启用的判据</small>
+          </div>
+          <span class="flow__link"><i></i><em>证据</em></span>
+          <div class="flow__node">
+            <span class="flow__idx">04</span>
+            <b>两处落点</b>
+            <small>报告书页 / Hook 回传</small>
+          </div>
+        </div>
+
+        <div class="engine__grid">
+          <article class="engine-card reveal">
+            <span class="engine-card__no">01 / 跑</span>
+            <h3>一次体检，<br>就是起一个子进程。</h3>
+            <p>
+              <code>POST /api/reports</code> 收下项目路径，后端起
+              <code>check.mjs --json --only …</code>，把启用判据各跑一遍：
+              正则、命令退出码、<code>npm audit</code> 的返回。命中位置与结果写回报告，前端跳
+              <code>/report/{runId}</code> 排成一本书。
+            </p>
+            <div class="engine-card__chips">
+              <span>POST /api/reports</span>
+              <span>check.mjs --only</span>
+              <span>runs/run-*.json</span>
+            </div>
+          </article>
+
+          <article class="engine-card reveal">
+            <span class="engine-card__no">02 / 存</span>
+            <h3>只写该写的文件，<br>写前先给你看。</h3>
+            <p>
+              判据与 Hook 选择分开存进 <code>book/settings.json</code>，自动检查永远是两者的交集。
+              Hook 先由 <code>POST /api/hook/plan</code> 给出 before / after，确认后才
+              <code>/api/hook/apply</code> 合并进项目的 <code>.codebuddy/settings.json</code>：
+              原有 hooks 一条不动，坏配置先备份。
+            </p>
+            <div class="engine-card__chips">
+              <span>enabledCriterionIds</span>
+              <span>hookCriterionIds</span>
+              <span>hook/plan → apply</span>
+            </div>
+          </article>
+
+          <article class="engine-card reveal">
+            <span class="engine-card__no">03 / 拦</span>
+            <h3>不是全都查，<br>是只拦该拦的。</h3>
+            <p>
+              Agent 退出时触发 Stop Hook，<code>grill-stop.mjs</code> 只取「启用判据 ∩ Hook 勾选」。
+              空交集直接放行；缺工具判黄、不判红；真有红项，就把原始证据交回 Agent，
+              这一轮不算完——它不替 Agent 改代码，只让「没过」藏不住。
+            </p>
+            <div class="engine-card__chips">
+              <span>grill-stop.mjs</span>
+              <span>空交集放行</span>
+              <span>缺工具 = 黄</span>
+            </div>
+          </article>
+        </div>
+
+        <div class="engine__quote reveal">
+          <p>“ 不承诺安全，只承诺知情。 ”</p>
+          <span>这是它唯一敢许的诺。</span>
+        </div>
+
+        <footer class="engine__foot">
+          <a class="brand brand--light" href="#top" aria-label="回到顶部">
+            <img class="brand__mark" src="assets/logo-w.svg" alt="">
+            <span class="brand__name">诘问</span>
+            <span class="brand__en">GrillAI</span>
+          </a>
+          <p>把「该怀疑什么」写成机器能判的判据，再送到你面前。</p>
+          <p class="engine__copy">© 2026 诘问 · GrillAI</p>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <!-- 原型提示条：下载按钮不直接触发 100MB 下载 -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- ============================================================
+       十页书稿模板：由 app.js 按滚动位置装进左右页与书叶
+       ============================================================ -->
+
+  <!-- 01 左：序 / 能跑不等于对 -->
+  <template id="p0-l">
+    <div class="page__inner">
+      <header class="p-head"><span>诘问 · 使用指引</span><span>序 / 开卷</span></header>
+      <div class="p-body">
+        <p class="p-ord">01</p>
+        <h2 class="p-title">能跑，<br>不等于对。</h2>
+        <p class="p-lead">AI 几分钟就交了一个能跑的功能。语法没错，页面也开得出来——但有些问题，恰好藏在「看起来正常」里。</p>
+        <ul class="blind-list">
+          <li>
+            <i>01</i>
+            <div><b>密钥写死在代码里</b><span>调用照样成功，控制台也不报错。</span></div>
+          </li>
+          <li>
+            <i>02</i>
+            <div><b><code>.env</code> 跟着进了 git</b><span>本地毫无感觉，删掉文件也追不回来。</span></div>
+          </li>
+          <li>
+            <i>03</i>
+            <div><b>权限只在前端拦了一下</b><span>页面看不见按钮，接口其实裸奔。</span></div>
+          </li>
+        </ul>
+        <p class="p-pull">你不需要成为安全专家。你只需要知道，哪一页值得停下来看一眼。</p>
+        <p class="p-footnote p-footnote--accent">不是你不仔细。是你不知道该从哪里开始怀疑。</p>
+      </div>
+      <footer class="p-foot"><span>GRILLAI · THE BOOK OF QUESTIONS</span><span>01 / 10</span></footer>
+    </div>
+  </template>
+
+  <!-- 02 右：这本书是什么 -->
+  <template id="p0-r">
+    <div class="page__inner">
+      <header class="p-head"><span>诘问 · 使用指引</span><span>这本书怎么读</span></header>
+      <div class="p-body">
+        <p class="p-kicker">THE PREMISE</p>
+        <blockquote class="p-quote">“你不知道该搜什么，<br>取决于你已经知道什么。”</blockquote>
+        <p class="p-text">所以这件事不能靠「再仔细看一眼」解决。它需要一本你手上本来就有的书：<b>写清楚哪些地方该怀疑、看到什么算过关。</b></p>
+        <div class="six">
+          <div class="six__block">
+            <span class="six__label">写给人 · 你的信道</span>
+            <div class="six__chips">
+              <span>症状</span><span>后果</span><span>手动排查</span><span>诘问</span>
+            </div>
+          </div>
+          <div class="six__block six__block--machine">
+            <span class="six__label">写给机器 · 跑出结论</span>
+            <div class="six__chips six__chips--two">
+              <span>判据</span><span>可信度</span>
+            </div>
+          </div>
+        </div>
+        <p class="p-callout"><i></i><b>判不了，就写判不了。</b>黄色不是通过，只是缺文件、缺工具，没有结论。</p>
+        <div class="howto">
+          <span class="howto__label">拿到报告，这样翻</span>
+          <div class="howto__row">
+            <div><i>01</i><b>先翻红页</b><span>看它写清不修会失去什么</span></div>
+            <div><i>02</i><b>再看黄页</b><span>判不了，别当成通过</span></div>
+            <div><i>03</i><b>绿页跳过</b><span>全部通过，不会进书</span></div>
+          </div>
+        </div>
+      </div>
+      <footer class="p-foot"><span>每一页固定六段 · 两半不交叉</span><span>02 / 10</span></footer>
+    </div>
+  </template>
+
+  <!-- 03 左：一条线 / 同一份书源 -->
+  <template id="p1-l">
+    <div class="page__inner">
+      <header class="p-head"><span>两条路线</span><span>书是唯一的源头</span></header>
+      <div class="p-body">
+        <p class="p-kicker">ONE SOURCE · 十页判据</p>
+        <h2 class="p-title">先有书，<br>再谈怎么跑。</h2>
+        <p class="p-lead">质疑之书是整套东西的唯一真相。10 条判据全写在 <code>数据/book/tier1.json</code>，体检和诘作读的是同一份。</p>
+        <ol class="crit-list">
+          <li><i>01</i>密钥写进代码</li>
+          <li><i>02</i>依赖带已知漏洞</li>
+          <li><i>03</i><code>.env</code> 被提交进 git</li>
+          <li><i>04</i><code>v-html</code> 渲染未转义</li>
+          <li><i>05</i>凭证存进 localStorage</li>
+          <li><i>06</i>请求走明文 http</li>
+          <li><i>07</i>权限只在页面判断</li>
+          <li><i>08</i>console 打印敏感信息</li>
+          <li><i>09</i>环境变量漏进构建产物</li>
+          <li><i>10</i><code>eval</code> 执行动态字符串</li>
+        </ol>
+        <p class="p-callout p-callout--tight"><i></i><b>十条里没有「代码风格」和「性能优化」。</b>只收不可挽回的错：泄露、越权、进了 git 历史——删掉代码也追不回来的那种。</p>
+        <p class="p-footnote">判据写错了就改它。这本书本身，也可以被质疑。</p>
+      </div>
+      <footer class="p-foot"><span>数据/book/tier1.json</span><span>03 / 10</span></footer>
+    </div>
+  </template>
+
+  <!-- 04 右：一个源头分岔出两条路 -->
+  <template id="p1-r">
+    <div class="page__inner">
+      <header class="p-head"><span>两条路线</span><span>同一本书，两种送达</span></header>
+      <div class="p-body">
+        <p class="p-kicker">TWO ROUTES · 从书出发</p>
+        <h2 class="p-title">两条路，<br>送到你面前。</h2>
+        <div class="fork">
+          <div class="fork__source">
+            <img src="assets/logo-w.svg" alt="">
+            <div><b>质疑之书</b><span>10 条判据 · 固定六段 · 一份书源</span></div>
+          </div>
+          <svg class="fork__lines" viewBox="0 0 400 40" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M200 0 C200 22, 92 14, 92 40" fill="none" stroke="#1c1b19" stroke-width="1.6"/>
+            <path d="M200 0 C200 22, 308 14, 308 40" fill="none" stroke="#b23a2e" stroke-width="1.8"/>
+            <circle cx="200" cy="2" r="3.4" fill="#c6a048"/>
+            <circle cx="92" cy="38" r="3" fill="#1c1b19"/>
+            <circle cx="308" cy="38" r="3" fill="#b23a2e"/>
+          </svg>
+          <div class="fork__cols">
+            <article class="fork-card">
+              <div class="fork-card__top"><span class="badge">路线 A</span><small>手动 · 想查就查</small></div>
+              <h3>下载 → 体检 → 报告</h3>
+              <p>把项目文件夹交给它，几秒后翻到红页、黄页。适合交付前自己把关一次。</p>
+              <button class="text-link" type="button" data-goto="2">翻开路线 A <span aria-hidden="true">→</span></button>
+            </article>
+            <article class="fork-card fork-card--red">
+              <div class="fork-card__top"><span class="badge badge--red">路线 B</span><small>自动 · 收工就跑</small></div>
+              <h3>配置 → 装 Agent → 诘作</h3>
+              <p>让检查挂在 Agent 收工那一刻。它说做完了，先过一遍判据再算完。</p>
+              <button class="text-link" type="button" data-goto="3">翻开路线 B <span aria-hidden="true">→</span></button>
+            </article>
+          </div>
+        </div>
+        <p class="p-callout p-callout--tight"><i></i><b>只有一个源文件。</b>改一条判据，体检和诘作一起变——两条路不会各说各话。</p>
+        <p class="p-footnote p-footnote--center">两条路不互斥：先用 A 查一次，再让 B 替你盯着。</p>
+      </div>
+      <footer class="p-foot"><span>同一套判据 · 两种交付方式</span><span>04 / 10</span></footer>
+    </div>
+  </template>
+
+  <!-- 05 左：路线 A 手动，四步 -->
+  <template id="p2-l">
+    <div class="page__inner">
+      <header class="p-head"><span>路线 A · 手动化</span><span>下载桌面版 → 体检</span></header>
+      <div class="p-body">
+        <p class="p-kicker p-kicker--red">ROUTE A · 下载桌面版</p>
+        <h2 class="p-title">把项目文件夹<br>交给它。</h2>
+        <ol class="steps">
+          <li>
+            <i>01</i>
+            <div><b>下载桌面版</b><p>Windows 10 / 11 安装包，约 100 MB。网页版读不到本机目录。</p></div>
+          </li>
+          <li>
+            <i>02</i>
+            <div><b>打开「体检」，选文件夹</b><p>也可以直接贴绝对路径，例如 <code>D:\code\my-app</code>。</p></div>
+          </li>
+          <li>
+            <i>03</i>
+            <div><b>开始体检</b><p>10 条判据各跑一遍：正则、命令退出码、依赖审计。<strong>缺工具就判黄，不装作通过。</strong></p></div>
+          </li>
+          <li>
+            <i>04</i>
+            <div><b>翻开报告</b><p>红页写清不修会损失什么；黄页说判不了；绿页通过，不进书。</p></div>
+          </li>
+        </ol>
+        <div class="cmd-strip" aria-label="手动体检的后端链路">
+          <span>POST /api/reports</span><i>→</i><span>check.mjs --only</span><i>→</i><span>runs/run-*.json</span>
+        </div>
+      </div>
+      <footer class="p-foot"><span>全部在本机完成 · 代码不出本机</span><span>05 / 10</span></footer>
+    </div>
+  </template>
+
+  <!-- 06 右：路线 A 输出，真实报告样张 -->
+  <template id="p2-r">
+    <div class="page__inner">
+      <header class="p-head"><span>路线 A · 手动化</span><span>你会拿到什么</span></header>
+      <div class="p-body">
+        <p class="p-kicker">WHAT YOU GET · 报告</p>
+        <h2 class="p-title p-title--sm">翻到红的，<br>就知道该修哪。</h2>
+        <figure class="polaroid">
+          <img src="assets/report-red.png" alt="体检报告红页样张：请求的地址可能是明文的，会被别人看到内容">
+          <figcaption><span>真实样张 · 报告内页</span><span>未通过 / 红页</span></figcaption>
+        </figure>
+        <div class="legend">
+          <div><b class="dot dot--red"></b><span><strong>红</strong> 有问题，写清损失</span></div>
+          <div><b class="dot dot--ochre"></b><span><strong>黄</strong> 判不了，不装通过</span></div>
+          <div><b class="dot dot--green"></b><span><strong>绿</strong> 通过，不进书</span></div>
+        </div>
+        <p class="p-callout p-callout--tight"><i></i><b>黄页不提供「复制」。</b>判不了的东西，不该被当成能带走的结论。</p>
+      </div>
+      <footer class="p-foot"><span>每页六段：症状 / 后果 / 手动排查 / 诘问 / 判据 / 可信度</span><span>06 / 10</span></footer>
+    </div>
+  </template>
+
+  <!-- 07 左：路线 B 自动，配置 + 诘作 -->
+  <template id="p3-l">
+    <div class="page__inner">
+      <header class="p-head"><span>路线 B · 自动化</span><span>配置 → 诘作</span></header>
+      <div class="p-body">
+        <p class="p-kicker p-kicker--red">ROUTE B · 配置 → 诘作</p>
+        <h2 class="p-title">让检查挂在<br>Agent 收工那一刻。</h2>
+        <ol class="steps steps--tight">
+          <li>
+            <i>01</i>
+            <div><b>去「配置」装 Agent</b><p>先装 CodeBuddy CLI，要 npm 与 Git。没有 Agent，就没有「收工」这个时刻。</p></div>
+          </li>
+          <li>
+            <i>02</i>
+            <div><b>装 Stop Hook</b><p>入口写进项目 <code>.codebuddy/settings.json</code>。先看 diff 再确认，原有 hooks 一条不动。</p></div>
+          </li>
+          <li>
+            <i>03</i>
+            <div><b>去「诘作」派活</b><p>选项目、写下任务。Agent 只在那个目录里动手，每一步有账目。</p></div>
+          </li>
+          <li>
+            <i>04</i>
+            <div><b>收工自动体检</b><p>退出即触发 Hook：红项带着证据回到对话，这一轮不算完。</p></div>
+          </li>
+        </ol>
+        <p class="p-footnote p-footnote--accent">它不替 Agent 改代码；它只让「没过」这件事藏不住。</p>
+      </div>
+      <footer class="p-foot"><span>自动范围 = 已启用判据 ∩ Hook 勾选</span><span>07 / 10</span></footer>
+    </div>
+  </template>
+
+  <!-- 08 右：一次收工的证据链 -->
+  <template id="p3-r">
+    <div class="page__inner">
+      <header class="p-head"><span>路线 B · 自动化</span><span>一次收工的证据链</span></header>
+      <div class="p-body">
+        <p class="p-kicker">ONE FINISH · ONE CHECK</p>
+        <h2 class="p-title p-title--sm">它说做完了。<br>退出码说：再等等。</h2>
+        <div class="timeline">
+          <div class="tl">
+            <span class="tl__dot"></span>
+            <div><b>你写下任务</b><p>在「诘作」选项目、写清要做什么。</p></div>
+          </div>
+          <div class="tl">
+            <span class="tl__dot"></span>
+            <div><b>Agent 动手</b><p>本机 CodeBuddy CLI 只在那个目录里工作。</p></div>
+          </div>
+          <div class="tl">
+            <span class="tl__dot tl__dot--ochre"></span>
+            <div><b>收工 → Stop Hook 触发</b><p><code>grill-stop.mjs</code> 读取「启用判据 ∩ Hook 勾选」，只跑交集。</p></div>
+          </div>
+          <div class="tl tl--red">
+            <span class="tl__dot tl__dot--red"></span>
+            <div><b>红项带证据回去</b><p>不写总结，只把检查结果交回对话。修完重跑，才算收工。</p></div>
+          </div>
+        </div>
+        <p class="p-callout p-callout--tight p-callout--push"><i></i><b>「已修复」不算证据。</b>重跑之后红转绿，才算这一轮真的收工。</p>
+        <div class="terminal" aria-label="收工检查输出示意">
+          <div class="terminal__bar"><i></i><i></i><i></i><span>grill-stop · 收工检查</span></div>
+          <pre><span class="t-mut">$ node grill-stop.mjs --data-dir … --book …</span>
+<span class="t-ink">收工检查 · 共查 10 条</span>
+<span class="t-red">1 红</span>  ·  <span class="t-ochre">2 黄</span>  ·  <span class="t-green">7 绿</span>
+<span class="t-mut">→ 红项证据已交回 Agent，本轮不通过</span></pre>
+        </div>
+      </div>
+      <footer class="p-foot"><span>钩在 .codebuddy/settings.json 的 hooks.Stop</span><span>08 / 10</span></footer>
+    </div>
+  </template>
+
+  <!-- 09 左：质疑之书把两条路串起来 -->
+  <template id="p4-l">
+    <div class="page__inner">
+      <header class="p-head"><span>质疑之书</span><span>两条路的共同脊柱</span></header>
+      <div class="p-body">
+        <p class="p-kicker">THE SPINE · 串联两条路</p>
+        <h2 class="p-title">同一套判据，<br>两种跑法。</h2>
+        <table class="compare">
+          <thead>
+            <tr><th></th><th>手动 · 体检</th><th>自动 · 诘作</th></tr>
+          </thead>
+          <tbody>
+            <tr><th>何时跑</th><td>你想查的时候</td><td>Agent 每次收工</td></tr>
+            <tr><th>查哪些</th><td>已启用判据</td><td>已启用 ∩ Hook 勾选</td></tr>
+            <tr><th>结果去哪</th><td>排成一本报告</td><td>红项证据回给 Agent</td></tr>
+          </tbody>
+        </table>
+        <div class="formula">
+          <p class="formula__eq"><span>自动检查范围</span><b>已启用判据</b><i>∩</i><b>Hook 勾选</b></p>
+          <p class="formula__note">空交集 → 不自动触发、不拦截。判据关掉只是不再使用，不删任何数据。</p>
+        </div>
+        <blockquote class="p-quote p-quote--sm">“不承诺安全，只承诺知情。”</blockquote>
+      </div>
+      <footer class="p-foot"><span>质疑之书 · 封面 / 判据 / 依赖 / HOOK / 个性化</span><span>09 / 10</span></footer>
+    </div>
+  </template>
+
+  <!-- 10 右：现在选一条路 -->
+  <template id="p4-r">
+    <div class="page__inner">
+      <header class="p-head"><span>现在，选一条路</span><span>开始使用</span></header>
+      <div class="p-body p-body--final">
+        <p class="p-kicker">START HERE · 从这里开始</p>
+        <h2 class="p-title">先选一条路，<br>现在就能开始。</h2>
+        <div class="final-list">
+          <div class="final-card">
+            <div class="final-card__head">
+              <span class="badge">A</span>
+              <div><b>手动 · 先查一次</b><small>下载桌面版 → 选文件夹 → 体检</small></div>
+            </div>
+            <a class="btn btn--ink btn--sm js-download" href="https://pub-006d1d0b195a48f193b6a69b98d67d23.r2.dev/releases/GrillAI-Setup-1.2.4.exe" target="_blank" rel="noopener">
+              <span>下载桌面版</span><small>v1.2.4 · Windows ↓</small>
+            </a>
+          </div>
+          <div class="final-card final-card--red">
+            <div class="final-card__head">
+              <span class="badge badge--red">B</span>
+              <div><b>自动 · 让检查常在</b><small>配置 Agent 与 Hook → 诘作</small></div>
+            </div>
+            <button class="btn btn--red btn--sm" type="button" data-goto="3">
+              <span>看路线 B 怎么走</span><small>回到 04 页 ↑</small>
+            </button>
+          </div>
+        </div>
+        <p class="p-choose"><b>怎么选？</b>只想赶紧查一次 → 走 A；想让每次收工都被拦一下 → 走 B。</p>
+        <p class="p-meta">Windows 10 / 11 · 本机检查 · 代码不出本机</p>
+        <p class="p-footnote p-footnote--center">网页版只能试读；真实体检与 Agent，都在桌面版里。</p>
+      </div>
+      <footer class="p-foot"><span>诘问 GrillAI · 先知情，再上线</span><span>10 / 10</span></footer>
+    </div>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
