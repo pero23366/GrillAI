@@ -19,14 +19,18 @@
                 }
                 //现查当前那一页的滚动容器
                 // props 拿到 props 这个对象，因为 script 里要用 props.report
-                const props = defineProps<{ report: Report }>()
+                const props = defineProps<{ report: Report; page?: number }>()
+                const emit = defineEmits<{ (e: 'update:page', page: number): void }>()
 
-                // 这本书有几页、每页是什么类型 —— 交给 buildPages 算，组件不自己算
-                // computed = 它依赖 props.report，report 变了它会自动重算
                 const pages = computed(() => buildPages(props.report))
 
                 // 现在停在第几页。用"下标"而不是"页码"，因为数组是从 0 数的
-                const cur = ref(0)
+                const cur = ref(Math.max(0, Math.min(pages.value.length - 1, props.page ?? 0)))
+
+                // 翻页后同步回 ReportPage，由它覆盖 sessionStorage 里的同一份现场
+                watch(cur, (index) => {
+                  emit('update:page', index)
+                })
 
                 const { update: updatePen } = usePen({
                   listenOn: bookEl,

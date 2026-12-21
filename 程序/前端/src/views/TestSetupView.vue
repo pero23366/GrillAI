@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref,watch  } from 'vue'
 import { useRouter } from 'vue-router'
 import PageLayout from '@/components/common/PageLayout.vue'
 import { submitReport } from '@/api/report'
 import { hasFolderBridge, pickFolder } from '@/api/folder'
+import { setTestStage } from '@/utils/testSession'
 
 // 这里只需要跳转；读 URL 参数是报告页的事，本页用不到 useRoute
 const router = useRouter()
@@ -11,8 +12,18 @@ const router = useRouter()
 // 判断是不是示例模式。注意这不是运行时读配置，是构建时就被替换成字面量的
 const IS_MOCK = import.meta.env.VITE_USE_MOCK === '1'
 const DEMO_PATH = 'D:\\code\\my-app'
-
-const projectPath = ref(IS_MOCK ? DEMO_PATH : '')    // 输入框的值，由 v-model 双向绑定
+// 输入状态放 sessionStorage：页面跳转回来/同窗口刷新还在，关窗即清
+const TEST_INPUT_KEY = 'grill.testInput'
+function readSavedInput(): string {
+  try {
+    const saved = sessionStorage.getItem(TEST_INPUT_KEY)
+    if (saved !== null) return saved
+  } catch {
+    // 隐私模式或存储被禁用：退回默认值
+  }
+  return IS_MOCK ? DEMO_PATH : ''
+}
+const projectPath = ref(readSavedInput())    // 输入框的值，由 v-model 双向绑定
 const submitting = ref(false)   // 提交中：用来禁用按钮 + 换文案，防重复点击
 const hint = ref('')            // 错误提示；空字符串表示没有错误
 // 只有桌面版 preload 注入，网页演示不显示“选择文件夹”
@@ -48,6 +59,7 @@ async function start() {
 
   try {
     const { runId } = await submitReport({ projectPath: r.value })
+    setTestStage('report')
     writeProject(r.value)
     router.push({ name: 'report', params: { runId } })
   } catch (e) {
@@ -63,6 +75,15 @@ async function startDemo() {
   projectPath.value = DEMO_PATH
   await start()
 }
+
+// 每次改动立即记进 sessionStorage；存不了不影响输入与体检
+watch(projectPath, (value) => {
+  try {
+    sessionStorage.setItem(TEST_INPUT_KEY, value)
+  } catch {
+    // 忽略存储异常
+  }
+})
 
 
 </script>
