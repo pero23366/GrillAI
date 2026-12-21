@@ -16,6 +16,7 @@ import { fetchBookConfig } from '@/api/book'
 import type { ReportSummary } from '@/types/report'
 import { useRouter } from 'vue-router'
 import { writeProject } from '@/utils/projectPath'
+import { hasFolderBridge, pickFolder } from '@/api/folder'
 
 const beforeView = ref<ReportView | null>(null)
 const router = useRouter()
@@ -28,6 +29,8 @@ const reportNote = ref<string | null>(null)   // 读不到的原因
 const reading = ref(false)
 // 能力判断看桥，不看壳：桌面壳在，但 preload 没装好时，这里也不能开工
 const desktop = hasAgent()
+const canPick = hasFolderBridge()
+const pickingFolder = ref(false)
 
 const WORK_TASK_KEY = 'grill.workTask'
 
@@ -83,6 +86,20 @@ const {
   editable, formError, hookSetupRequired, reportLabel, hasSnapshot,
   start, stop, again, openReport, back,
 } = useWorkSession()
+
+async function chooseFolder() {
+  if (pickingFolder.value || status.value !== 'idle' || !editable.value) return
+  pickingFolder.value = true
+  try {
+    const picked = await pickFolder(draft.projectPath)
+    // 取消或失败返回 null：保留用户原来的路径
+    if (picked) draft.projectPath = picked
+  } finally {
+    pickingFolder.value = false
+  }
+}
+
+
 async function loadChecks() {
   reading.value = true
   // 网页版读不到本机目录，仍用两份 demo 撑起「修改前 / 修改后」
@@ -207,7 +224,7 @@ function onPick(key: (typeof WORK_STEPS)[number]['key']) {
           :form-error="formError" :report-label="reportLabel" :note="note" :summary="summary"
           :auto-check-count="autoCheckCount" :auto-check-loading="autoCheckLoading" :auto-check-error="autoCheckError"
           :hook-setup-required="hookSetupRequired" @setup-hook="goHookSetup" @start="start" @stop="stop" @again="again"
-          @report="openReport" />
+          :can-pick="canPick" @pick="chooseFolder" @report="openReport" />
 
         <WorkReport v-else-if="beforeView" :before="beforeView" :after="afterView" :comparison="comparison"
           @back="back" />

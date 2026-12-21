@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import PageLayout from '@/components/common/PageLayout.vue'
 import { submitReport } from '@/api/report'
+import { hasFolderBridge, pickFolder } from '@/api/folder'
 
 // 这里只需要跳转；读 URL 参数是报告页的事，本页用不到 useRoute
 const router = useRouter()
@@ -10,6 +11,24 @@ const router = useRouter()
 const projectPath = ref('')    // 输入框的值，由 v-model 双向绑定
 const submitting = ref(false)   // 提交中：用来禁用按钮 + 换文案，防重复点击
 const hint = ref('')            // 错误提示；空字符串表示没有错误
+// 只有桌面版 preload 注入，网页演示不显示“选择文件夹”
+const canPick = hasFolderBridge()
+const picking = ref(false)
+
+async function chooseFolder() {
+  if (submitting.value || picking.value) return
+  picking.value = true
+  try {
+    const picked = await pickFolder(projectPath.value)
+    // 取消或失败返回 null：不改原值，也不清掉已有提示
+    if (picked) {
+      projectPath.value = picked
+      hint.value = ''
+    }
+  } finally {
+    picking.value = false
+  }
+}
 
 // 判断是不是示例模式。注意这不是运行时读配置，是构建时就被替换成字面量的
 const IS_MOCK = import.meta.env.VITE_USE_MOCK === '1'
@@ -53,8 +72,14 @@ async function start() {
       <!-- 用 form 而不是裸 button：这样按回车键也能提交 -->
       <form class="setup-form" @submit.prevent="start">
         <label class="setup-label" for="project-path">输入项目路径</label>
-        <input id="project-path" v-model="projectPath" class="setup-input" type="text" placeholder="例如:D:\code\my-app"
-          autocomplete="off" spellcheck="false" />
+        <div class="setup-path-row">
+          <input id="project-path" v-model="projectPath" class="setup-input" type="text" placeholder="例如:D:\code\my-app"
+            autocomplete="off" spellcheck="false" />
+          <button v-if="canPick" type="button" class="setup-pick" :disabled="submitting || picking"
+            @click="chooseFolder">
+            {{ picking ? '选择中…' : '选择文件夹' }}
+          </button>
+        </div>
         <p v-if="IS_MOCK" class="paper-note">
           示例模式：不会真的读取文件夹，任何路径都会展示同一份示例报告。
         </p>
@@ -110,6 +135,41 @@ async function start() {
   border-color: var(--c-paper-ink);
   /* 聚焦时描边变深，比发光更符合纸面 */
 }
+
+.setup-path-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.setup-path-row .setup-input {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.setup-pick {
+  flex: none;
+  padding: 0 14px;
+  border: 1px solid var(--c-paper-line);
+  background: transparent;
+  color: var(--c-paper-ink);
+  font-size: 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color .15s, color .15s, opacity .15s;
+}
+
+.setup-pick:hover:not(:disabled) {
+  border-color: var(--c-paper-ink);
+  color: var(--c-paper-ink);
+}
+
+.setup-pick:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
 
 .setup-error {
   margin: 0;

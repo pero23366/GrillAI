@@ -20,6 +20,7 @@ const props = defineProps<{
   autoCheckLoading: boolean
   autoCheckError: string | null
   hookSetupRequired: boolean
+  canPick: boolean
 }>()
 
 const emit = defineEmits<{
@@ -30,6 +31,7 @@ const emit = defineEmits<{
   (e: 'stop'): void
   (e: 'again'): void
   (e: 'report'): void
+  (e: 'pick'): void
 }>()
 
 const logEl = ref<HTMLElement | null>(null)
@@ -69,8 +71,7 @@ function onEnter(e: KeyboardEvent) {
       <input class="wk-path-in" :value="path" :readonly="!editable" placeholder="例：D:\code\my-app" spellcheck="false"
         autocomplete="off" aria-label="项目目录" @keydown.enter="onEnter"
         @input="emit('update:path', ($event.target as HTMLInputElement).value)" />
-      <!-- 第 9 步接 dialog:pick-folder 后去掉 disabled -->
-      <button class="wk-ghost" type="button" disabled title="桌面版才能选目录">
+      <button v-if="canPick" class="wk-ghost" type="button" :disabled="!editable" @click="emit('pick')">
         选择文件夹
       </button>
     </div>

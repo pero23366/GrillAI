@@ -1,8 +1,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, shell, type OpenDialogOptions } from 'electron'
 import { start, stop } from './backend'
 import { createAgentRunner, type AgentEvent } from './agentRunner'
+import { openInstallTerminal } from './installer'
 
 let win: BrowserWindow | null = null
 let quitting = false
@@ -96,6 +97,37 @@ ipcMain.handle('agent:stop', (_e, sessionId: unknown) => {
   if (typeof sessionId === 'string') agent.stop(sessionId)
 })
 
+// 只复制命令 + 打开 PowerShell；命令由主进程白名单决定
+ipcMain.handle('install:open-terminal', (_e, id: unknown) => openInstallTerminal(id))
+
+// 图形化选项目文件夹：选中返回绝对路径，取消返回 null。
+// 页面拿不到 dialog / fs，只能传一个可选的默认路径提示。
+ipcMain.handle('folder:pick', async (e, defaultPath: unknown) => {
+  //找到发起调用的父窗口
+  const parent = BrowserWindow.fromWebContents(e.sender)
+  //配置原生对话框
+  const options: OpenDialogOptions = {
+    title: '选择项目文件夹',
+    properties: ['openDirectory'],
+  }
+  //校验并设置默认目录
+  if (typeof defaultPath === 'string' && defaultPath.trim()) {
+    const candidate = defaultPath.trim()
+    try {
+      if (fs.statSync(candidate).isDirectory()) options.defaultPath = candidate
+    } catch {
+      // 路径不存在就不传默认目录，让系统自己回到上次位置
+    }
+  }
+  //显示对话框
+  // 挂在调用窗口上：对话框是模态的，不会跑到主窗口后面
+  const result = parent
+    ? await dialog.showOpenDialog(parent, options)
+    : await dialog.showOpenDialog(options)
+
+  if (result.canceled || result.filePaths.length === 0) return null
+  return result.filePaths[0]
+})
 
 async function boot() {
   try {
@@ -139,7 +171,7 @@ function createWindow(base: string) {
     if (url.startsWith('http://') || url.startsWith('https://')) {
       shell.openExternal(url)
     }
-    return { action: 'deny' }  
+    return { action: 'deny' }
 
 
   })
