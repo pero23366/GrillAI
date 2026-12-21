@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>开始体检 · 诘问 GrillAI</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#projectPath">跳到项目路径输入框</a>
+
+  <div class="app" id="app">
+    <header class="site-header">
+      <a class="brand" href="#" data-nav="首页" aria-label="诘问 GrillAI">
+        <img class="brand-mark" src="assets/logo.svg" width="42" height="42" alt="" />
+        <span class="brand-text">
+          <span class="brand-cn">诘问</span>
+          <span class="brand-en">GRILLAI · 质疑之书</span>
+        </span>
+      </a>
+
+      <nav class="site-nav" aria-label="主导航">
+        <a href="#" data-nav="首页">首页</a>
+        <a href="#" class="is-active" aria-current="page" data-nav="体检">体检</a>
+        <a href="#" data-nav="配置">配置</a>
+        <a href="#" data-nav="诘作">诘作</a>
+        <a href="#" data-nav="质疑之书">质疑之书</a>
+      </nav>
+
+      <a class="download-btn" href="#" data-nav="下载桌面版">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 4v11m0 0 4-4m-4 4-4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>下载桌面版</span>
+      </a>
+    </header>
+
+    <main class="stage">
+      <span class="margin-note margin-note--left" aria-hidden="true">先怀疑 · 再相信</span>
+      <span class="margin-note margin-note--right" aria-hidden="true">质疑 · 取证 · 成书</span>
+
+      <div class="book-wrap">
+        <p class="desk-whisper" aria-hidden="true">“别漏了 .env。”</p>
+        <img class="mascot" src="assets/xiaowo.png" width="520" height="520" alt="" aria-hidden="true" />
+
+        <article class="book" aria-label="诘问体检 · 立案页">
+          <aside class="cover" aria-label="体检流程">
+            <div class="cover-inner">
+              <div class="cover-top">
+                <span>GRILLAI · FIELD MANUAL</span>
+                <span class="cover-no">NO. 01</span>
+              </div>
+
+              <div class="cover-title">
+                <h2 class="cover-brand">诘问</h2>
+                <span class="seal" aria-hidden="true">疑</span>
+                <span class="cover-sub">质疑之书</span>
+              </div>
+
+              <p class="cover-motto">先怀疑，<br />再相信。</p>
+
+              <ol class="cover-toc" aria-label="体检三步">
+                <li class="toc-item is-current">
+                  <span class="toc-no">01</span>
+                  <span class="toc-name">选择项目</span>
+                  <span class="toc-dots" aria-hidden="true"></span>
+                  <span class="toc-state">正在</span>
+                </li>
+                <li class="toc-item">
+                  <span class="toc-no">02</span>
+                  <span class="toc-name">逐条翻查</span>
+                  <span class="toc-dots" aria-hidden="true"></span>
+                  <span class="toc-state">随后</span>
+                </li>
+                <li class="toc-item">
+                  <span class="toc-no">03</span>
+                  <span class="toc-name">装订成书</span>
+                  <span class="toc-dots" aria-hidden="true"></span>
+                  <span class="toc-state">最后</span>
+                </li>
+              </ol>
+
+              <div class="cover-foot">
+                <span class="cover-foot-mark" aria-hidden="true">诘</span>
+                <p>把“看起来没问题”，<br />逐条问成证据。</p>
+              </div>
+            </div>
+          </aside>
+
+          <div class="spine" aria-hidden="true"></div>
+
+          <section class="page">
+            <header class="page-head">
+              <span>诘问 <i>/</i> 体检</span>
+              <span class="head-rule" aria-hidden="true"></span>
+              <span>CH. 01 — 立案</span>
+            </header>
+
+            <div class="page-body">
+              <div class="page-topline">
+                <span class="kicker"><i aria-hidden="true"></i>CHECKUP · 开始体检</span>
+                <div class="stamp" id="stamp" aria-hidden="true">待检</div>
+              </div>
+
+              <h1>
+                它看起来正常，<br />
+                <span class="ink-red">不代表<svg viewBox="0 0 170 14" preserveAspectRatio="none" aria-hidden="true"><path d="M3 9 C 38 3, 82 12, 118 6 S 152 5, 167 8" /></svg></span>它没问题。
+              </h1>
+
+              <p class="lead">
+                把项目文件夹交给我们，去翻一翻那些「看起来正常、其实已经出事」的角落。
+              </p>
+
+              <form class="checkup-form" id="checkupForm" novalidate>
+                <div class="field-head">
+                  <label for="projectPath"><span class="field-no">01</span>项目路径</label>
+                  <span class="field-meta">只读检查 · 不上传代码</span>
+                </div>
+
+                <div class="path-field" id="pathField">
+                  <svg class="folder-ico" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h4l2 2h6A2.5 2.5 0 0 1 20.5 9.5v7A2.5 2.5 0 0 1 18 19H6a2.5 2.5 0 0 1-2.5-2.5v-9Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                  </svg>
+                  <input
+                    id="projectPath"
+                    name="projectPath"
+                    type="text"
+                    placeholder="例如 D:\code\my-app"
+                    autocomplete="off"
+                    spellcheck="false"
+                    aria-describedby="pathError pathHint"
+                  />
+                  <button class="pick-btn" id="pickBtn" type="button">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M3.5 8V7a2 2 0 0 1 2-2h4l2 2h6.5a2 2 0 0 1 2 2v1M4 10.5h16.2a1 1 0 0 1 .97 1.24l-1.6 5.7a2 2 0 0 1-1.93 1.46H6.6a2 2 0 0 1-1.94-1.5L3.1 11.7A1 1 0 0 1 4 10.5Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <span>选择文件夹</span>
+                  </button>
+                </div>
+
+                <div class="field-foot">
+                  <button class="example-btn" id="exampleBtn" type="button">
+                    <span class="example-dot" aria-hidden="true"></span>
+                    试试示例路径 <code>D:\code\my-app</code>
+                  </button>
+                  <span class="enter-hint" id="pathHint">按 <kbd>Enter</kbd> 开始</span>
+                </div>
+
+                <p class="field-error" id="pathError" role="alert" hidden>
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <circle cx="10" cy="10" r="7.2" fill="none" stroke="currentColor" stroke-width="1.5"/>
+                    <path d="M10 6.2v4.6M10 13.6v.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                  </svg>
+                  <span id="pathErrorText"></span>
+                </p>
+
+                <button class="start-btn" id="startBtn" type="submit">
+                  <span class="start-text" id="startText">开始体检</span>
+                  <span class="start-arrow" aria-hidden="true">
+                    <svg viewBox="0 0 24 24">
+                      <path d="M5 12h13m0 0-5-5m5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </span>
+                </button>
+              </form>
+
+              <footer class="page-foot">
+                <span>检查完成后，会装订成一本可逐页翻看的报告。</span>
+                <span class="folio">— 01 —</span>
+              </footer>
+            </div>
+          </section>
+
+          <div class="ribbon" aria-hidden="true"><span>检</span></div>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <span>© 2026 诘问 GrillAI</span>
+      <span class="foot-center">先让 AI 被问住，再让它动手。</span>
+      <span class="foot-right"><i aria-hidden="true"></i>本地运行 · 代码不出本机</span>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="modal" id="folderModal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="folderTitle">
+      <div class="modal-head">
+        <div>
+          <span class="modal-kicker">SELECT FOLDER</span>
+          <h2 id="folderTitle">选择项目文件夹</h2>
+        </div>
+        <button class="modal-close" type="button" data-close aria-label="关闭文件夹选择框">×</button>
+      </div>
+
+      <p class="modal-lead">这是样张里的模拟目录。真实桌面版会打开 Windows 文件夹选择框，选中后回填路径。</p>
+
+      <ul class="folder-list">
+        <li>
+          <button class="folder-item" type="button" data-path="D:\code\my-app">
+            <span class="folder-ico-wrap" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h4l2 2h6A2.5 2.5 0 0 1 20.5 9.5v7A2.5 2.5 0 0 1 18 19H6a2.5 2.5 0 0 1-2.5-2.5v-9Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="folder-info">
+              <span class="folder-name">my-app <em class="folder-tag">最近</em></span>
+              <span class="folder-path">D:\code\my-app</span>
+            </span>
+            <svg class="folder-arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h13m0 0-5-5m5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </li>
+        <li>
+          <button class="folder-item" type="button" data-path="D:\projects\grillai">
+            <span class="folder-ico-wrap" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h4l2 2h6A2.5 2.5 0 0 1 20.5 9.5v7A2.5 2.5 0 0 1 18 19H6a2.5 2.5 0 0 1-2.5-2.5v-9Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="folder-info">
+              <span class="folder-name">grillai</span>
+              <span class="folder-path">D:\projects\grillai</span>
+            </span>
+            <svg class="folder-arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h13m0 0-5-5m5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </li>
+        <li>
+          <button class="folder-item" type="button" data-path="D:\work\data-pipeline">
+            <span class="folder-ico-wrap" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h4l2 2h6A2.5 2.5 0 0 1 20.5 9.5v7A2.5 2.5 0 0 1 18 19H6a2.5 2.5 0 0 1-2.5-2.5v-9Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="folder-info">
+              <span class="folder-name">data-pipeline</span>
+              <span class="folder-path">D:\work\data-pipeline</span>
+            </span>
+            <svg class="folder-arrow" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12h13m0 0-5-5m5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </li>
+      </ul>
+
+      <div class="modal-foot">
+        <span>样张演示 · 不会读取真实磁盘</span>
+        <button class="modal-cancel" type="button" data-close>取消</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>

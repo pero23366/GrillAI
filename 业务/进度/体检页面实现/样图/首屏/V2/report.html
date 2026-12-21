@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>报告页 · 一本书 · 诘问 GrillAI</title>
+
+<style>
+/* ============================================================
+   诘问 · 检查报告（书形态）
+
+   Design Read
+     artifact            单页原型：一本书形态的检查报告
+     audience            不懂安全的开发者（产品用户）+ 面试官（评判者）
+     visual-language     编辑设计 + 活页档案（Editorial / Binder）
+     mode                greenfield
+     visual-variance     7   —— 书的形态是很强的版式概念，但克制在不炫技
+     motion-intensity    6   —— 翻页必须有，只服务「翻过一页」这一个动作
+     information-density 4   —— 一页一条，留白大于信息
+     asset-dependence    1   —— 零外部素材，全手写 CSS
+     brand-fidelity      8   —— 严格守 CONTEXT 的两条信道 / 一个强调色
+
+   三个不可让的立场：
+   ① 书给出的是「厚度」——3 条就是 3 页，读多久可预期。
+      滚动列表做不到这件事，dashboard 更做不到。
+   ② 封面承担最外层用户的完整使用：粘一句就走，不翻页也算用完产品（准则 6）。
+   ③ 手写只出现在封面的那一行批注。字形即信任声明：
+      等宽=机器输出、宋体=出版的书、手写=私人笔记。正文用手写，
+      等于把「有人随手写的」写在脸上，而这个页面的信任支点恰恰是
+      「这条判据来自 npm 官方」。
+   ============================================================ */
+
+:root {
+  --paper:      #f6f4ef;
+  --paper-edge: #efeade;
+  --desk:       #dcd5c5;
+
+  --ink:        #1c1b19;
+  --ink-2:      #54514b;
+  --ink-3:      #6f6a61;
+  --ink-4:      #8a8478;
+
+  --rule:       #cfc6b4;
+  --rule-firm:  #b8af9d;
+
+  --red:        #b23a2e;
+
+  --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC",
+           "STZhongsong", "SimSun", serif;
+  --sans:  "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+           system-ui, -apple-system, sans-serif;
+  --mono:  ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --hand:  "Xingkai SC", "STXingkai", "Kaiti SC", "KaiTi", "楷体", cursive;
+
+  --gutter: 96px;   /* 左侧活页区：孔 + 装订暗部 */
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--desk);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.9;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;   /* 书自己管滚动，页面不滚 */
+}
+
+::selection { background: rgba(178, 58, 46, 0.16); }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ============================================================
+   桌面 + 书
+   ============================================================ */
+.desk {
+  height: 100%;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  place-items: center;
+  padding: 28px 20px 22px;
+  gap: 14px;
+}
+
+.book {
+  position: relative;
+  width: min(684px, calc(100vw - 40px));
+  height: min(724px, calc(100vh - 112px));
+  /* 唯一的一处投影：书放在桌上的落地影。
+     它不是「卡片分层」，是光源——纸是有厚度的实体。
+     所以只在这里出现，页面上任何元素都不带阴影。 */
+  box-shadow: 0 26px 60px -34px rgba(72, 58, 34, 0.55);
+  perspective: 1700px;
+}
+
+/* 纸张颗粒：没有这层，纸就是一块 #f6f4ef 的色块 */
+.book::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  opacity: 0.42;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.42'/%3E%3C/svg%3E");
+}
+
+/* ============================================================
+   一页纸
+   ============================================================ */
+.page {
+  position: absolute;
+  inset: 0;
+  background: var(--paper);
+  overflow: hidden;
+  transform-origin: left center;
+  will-change: transform, opacity;
+  transition:
+    transform .54s cubic-bezier(.22, .61, .36, 1),
+    opacity   .32s ease,
+    filter    .54s ease;
+}
+
+/* 装订侧的暗部：纸叠在一起时靠脊的那一边受不到光。
+   没有这条渐变，一页纸会像贴在屏幕上的色块。 */
+.page::before {
+  content: "";
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 92px;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(90deg,
+              rgba(118, 102, 74, 0.075),
+              rgba(118, 102, 74, 0.022) 58%,
+              transparent);
+}
+
+/* 活页孔：4 个冲孔。孔里露出的是「桌面」的颜色，
+   外圈那道暗边是纸被冲穿后的厚度——没有它，孔就是用色块盖上去的。
+   对比必须够：桌面色和纸色只差十几级亮度时，孔在屏幕上会直接消失。 */
+.page::after {
+  content: "";
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 64px;
+  z-index: 2;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  background-image:
+    radial-gradient(circle at 50% 15%, var(--desk) 0 6.5px, rgba(84, 70, 46, 0.3) 6.5px 7.8px, rgba(84, 70, 46, 0.06) 7.8px 9px, transparent 9px),
+    radial-gradient(circle at 50% 38%, var(--desk) 0 6.5px, rgba(84, 70, 46, 0.3) 6.5px 7.8px, rgba(84, 70, 46, 0.06) 7.8px 9px, transparent 9px),
+    radial-gradient(circle at 50% 61%, var(--desk) 0 6.5px, rgba(84, 70, 46, 0.3) 6.5px 7.8px, rgba(84, 70, 46, 0.06) 7.8px 9px, transparent 9px),
+    radial-gradient(circle at 50% 84%, var(--desk) 0 6.5px, rgba(84, 70, 46, 0.3) 6.5px 7.8px, rgba(84, 70, 46, 0.06) 7.8px 9px, transparent 9px);
+}
+
+/* 页有三种状态，只有 current 在正面 */
+.page[data-state="next"] {
+  transform: translateX(112%) rotateY(8deg);
+  opacity: 0;
+  z-index: 3;
+}
+.page[data-state="current"] {
+  transform: none;
+  opacity: 1;
+  z-index: 5;
+}
+.page[data-state="past"] {
+  transform: translateX(-74%) rotateY(-15deg) rotate(-1.3deg);
+  opacity: 0;
+  z-index: 1;
+  /* 唯一允许出现的「动效阴影」：这一页正被抽走，它该离开纸面 */
+  filter: drop-shadow(14px 10px 22px rgba(72, 58, 34, 0.14));
+}
+
+/* 内容滚动放在内层，这样活页孔和装订暗部不会跟着内容滚走 */
+.page-scroll {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+}
+.page-scroll::-webkit-scrollbar { width: 9px; }
+.page-scroll::-webkit-scrollbar-thumb {
+  background: var(--rule);
+  border: 3px solid var(--paper);
+  border-radius: 6px;
+}
+
+/* 页码固定在页脚位置，不参与内容流。
+   之前把它放在 flex 末尾靠 margin-top:auto 顶下去，
+   结果内容一长就被挤出纸外——书页的页码必须钉在纸上。 */
+.page-no {
+  position: absolute;
+  right: 48px;
+  bottom: 24px;
+  z-index: 4;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--ink-4);
+  pointer-events: none;
+}
+
+.page-in {
+  min-height: 100%;
+  padding: 36px 56px 68px var(--gutter);
+  display: flex;
+  flex-direction: column;
+}
+
+/* 程序化的焦点锚点（翻页后把焦点交给标题）不该画出焦点环。
+   标题不是可交互元素，焦点环在这里只会变成一个黑框。 */
+[tabindex="-1"]:focus { outline: none; }
+
+/* ============================================================
+   排版原子
+   ============================================================ */
+.mono {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.14em;
+  color: var(--ink-3);
+}
+
+.rule-red {
+  width: 82px;
+  height: 1px;
+  background: var(--red);
+}
+.rule-quiet { background: var(--rule-firm); }
+
+.mark {
+  color: var(--red);
+  margin-left: 0.08em;
+}
+
+/* ---- 按钮 ---- */
+.btn {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  padding: 9px 13px;
+  border: 1px solid var(--rule-firm);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: color .16s, border-color .16s, background-color .16s;
+}
+.btn:hover { color: var(--ink); border-color: var(--ink-3); background: rgba(28, 27, 25, 0.04); }
+.btn:active { background: rgba(28, 27, 25, 0.08); }
+.btn:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
+.btn.done { color: var(--ink); border-color: var(--ink); }
+.btn.fail { color: var(--red); border-color: var(--red); }
+
+/* 封面的主行动：全页唯一一块实心墨色 */
+.btn-solid {
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  padding: 13px 20px;
+  border: 1px solid var(--ink);
+  border-radius: 0;
+  background: var(--ink);
+  color: var(--paper);
+  cursor: pointer;
+  transition: background-color .16s, color .16s;
+}
+.btn-solid:hover { background: #000; }
+.btn-solid:active { transform: translateY(1px); }
+.btn-solid:focus-visible { outline: 2px solid var(--red); outline-offset: 3px; }
+.btn-solid.done { background: transparent; color: var(--ink); }
+.btn-solid.fail { background: transparent; color: var(--red); border-color: var(--red); }
+
+.btn-text {
+  font-family: var(--serif);
+  font-size: 15px;
+  background: none;
+  border: none;
+  padding: 0 0 3px;
+  color: var(--ink-2);
+  cursor: pointer;
+  border-bottom: 1px solid var(--rule-firm);
+  transition: color .16s, border-color .16s;
+}
+.btn-text:hover { color: var(--ink); border-bottom-color: var(--ink); }
+.btn-text:focus-visible { outline: 1px solid var(--ink); outline-offset: 3px; }
+
+/* ============================================================
+   封面
+   ============================================================ */
+.cover { justify-content: space-between; }
+
+.cover-top { }
+
+.cover-brand {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(26px, 3.4vw, 32px);
+  font-weight: 400;
+  letter-spacing: 0.34em;
+  color: var(--ink);
+}
+
+.cover-mid { margin: 34px 0 0; }
+
+.cover-kicker {
+  margin: 18px 0 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.26em;
+  color: var(--ink-3);
+}
+
+.cover-verdict {
+  margin: 14px 0 0;
+  font-family: var(--serif);
+  font-size: clamp(34px, 5.2vw, 46px);
+  font-weight: 400;
+  line-height: 1.28;
+  letter-spacing: 0.02em;
+}
+
+/* 全页唯一的手写。它是批注，不是正文——所以贴着结论右下角，略微歪，
+   颜色要像铅笔：比正文浅一档，否则会读成「另一种正文」。 */
+.cover-hand {
+  margin: 20px 0 0 10px;
+  font-family: var(--hand);
+  font-size: 19px;
+  line-height: 1.5;
+  color: #7d7663;
+  transform: rotate(-2.2deg);
+  transform-origin: left center;
+  display: inline-block;
+}
+
+.cover-meta {
+  margin: 40px 0 0;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+  line-height: 2;
+}
+.cover-meta .dim { color: var(--ink-4); }
+
+.cover-foot {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex-wrap: wrap;
+  padding-top: 30px;
+  border-top: 1px solid var(--rule);
+}
+
+.cover-page {
+  margin: 18px 0 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: var(--ink-4);
+  text-align: right;
+}
+
+/* ============================================================
+   内页（第 N 条）
+   ============================================================ */
+.rec-head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 22px;
+}
+.rec-no {
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  color: var(--ink-2);
+}
+.rec-of {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--ink-4);
+  margin-left: auto;
+}
+
+.rec-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(21px, 2.7vw, 25px);
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: 0.015em;
+  color: var(--ink);
+}
+
+.rec-loss {
+  margin: 16px 0 0;
+  font-size: 16px;
+  line-height: 1.82;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.field { margin-top: 24px; }
+
+.field-label {
+  display: block;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  letter-spacing: 0.16em;
+  color: var(--ink-3);
+  margin-bottom: 9px;
+}
+
+.field-text {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.82;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+/* 判断依据：缩进 + 一条竖线。它是注释，不许和正文抢重量。 */
+.field-trust {
+  border-left: 1px solid var(--rule-firm);
+  padding-left: 20px;
+}
+.field-trust .field-text {
+  font-size: 14.5px;
+  line-height: 1.92;
+  color: var(--ink-3);
+}
+
+/* 诘问：整页要你抄走的那一句。上下两道等重的线，是引文定界，不是卡片。 */
+.field-ask { margin-top: 26px; }
+
+.ask-head {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-bottom: 9px;
+}
+.ask-head .field-label { margin-bottom: 0; }
+.ask-head .btn { margin-left: auto; }
+
+.ask-quote {
+  margin: 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--rule-firm);
+  border-bottom: 1px solid var(--rule-firm);
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.86;
+  letter-spacing: 0.015em;
+  color: var(--ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-wrap: pretty;
+}
+
+/* ============================================================
+   尾页（版权页）
+   ============================================================ */
+.colophon { justify-content: center; }
+
+.colophon-inner { max-width: 30em; }
+
+.pledge {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 20px;
+  line-height: 2;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+.colophon-list {
+  margin: 40px 0 0;
+  padding: 22px 0 0;
+  border-top: 1px solid var(--rule);
+  display: grid;
+  grid-template-columns: 5.5em 1fr;
+  gap: 10px 16px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.9;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+}
+.colophon-list dt { color: var(--ink-4); letter-spacing: 0.12em; }
+.colophon-list dd { margin: 0; }
+
+.colophon-foot { margin-top: 44px; }
+
+/* ============================================================
+   书外的控制条
+   ============================================================ */
+.nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+
+.nav-btn {
+  width: 42px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 14px;
+  background: transparent;
+  border: 1px solid var(--rule-firm);
+  border-radius: 0;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: color .16s, border-color .16s, background-color .16s;
+}
+.nav-btn:hover:not(:disabled) { color: var(--ink); border-color: var(--ink-3); background: rgba(28, 27, 25, 0.04); }
+.nav-btn:focus-visible { outline: 1px solid var(--ink); outline-offset: 2px; }
+.nav-btn:disabled { opacity: 0.32; cursor: default; }
+
+.nav-hint {
+  margin-left: 8px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  color: var(--ink-4);
+}
+
+/* ============================================================
+   打印：一本书打印出来，就是一叠按顺序的纸
+   —— 这是书相对 dashboard 白送的好处，必须做对。
+   ============================================================ */
+@media print {
+  @page { margin: 16mm 14mm; }
+
+  html, body { height: auto; overflow: visible; background: #fff; }
+  .desk { display: block; height: auto; padding: 0; }
+  .book {
+    width: auto; height: auto; box-shadow: none; perspective: none;
+  }
+  .book::after { display: none; }
+  .nav { display: none; }
+
+  .page {
+    position: static;
+    transform: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+    overflow: visible;
+    page-break-after: always;
+    break-after: page;
+  }
+  .page:last-child { page-break-after: auto; break-after: auto; }
+  .page::before, .page::after { display: none; }
+
+  .page-scroll { overflow: visible; height: auto; }
+  .page-in { padding: 0; min-height: 0; }
+  .page[data-state] { z-index: auto; }
+
+  .btn, .btn-solid, .btn-text { display: none; }
+  .ask-quote { break-inside: avoid; }
+}
+
+/* ============================================================
+   减少动态
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .page { transition-duration: 0.01ms !important; }
+}
+
+/* ============================================================
+   窄屏
+   ============================================================ */
+@media (max-width: 720px) {
+  :root { --gutter: 64px; }
+
+  .desk { padding: 12px 10px 14px; gap: 10px; }
+  .book {
+    width: calc(100vw - 20px);
+    height: calc(100vh - 96px);
+    box-shadow: 0 14px 34px -22px rgba(72, 58, 34, 0.5);
+  }
+  .page::before { width: 60px; }
+  .page::after {
+    width: 46px;
+    background-image:
+      radial-gradient(circle at 50% 15%, var(--desk) 0 5px, rgba(88, 74, 50, 0.18) 5px 6px, transparent 6.5px),
+      radial-gradient(circle at 50% 38%, var(--desk) 0 5px, rgba(88, 74, 50, 0.18) 5px 6px, transparent 6.5px),
+      radial-gradient(circle at 50% 61%, var(--desk) 0 5px, rgba(88, 74, 50, 0.18) 5px 6px, transparent 6.5px),
+      radial-gradient(circle at 50% 84%, var(--desk) 0 5px, rgba(88, 74, 50, 0.18) 5px 6px, transparent 6.5px);
+  }
+
+  .page-in { padding: 34px 24px 34px var(--gutter); }
+  .rec-title { font-size: 21px; }
+  .rec-loss { font-size: 15.5px; }
+  .field-text { font-size: 15px; }
+  .ask-quote { font-size: 16px; }
+  .cover-verdict { font-size: 32px; }
+  .cover-brand { font-size: 24px; letter-spacing: 0.28em; }
+  .cover-hand { font-size: 17px; }
+  .colophon-list { grid-template-columns: 1fr; gap: 4px; }
+  .colophon-list dt { margin-top: 10px; }
+  .nav-hint { display: none; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="sr-only" role="status" aria-live="polite" id="live"></div>
+
+<div class="desk">
+  <div class="book" id="book"></div>
+
+  <nav class="nav" aria-label="翻页">
+    <button class="nav-btn" type="button" id="prev" aria-label="上一页">←</button>
+    <button class="nav-btn" type="button" id="next" aria-label="下一页">→</button>
+    <span class="nav-hint">方向键也可以</span>
+  </nav>
+</div>
+
+<script>
+/* ============================================================
+   数据层：形状 = src/types/report.ts 的 Report / ReportItem。
+   五条全是 数据/book/tier1.json 的原文，没有编造。
+   落地时换成 parseReport(mdString)，页面层一行都不用改。
+   ============================================================ */
+const ALL = [
+  {
+    symptom: '密钥可能直接写在代码里了',
+    whyItMatters: '代码一旦被分享、提交或截图，拿到它的人就能用你的密钥花你的钱，账单寄给你。删掉代码也没用——已经发出去的东西收不回来。',
+    trust: 'DeepSeek、阿里云、AWS 的控制台都在显眼位置写着同一句：密钥不要写进代码。这不是安全建议，是它们的封禁规则。',
+    manualCheck: '在编辑器里按 Ctrl+F 搜 sk-（DeepSeek 和 OpenAI 的密钥都这样开头），再搜 AKIA（AWS 的）。搜到的是一长串字母数字，那就是密钥。',
+    challengeForHuman: '问 AI：这条密钥是从环境变量读的，还是直接写在这一行？让它把那一行原文贴给你看，不要总结。'
+  },
+  {
+    symptom: '依赖里可能有已知漏洞',
+    whyItMatters: '别人能在你的网站上执行任意代码——意思是，他能拿走你的数据库，或者借你的网站干别的事。而你的项目此刻看起来一切正常。',
+    trust: 'npm 官方自带的安全检查，背后是几百万个项目共用的漏洞库。不是我判断的，是 npm 自己报的。',
+    manualCheck: '这页没法靠眼睛查：漏洞藏在依赖包的代码里，你打开 node_modules 只会看到几十万行别人的代码。这正是它必须交给工具的原因。',
+    challengeForHuman: '问 AI：这个项目的依赖里有已知漏洞吗？让它把 npm audit 的原始输出贴出来，不要总结。'
+  },
+  {
+    symptom: '密钥文件可能被提交到 git 里了',
+    whyItMatters: '一旦提交，它就永远留在 git 历史里了。后面删掉、加进 .gitignore 都不算数——第一次推送的那一刻，它已经到了别人能拉取的地方。',
+    trust: 'git 自己的记录。这不是谁的建议，是 git 会如实告诉你这个文件有没有被它跟踪。',
+    manualCheck: '打开你项目所在的文件夹，看有没有一个叫 .env 的文件。如果有，去 GitHub 上打开这个仓库，看文件列表里还能不能找到它。能看见，就是已经提交上去了。',
+    challengeForHuman: '问 AI：.env 这个文件是不是被 git 跟踪了？让它执行 git ls-files .env 并把输出贴给你，不要只说「已经加到 gitignore 了」。'
+  },
+  {
+    symptom: '页面上显示的内容，可能是别人塞进来的代码',
+    whyItMatters: '别人在你页面上输入一段代码，你的网站会照着执行。它能偷走登录状态，或者替用户点下「确认转账」。',
+    trust: 'Vue 官方文档对这一条的原话是：只在可信内容上用 v-html，绝不要用在用户提供的内容上。',
+    manualCheck: '在 .vue 文件里按 Ctrl+F 搜 v-html。每搜到一处，看它等号后面那个变量最后是从哪来的——如果来自用户输入（评论、昵称、搜索词），这处就危险。',
+    challengeForHuman: '问 AI：这个 v-html 的数据是从哪来的？是用户输入的吗？让它把赋值的那一行贴出来，不要只说「已经做了转义」。'
+  },
+  {
+    symptom: '登录凭证可能存储在浏览器中，导致别人看到',
+    whyItMatters: '页面上任何一段脚本都能读到它。别人只要插进一小段代码，就能拿走你的登录状态，而且在你登出之前一直有效。',
+    trust: 'OWASP（全球最大的 Web 安全组织）的标准建议：登录凭证不要放在 localStorage。浏览器厂商的说法一致。',
+    manualCheck: '打开你的网页，按 F12，点 Application（应用），左边找 Local Storage，点开你网站的地址。看里面有没有一串很长的、像登录凭证的东西。',
+    challengeForHuman: '问 AI：我用 localStorage 或 sessionStorage 存了哪些东西？让它在代码里找出所有 setItem 调用，把每个 key 名字列出来，不要只说「已经用了加密」。'
+  }
+]
+
+const REPORT = { at: '2026.11.15 22:41', source: '.grill/last.md' }
+const ITEMS = ALL.slice(0, 3)          // 原型默认三页；切页逻辑与条数无关
+
+const book = document.getElementById('book')
+const live = document.getElementById('live')
+const prevBtn = document.getElementById('prev')
+const nextBtn = document.getElementById('next')
+
+let pages = []
+let cur = 0
+
+const esc = s => String(s).replace(/[&<>"']/g, c => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+))
+const pad2 = n => String(n).padStart(2, '0')
+
+/* ---------- 封面 ---------- */
+function coverPage(total) {
+  const n = ITEMS.length
+  return `
+    <div class="page-scroll">
+      <div class="page-in cover">
+        <div class="cover-top">
+          <h1 class="cover-brand">诘问</h1>
+          <div class="cover-mid">
+            <div class="rule-red" aria-hidden="true"></div>
+            <p class="cover-kicker">本次检查</p>
+            <p class="cover-verdict">${n} 条<span class="mark">未通过</span></p>
+            <p class="cover-hand">这次的书，有 ${n} 页。</p>
+          </div>
+          <p class="cover-meta">
+            <time datetime="${REPORT.at.replace(/\./g, '-').replace(' ', 'T')}">${REPORT.at}</time><br />
+            <span class="dim">${REPORT.source}</span>
+          </p>
+        </div>
+
+        <div class="cover-foot">
+          <button class="btn-solid" type="button" data-copy-all>复制全部诘问</button>
+          <button class="btn-text" type="button" data-go="1">翻开 →</button>
+        </div>
+      </div>
+    </div>
+    <div class="page-no">01 / ${pad2(total)}</div>`
+}
+
+/* ---------- 内页 ---------- */
+function itemPage(it, i, total) {
+  return `
+    <div class="page-scroll">
+      <div class="page-in">
+        <header class="rec-head">
+          <span class="rec-no">${pad2(i + 1)}</span>
+          <span class="rec-of">共 ${pad2(ITEMS.length)} 条</span>
+        </header>
+
+        <h2 class="rec-title">${esc(it.symptom)}</h2>
+        <p class="rec-loss">${esc(it.whyItMatters)}</p>
+
+        <div class="field field-trust">
+          <span class="field-label">判断依据</span>
+          <p class="field-text">${esc(it.trust)}</p>
+        </div>
+
+        <div class="field">
+          <span class="field-label">你自己怎么看</span>
+          <p class="field-text">${esc(it.manualCheck)}</p>
+        </div>
+
+        <div class="field field-ask">
+          <div class="ask-head">
+            <span class="field-label">你可以这样问</span>
+            <button class="btn" type="button" data-copy="${i}"
+                    aria-label="复制第 ${i + 1} 条的诘问">复制</button>
+          </div>
+          <blockquote class="ask-quote">${esc(it.challengeForHuman)}</blockquote>
+        </div>
+      </div>
+    </div>
+    <div class="page-no">${pad2(i + 2)} / ${pad2(total)}</div>`
+}
+
+/* ---------- 尾页 ---------- */
+function colophonPage(total) {
+  return `
+    <div class="page-scroll">
+      <div class="page-in colophon">
+        <div class="colophon-inner">
+          <p class="pledge">这本书不承诺安全，<br />只承诺知情。</p>
+
+          <dl class="colophon-list">
+            <dt>来源</dt><dd>${REPORT.source}</dd>
+            <dt>生成</dt><dd>${REPORT.at}　由 Stop hook 触发</dd>
+            <dt>判据</dt><dd>npm / git / OWASP / Vue 官方文档</dd>
+          </dl>
+
+          <div class="colophon-foot">
+            <button class="btn-text" type="button" data-go="0">回到封面</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="page-no">${pad2(total)} / ${pad2(total)}</div>`
+}
+
+/* ---------- 建书 ---------- */
+function build() {
+  const total = ITEMS.length + 2
+  const html = [
+    coverPage(total),
+    ...ITEMS.map((it, i) => itemPage(it, i, total)),
+    colophonPage(total)
+  ]
+
+  book.innerHTML = html.map((inner, i) =>
+    `<section class="page" data-state="next" data-idx="${i}">${inner}</section>`
+  ).join('')
+
+  pages = [...book.querySelectorAll('.page')]
+  cur = 0
+  syncStates()
+}
+
+/* ---------- 翻页 ----------
+   三态切换只改 data-state，动画交给 CSS。
+   inert 让不可见的页不再被 Tab 和读屏器摸到——
+   这是 3D 翻书最难解决、而 2D 抽页顺手就解决的事。 */
+function syncStates() {
+  pages.forEach((p, i) => {
+    const state = i < cur ? 'past' : i === cur ? 'current' : 'next'
+    p.dataset.state = state
+    p.toggleAttribute('inert', state !== 'current')
+    p.setAttribute('aria-hidden', state === 'current' ? 'false' : 'true')
+  })
+
+  prevBtn.disabled = cur === 0
+  nextBtn.disabled = cur === pages.length - 1
+}
+
+function go(i) {
+  const target = Math.max(0, Math.min(pages.length - 1, i))
+  if (target === cur) return
+
+  // 翻走的那页总是向左，翻回来的那页总是向右 —— 方向感来自 index 比较
+  cur = target
+  syncStates()
+
+  // 换页后把焦点交给新页的标题，键盘用户不至于掉进虚空
+  const h = pages[cur].querySelector('h1, h2')
+  if (h) {
+    h.setAttribute('tabindex', '-1')
+    h.focus({ preventScroll: true })
+  }
+  pages[cur].querySelector('.page-scroll').scrollTop = 0
+}
+
+/* ---------- 复制 ---------- */
+async function writeClipboard(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text)
+      return true
+    }
+  } catch { /* 落到兜底 */ }
+
+  try {
+    const ta = document.createElement('textarea')
+    ta.value = text
+    ta.setAttribute('readonly', '')
+    ta.style.cssText = 'position:fixed;top:-9999px;opacity:0'
+    document.body.appendChild(ta)
+    ta.select()
+    const ok = document.execCommand('copy')
+    document.body.removeChild(ta)
+    return ok
+  } catch { return false }
+}
+
+function flash(btn, ok, text) {
+  const original = btn.dataset.original || btn.textContent
+  btn.dataset.original = original
+  btn.classList.remove('done', 'fail')
+  btn.classList.add(ok ? 'done' : 'fail')
+  btn.textContent = ok ? text : '复制失败'
+  live.textContent = ok ? '已复制到剪贴板' : '复制失败，请手动选中文字'
+
+  clearTimeout(btn._t)
+  btn._t = setTimeout(() => {
+    btn.classList.remove('done', 'fail')
+    btn.textContent = original
+  }, ok ? 1400 : 2200)
+}
+
+/* ---------- 事件 ---------- */
+book.addEventListener('click', async (e) => {
+  const goBtn = e.target.closest('[data-go]')
+  if (goBtn) { go(Number(goBtn.dataset.go)); return }
+
+  const all = e.target.closest('[data-copy-all]')
+  if (all) {
+    // 只复制诘问：症状和后果是写给人看的，粘给 AI 会被它消化掉（准则 1）
+    const text = `以下 ${ITEMS.length} 条，请逐条把原始输出贴出来，不要用总结回答：\n\n`
+      + ITEMS.map((it, i) => `${i + 1}. ${it.challengeForHuman}`).join('\n\n')
+    flash(all, await writeClipboard(text), `已复制 ${ITEMS.length} 条`)
+    return
+  }
+
+  const one = e.target.closest('[data-copy]')
+  if (one) {
+    const item = ITEMS[Number(one.dataset.copy)]
+    if (item) flash(one, await writeClipboard(item.challengeForHuman))
+  }
+})
+
+prevBtn.addEventListener('click', () => go(cur - 1))
+nextBtn.addEventListener('click', () => go(cur + 1))
+
+addEventListener('keydown', (e) => {
+  if (e.target.matches('input, textarea')) return
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); go(cur + 1) }
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); go(cur - 1) }
+  if (e.key === 'Home') { e.preventDefault(); go(0) }
+  if (e.key === 'End') { e.preventDefault(); go(pages.length - 1) }
+})
+
+/* 触摸：左滑下一页，右滑上一页。阈值 48px，避免和纵向滚动打架 */
+let tx = 0, ty = 0
+book.addEventListener('touchstart', (e) => {
+  tx = e.changedTouches[0].clientX
+  ty = e.changedTouches[0].clientY
+}, { passive: true })
+
+book.addEventListener('touchend', (e) => {
+  const dx = e.changedTouches[0].clientX - tx
+  const dy = e.changedTouches[0].clientY - ty
+  if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.4) return
+  go(dx < 0 ? cur + 1 : cur - 1)
+}, { passive: true })
+
+build()
+</script>
+</body>
+</html>

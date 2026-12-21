@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>下载 · 诘问 GrillAI</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="page">
+    <!-- 顶栏：与产品 SiteNav 保持同一规格 -->
+    <header class="site-nav">
+      <nav class="nav-inner" aria-label="主导航">
+        <a class="brand demo-link" href="#" data-nav="首页" aria-label="诘问 GrillAI">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">诘问</span>
+        </a>
+
+        <div class="nav-links">
+          <a class="demo-link" href="#" data-nav="体检">体检</a>
+          <a class="demo-link nav-wide" href="#" data-nav="配置">配置</a>
+          <a class="demo-link" href="#" data-nav="诘作">诘作</a>
+          <a class="demo-link" href="#" data-nav="质疑之书">质疑之书</a>
+        </div>
+
+        <a class="nav-download" href="#" aria-current="page" data-nav="下载">下载</a>
+      </nav>
+    </header>
+
+    <main class="main">
+      <div class="dl-wrap">
+        <!-- 主卡片：左内容 + 右票据 -->
+        <section class="dl-card" aria-labelledby="dlTitle">
+          <div class="dl-main">
+            <div class="dl-kicker">
+              <span class="kicker-chip"><span class="kicker-dot" aria-hidden="true"></span>Windows 桌面版</span>
+              <span class="kicker-note">本机读写 · 无需账号</span>
+            </div>
+
+            <h1 class="dl-title" id="dlTitle">把诘问装到你的电脑上</h1>
+
+            <p class="dl-lead">
+              桌面版能读你本机的项目文件夹，网页版读不到。所有检查都在本机完成，代码不会离开这台电脑。
+            </p>
+
+            <div class="dl-rule" aria-hidden="true"></div>
+
+            <div class="dl-action">
+              <button class="dl-btn" id="downloadBtn" type="button">
+                <svg class="dl-btn-icon" viewBox="0 0 20 20" width="17" height="17" aria-hidden="true">
+                  <path d="M10 3v9m0 0 3.4-3.4M10 12 6.6 8.6M4 14.5v1.2c0 .7.6 1.3 1.3 1.3h9.4c.7 0 1.3-.6 1.3-1.3v-1.2"
+                    fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span id="downloadText">下载 v1.2.4</span>
+              </button>
+
+              <p class="dl-meta">
+                <span>Windows 10 / 11</span>
+                <span class="meta-dot" aria-hidden="true">·</span>
+                <span>约 100 MB</span>
+              </p>
+            </div>
+
+            <div class="dl-note" role="note">
+              <span class="note-mark" aria-hidden="true">!</span>
+              <p>
+                <strong>安装提示</strong>
+                安装时若弹出「Windows 已保护你的电脑」，点「更多信息」→「仍要运行」。安装包没有购买签名证书。
+              </p>
+            </div>
+          </div>
+
+          <!-- 右侧票据：版本、系统、大小一眼可见 -->
+          <aside class="ticket" aria-label="安装包信息">
+            <div class="ticket-head">
+              <img class="ticket-logo" src="assets/logo.svg" alt="" width="44" height="44" />
+              <div>
+                <p class="ticket-kicker">DESKTOP RELEASE</p>
+                <p class="ticket-name">诘问 · 桌面版</p>
+              </div>
+            </div>
+
+            <div class="ticket-ver">
+              <span class="ver-label">当前版本</span>
+              <span class="ver-num">v1.2.4</span>
+            </div>
+
+            <dl class="ticket-rows">
+              <div class="ticket-row">
+                <dt>系统</dt>
+                <span class="leader" aria-hidden="true"></span>
+                <dd>Windows 10 / 11</dd>
+              </div>
+              <div class="ticket-row">
+                <dt>安装包</dt>
+                <span class="leader" aria-hidden="true"></span>
+                <dd>约 100 MB</dd>
+              </div>
+              <div class="ticket-row">
+                <dt>语言</dt>
+                <span class="leader" aria-hidden="true"></span>
+                <dd>简体中文</dd>
+              </div>
+            </dl>
+
+            <div class="ticket-foot" aria-hidden="true">
+              <span class="barcode"></span>
+              <span class="ticket-code">GRILLAI · WIN X64</span>
+            </div>
+          </aside>
+        </section>
+
+        <!-- 三张小卡：把「为什么是桌面版」拆开说 -->
+        <ul class="facts" aria-label="桌面版说明">
+          <li class="fact">
+            <span class="fact-no">01</span>
+            <h2>读得到你的项目</h2>
+            <p>选中真实项目文件夹，检查 .env、依赖和项目里的检查记录。</p>
+          </li>
+          <li class="fact">
+            <span class="fact-no">02</span>
+            <h2>检查不出本机</h2>
+            <p>所有体检在本机完成，代码不会上传到任何服务器。</p>
+          </li>
+          <li class="fact">
+            <span class="fact-no">03</span>
+            <h2>不用账号</h2>
+            <p>以项目路径为键，没有登录和云同步；报告与配置只留在你电脑上。</p>
+          </li>
+        </ul>
+      </div>
+    </main>
+
+    <!-- 页脚：与产品 FooterNav 保持同一规格 -->
+    <footer class="footer-nav">
+      <div class="footer-inner">
+        <p class="copy">© 2026 诘问 · GrillAI</p>
+        <div class="footer-links">
+          <a class="demo-link" href="#" data-nav="关于">关于</a>
+          <a class="demo-link" href="#" data-nav="联系">联系</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

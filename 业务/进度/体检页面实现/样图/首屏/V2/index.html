@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>开始体检 · 诘问 GrillAI</title>
+  <link rel="icon" type="image/png" href="assets/icon-32.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#projectPath">跳到项目路径输入框</a>
+
+  <div class="app">
+    <!-- 顶部导航：与产品 SiteNav 同一套结构与配色 -->
+    <header class="site-nav">
+      <nav class="nav-inner" aria-label="主导航">
+        <a class="brand" href="#" data-nav="首页" aria-label="诘问 GrillAI">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-name">诘问</span>
+        </a>
+
+        <div class="nav-links">
+          <a href="#" class="is-active" aria-current="page" data-nav="体检">体检</a>
+          <a href="#" data-nav="配置">配置</a>
+          <a href="#" class="nav-wide" data-nav="诘作">诘作</a>
+          <a href="#" data-nav="质疑之书">质疑之书</a>
+        </div>
+
+        <a href="#" class="nav-download" data-nav="下载">下载</a>
+      </nav>
+    </header>
+
+    <!-- 桌面：产品统一纸色 #dcd5c5 -->
+    <main class="desk">
+      <article class="book" id="book" aria-label="诘问体检 · 立案页">
+        <!-- 左：布面书壳，沿用配置页/诘作页的目录书壳 -->
+        <aside class="cover" aria-label="体检流程">
+          <p class="cover-kicker">GRILLAI · 体检</p>
+          <h2 class="cover-title">体检</h2>
+          <div class="cover-rule" aria-hidden="true"></div>
+
+          <p class="cover-label">本次流程</p>
+          <ol class="cover-steps">
+            <li class="step is-current">
+              <span class="step-no">01</span>
+              <span class="step-name">选定项目</span>
+              <span class="step-page">p.01</span>
+            </li>
+            <li class="step">
+              <span class="step-no">02</span>
+              <span class="step-name">逐条翻查</span>
+              <span class="step-page">p.02</span>
+            </li>
+            <li class="step">
+              <span class="step-no">03</span>
+              <span class="step-name">装订成书</span>
+              <span class="step-page">p.03</span>
+            </li>
+          </ol>
+
+          <p class="cover-quote">
+            代码说「没问题」。<br />
+            这一页问的是：真的吗。
+          </p>
+
+          <div class="cover-foot">
+            <button class="cover-link" type="button" data-nav="质疑之书">
+              质疑之书 · 十页判据 <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </aside>
+
+        <!-- 右：纸页，沿用活页孔、米白纸、等宽页眉与页脚页码 -->
+        <section class="sheet" aria-labelledby="checkup-title">
+          <header class="sheet-head">
+            <span class="head-left">
+              <span>诘问</span>
+              <span class="head-sep" aria-hidden="true"></span>
+              <span>开始体检</span>
+            </span>
+            <span class="head-right">本地检查 · 不上传代码</span>
+          </header>
+
+          <div class="sheet-body">
+            <div class="hero">
+              <div class="hero-main">
+                <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>本次体检 · CHECKUP</p>
+                <h1 id="checkup-title">开始体检</h1>
+              </div>
+              <div class="hero-side" aria-hidden="true">
+                <span class="hero-num">01</span>
+                <span class="hero-meta">STEP 01 / 03</span>
+              </div>
+            </div>
+
+            <p class="lead">
+              填上项目所在的文件夹。我们去翻一翻那些「看起来正常、其实已经出事」的地方。
+            </p>
+
+            <div class="rule" aria-hidden="true"></div>
+
+            <form class="checkup-form" id="checkupForm" novalidate>
+              <div class="field-head">
+                <label for="projectPath"><span class="field-no">01</span>项目路径</label>
+                <span class="field-meta">只读检查 · 不改项目文件</span>
+              </div>
+
+              <div class="path-row" id="pathRow">
+                <input
+                  id="projectPath"
+                  name="projectPath"
+                  type="text"
+                  placeholder="例如 D:\code\my-app"
+                  autocomplete="off"
+                  spellcheck="false"
+                  aria-describedby="pathError pathHint"
+                />
+                <button class="pick-btn" id="pickBtn" type="button">选择文件夹</button>
+              </div>
+
+              <div class="field-foot">
+                <span class="example-wrap">或填入 <button class="example-link" id="exampleBtn" type="button">D:\code\my-app</button></span>
+                <span class="enter-hint" id="pathHint">按 <kbd>Enter</kbd> 开始</span>
+              </div>
+
+              <p class="field-error" id="pathError" role="alert" hidden></p>
+
+              <button class="start-btn" id="startBtn" type="submit">
+                <span class="start-text" id="startText">开始体检</span>
+                <span class="start-arrow" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M5 12h13m0 0-5-5m5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </span>
+              </button>
+            </form>
+
+            <footer class="sheet-note">
+              <span>检查完成后，会装订成一本可逐页翻看的报告。</span>
+              <span class="note-right">不会改动项目文件</span>
+            </footer>
+          </div>
+
+          <div class="folio" aria-hidden="true">01 / 01</div>
+        </section>
+      </article>
+    </main>
+
+    <!-- 页脚：与产品 FooterNav 同一套结构与配色 -->
+    <footer class="footer-nav">
+      <div class="footer-inner">
+        <p class="copy">© 2026 诘问 · GrillAI</p>
+        <div class="footer-links">
+          <a href="#" data-nav="关于">关于</a>
+          <a href="#" data-nav="联系">联系</a>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- 选择文件夹：样张用模拟目录弹层，视觉沿用纸页与册页名单 -->
+  <div class="modal" id="folderModal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="folderTitle">
+      <div class="modal-head">
+        <div>
+          <span class="modal-kicker">SELECT FOLDER</span>
+          <h2 id="folderTitle">选择项目文件夹</h2>
+        </div>
+        <button class="modal-close" type="button" data-close aria-label="关闭文件夹选择框">×</button>
+      </div>
+
+      <p class="modal-lead">样张里的模拟目录。真实桌面版会打开 Windows 文件夹选择框，选中后回填到输入框。</p>
+
+      <ul class="folder-list">
+        <li>
+          <button class="folder-item" type="button" data-path="D:\code\my-app">
+            <svg class="folder-ico" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h4l2 2h6A2.5 2.5 0 0 1 20.5 9.5v7A2.5 2.5 0 0 1 18 19H6a2.5 2.5 0 0 1-2.5-2.5v-9Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+            </svg>
+            <span class="folder-info">
+              <span class="folder-name">my-app <em class="folder-tag">最近</em></span>
+              <span class="folder-path">D:\code\my-app</span>
+            </span>
+            <span class="folder-arrow" aria-hidden="true">→</span>
+          </button>
+        </li>
+        <li>
+          <button class="folder-item" type="button" data-path="D:\projects\grillai">
+            <svg class="folder-ico" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h4l2 2h6A2.5 2.5 0 0 1 20.5 9.5v7A2.5 2.5 0 0 1 18 19H6a2.5 2.5 0 0 1-2.5-2.5v-9Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+            </svg>
+            <span class="folder-info">
+              <span class="folder-name">grillai</span>
+              <span class="folder-path">D:\projects\grillai</span>
+            </span>
+            <span class="folder-arrow" aria-hidden="true">→</span>
+          </button>
+        </li>
+        <li>
+          <button class="folder-item" type="button" data-path="D:\work\data-pipeline">
+            <svg class="folder-ico" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h4l2 2h6A2.5 2.5 0 0 1 20.5 9.5v7A2.5 2.5 0 0 1 18 19H6a2.5 2.5 0 0 1-2.5-2.5v-9Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+            </svg>
+            <span class="folder-info">
+              <span class="folder-name">data-pipeline</span>
+              <span class="folder-path">D:\work\data-pipeline</span>
+            </span>
+            <span class="folder-arrow" aria-hidden="true">→</span>
+          </button>
+        </li>
+      </ul>
+
+      <div class="modal-foot">
+        <span>样张演示 · 不读取真实磁盘</span>
+        <button class="modal-cancel" type="button" data-close>取消</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js" defer></script>
+</body>
+</html>
