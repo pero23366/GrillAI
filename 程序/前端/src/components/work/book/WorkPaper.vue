@@ -21,6 +21,8 @@ const props = defineProps<{
   autoCheckError: string | null
   hookSetupRequired: boolean
   canPick: boolean
+  demo?: boolean        // 网页演示模式才显示示例路径
+  demoPath?: string     // 示例路径文本，由 WorkView 传进来
 }>()
 
 const emit = defineEmits<{
@@ -32,6 +34,7 @@ const emit = defineEmits<{
   (e: 'again'): void
   (e: 'report'): void
   (e: 'pick'): void
+  (e: 'demoStart'): void
 }>()
 
 const logEl = ref<HTMLElement | null>(null)
@@ -75,6 +78,13 @@ function onEnter(e: KeyboardEvent) {
         选择文件夹
       </button>
     </div>
+
+    <p v-if="demo && editable" class="wk-demo">
+      示例路径：
+      <button type="button" class="wk-demo-link" title="点击用演示路径和任务直接开始" @click="emit('demoStart')">{{ demoPath
+        }}</button>
+      · 点击直接开始
+    </p>
 
     <!-- 再选检查方式并写任务：左边选 Hook，右边写要做什么 -->
     <div class="wk-task-row">

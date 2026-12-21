@@ -8,7 +8,11 @@ import { hasFolderBridge, pickFolder } from '@/api/folder'
 // 这里只需要跳转；读 URL 参数是报告页的事，本页用不到 useRoute
 const router = useRouter()
 
-const projectPath = ref('')    // 输入框的值，由 v-model 双向绑定
+// 判断是不是示例模式。注意这不是运行时读配置，是构建时就被替换成字面量的
+const IS_MOCK = import.meta.env.VITE_USE_MOCK === '1'
+const DEMO_PATH = 'D:\\code\\my-app'
+
+const projectPath = ref(IS_MOCK ? DEMO_PATH : '')    // 输入框的值，由 v-model 双向绑定
 const submitting = ref(false)   // 提交中：用来禁用按钮 + 换文案，防重复点击
 const hint = ref('')            // 错误提示；空字符串表示没有错误
 // 只有桌面版 preload 注入，网页演示不显示“选择文件夹”
@@ -29,10 +33,6 @@ async function chooseFolder() {
     picking.value = false
   }
 }
-
-// 判断是不是示例模式。注意这不是运行时读配置，是构建时就被替换成字面量的
-const IS_MOCK = import.meta.env.VITE_USE_MOCK === '1'
-
 
 import { checkProjectPath, writeProject } from '@/utils/projectPath'
 
@@ -57,6 +57,14 @@ async function start() {
   }
 }
 
+// 网页演示：点击示例路径 = 填入示例路径并直接提交体检
+async function startDemo() {
+  if (!IS_MOCK || submitting.value) return
+  projectPath.value = DEMO_PATH
+  await start()
+}
+
+
 </script>
 
 <template>
@@ -80,8 +88,11 @@ async function start() {
             {{ picking ? '选择中…' : '选择文件夹' }}
           </button>
         </div>
-        <p v-if="IS_MOCK" class="paper-note">
-          示例模式：不会真的读取文件夹，任何路径都会展示同一份示例报告。
+        <p v-if="IS_MOCK" class="paper-note setup-demo">
+          示例路径：
+          <button type="button" class="setup-demo-link" :disabled="submitting" title="点击用示例路径直接体检" @click="startDemo">{{
+            DEMO_PATH }}</button>
+          · 点击直接体检
         </p>
         <!-- 只在这一行出错时才存在，不是隐藏 -->
         <p v-if="hint" class="setup-error">{{ hint }}</p>
@@ -187,4 +198,31 @@ async function start() {
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+.setup-demo {
+  margin: 0;
+}
+
+.setup-demo-link {
+  padding: 0;
+  border: 0;
+  border-bottom: 1px dashed var(--c-paper-note);
+  background: none;
+  color: var(--c-paper-note);
+  font: inherit;
+  cursor: pointer;
+  transition: color .15s, border-color .15s;
+}
+
+.setup-demo-link:hover:not(:disabled) {
+  color: var(--c-paper-ink);
+  border-bottom-color: var(--c-paper-ink);
+}
+
+.setup-demo-link:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+
 </style>

@@ -17,6 +17,7 @@ import type { ReportSummary } from '@/types/report'
 import { useRouter } from 'vue-router'
 import { writeProject } from '@/utils/projectPath'
 import { hasFolderBridge, pickFolder } from '@/api/folder'
+import { DEMO } from '@/mock/work/script'
 
 const beforeView = ref<ReportView | null>(null)
 const router = useRouter()
@@ -99,6 +100,14 @@ async function chooseFolder() {
   }
 }
 
+// 网页演示：点击示例路径 = 填入演示路径和任务并直接开始
+async function startDemo() {
+  if (desktop || status.value !== 'idle' || !editable.value) return
+  draft.projectPath = DEMO.projectPath
+  draft.task = DEMO.task
+  await start()
+}
+
 
 async function loadChecks() {
   reading.value = true
@@ -122,6 +131,11 @@ async function loadChecks() {
 onMounted(() => {
   if (!hasSnapshot)
     restoreWorkTask()
+  // 网页演示模式：输入框直接带演示路径和任务，桌面版不预填
+  if (!desktop) {
+    draft.projectPath = DEMO.projectPath
+    draft.task = DEMO.task
+  }
   void loadAutoCheckSummary()
   if (status.value === 'exited' || status.value === 'report') void loadChecks()
 })
@@ -223,8 +237,9 @@ function onPick(key: (typeof WORK_STEPS)[number]['key']) {
           v-model:path="draft.projectPath" :started-at="session.startedAt" :editable="editable" :lines="lines"
           :form-error="formError" :report-label="reportLabel" :note="note" :summary="summary"
           :auto-check-count="autoCheckCount" :auto-check-loading="autoCheckLoading" :auto-check-error="autoCheckError"
-          :hook-setup-required="hookSetupRequired" @setup-hook="goHookSetup" @start="start" @stop="stop" @again="again"
-          :can-pick="canPick" @pick="chooseFolder" @report="openReport" />
+          :hook-setup-required="hookSetupRequired" :can-pick="canPick" :demo="!desktop" :demo-path="DEMO.projectPath"
+          @pick="chooseFolder" @demo-start="startDemo" @setup-hook="goHookSetup" @start="start" @stop="stop"
+          @again="again" @report="openReport" />
 
         <WorkReport v-else-if="beforeView" :before="beforeView" :after="afterView" :comparison="comparison"
           @back="back" />
