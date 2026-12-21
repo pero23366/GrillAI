@@ -6,11 +6,39 @@ import { planHook } from '@/api/hook'
 import { checkProjectPath, readProject, writeProject } from '@/utils/projectPath'
 import InstallGuide from '@/components/configure/install/InstallGuide.vue'
 import { CODEBUDDY } from '@/utils/installCommands'
+import { hasInstallBridge, pasteInstall } from '@/api/install'
 
 const saveError = ref('')
 
 const cli = ref<'ok' | 'missing' | 'unknown'>('unknown')
 const cliVersion = ref('')
+const checking = ref(false)
+
+// 装 CodeBuddy CLI 的前置环境：npm、Git
+const npmState = ref<'ok' | 'missing' | 'unknown'>('unknown')
+const gitState = ref<'ok' | 'missing' | 'unknown'>('unknown')
+
+const prereqReady = computed(() => npmState.value === 'ok' && gitState.value === 'ok')
+
+const prereqHint = computed(() => {
+  if (npmState.value === 'unknown' || gitState.value === 'unknown') {
+    return '还没确认 npm 和 Git，先点「重新检测」'
+  }
+  const miss: string[] = []
+  if (npmState.value !== 'ok') miss.push('npm')
+  if (gitState.value !== 'ok') miss.push('Git')
+  return miss.length ? `缺 ${miss.join('、')}：先到质疑之书·依赖页安装` : ''
+})
+
+function envText(state: 'ok' | 'missing' | 'unknown', name: string) {
+  if (state === 'ok') return `${name} 已就绪`
+  if (state === 'missing') return `${name} 未安装`
+  return `${name} 未检测`
+}
+
+const canPaste = hasInstallBridge()
+const cliPasteBusy = ref(false)
+const cliPasteState = ref<{ ok: boolean; message?: string } | null>(null)
 
 const projectInput = ref(readProject())
 const projectPath = ref(readProject())
@@ -23,6 +51,8 @@ const hookChecked = ref(false)      // 区分"没查过"和"查了但没装"
 
 
 async function check() {
+  if (checking.value) return
+  checking.value = true
   try {
     // 两个请求并行：体检四项工具 + 读一下这个项目的 hook 现状。
     // 串行的话用户要等两轮
@@ -36,6 +66,13 @@ async function check() {
     cli.value = doc.agent.cliInstalled ? 'ok' : 'missing'
     cliVersion.value = doc.agent.version
 
+    const depState = (id: string): 'ok' | 'missing' => {
+      const dep = doc.deps.find((d) => d.id === id)
+      return dep?.installed ? 'ok' : 'missing'
+    }
+    npmState.value = depState('npm')
+    gitState.value = depState('git')
+
     dir.value = projectPath.value
       ? (doc.agent.projectDirExists ? 'ok' : 'missing')
       : 'unknown'
@@ -44,11 +81,15 @@ async function check() {
   } catch {
     cli.value = 'unknown'
     cliVersion.value = ''
+    npmState.value = 'unknown'
+    gitState.value = 'unknown'
     dir.value = 'unknown'
     hookChecked.value = false
     hookInstalled.value = false
   }
-
+  finally {
+    checking.value = false
+  }
 }
 
 onMounted(check)
@@ -87,6 +128,11 @@ const router = useRouter()
 // 做成 computed 而不是散在模板里，是因为按钮的 disabled、提示文案、
 // 跳转前的守卫要用同一个判断 —— 三处各写一遍迟早不一致
 const blocker = computed(() => {
+  if (npmState.value !== 'ok' || gitState.value !== 'ok') {
+    return npmState.value === 'unknown' || gitState.value === 'unknown'
+      ? '还没确认 npm 和 Git'
+      : 'npm 或 Git 还没装好'
+  }
   if (cli.value === 'missing') return 'codebuddy 还没装'
   if (cli.value === 'unknown') return '还没检测到 codebuddy'
   if (!projectPath.value) return '还没选项目'
@@ -108,6 +154,16 @@ function dirText() {
   if (!projectPath.value) return '未选项目'
   return dir.value === 'ok' ? '已就绪' : dir.value === 'missing' ? '将由 05 页创建' : '未检测'
 }
+  async function pasteCli() {
+    if (!prereqReady.value || cliPasteBusy.value || cli.value === 'ok') return
+    cliPasteBusy.value = true
+    cliPasteState.value = null
+    const res = await pasteInstall('codebuddy')
+    cliPasteBusy.value = false
+    cliPasteState.value = res
+  }
+
+
 
 </script>
 
@@ -132,13 +188,40 @@ function dirText() {
 
     <h2>装 CLI</h2>
     <p>
-      复制下面这条命令，粘进 PowerShell。装完用 codebuddy --version 确认。
-      第一次运行 codebuddy 会让你选登录方式；/init 是进去之后的斜杠命令，不是 shell 命令。
+      装 CodeBuddy CLI 之前，先确认 npm 和 Git 已经装好。
+      桌面版可直接点「粘贴安装」自动复制命令并打开 PowerShell。
+      安装完成后用 codebuddy --version 确认。
     </p>
+
+    <p class="cfg-prereq" :class="{ miss: !prereqReady }">
+      前置环境：{{ envText(npmState, 'npm') }} · {{ envText(gitState, 'Git') }}
+    </p>
+    <p v-if="prereqHint" class="cfg-prereq-hint">{{ prereqHint }}</p>
 
     <InstallGuide :command="CODEBUDDY.command" :check="CODEBUDDY.check" :note="CODEBUDDY.note"
       after="回到这一页点「重新检测」，“CodeBuddy CLI”会从「未安装」变成「已安装」。" />
 
+    <div class="cfg-install-row">
+      <button v-if="canPaste" class="cfg-btn" type="button" :disabled="!prereqReady || cliPasteBusy || cli === 'ok'"
+        :title="cli === 'ok' ? 'CodeBuddy CLI 已安装' : prereqHint || '复制命令并打开 PowerShell'" @click="pasteCli">
+        {{ cliPasteBusy ? '正在打开 PowerShell…' : cli === 'ok' ? 'CodeBuddy CLI 已安装' : '粘贴安装 CodeBuddy CLI' }}
+      </button>
+      <RouterLink v-if="!prereqReady" class="cfg-btn ghost" to="/book?chapter=deps">
+        去依赖页装 npm / Git
+      </RouterLink>
+      <a class="cfg-doc-link" href="https://www.codebuddy.cn/docs/cli/installation" target="_blank"
+        rel="noopener">CodeBuddy CLI 官方安装文档 ↗</a>
+    </div>
+
+    <p v-if="canPaste && cliPasteState?.ok" class="cfg-paste-guide">
+      已复制命令并打开 PowerShell：<br />
+      1. 确认弹出小黑屏左上角有“Windows PowerShell”的字样。<br />
+      2. 点击屏幕。<br />
+      3. 粘贴（Ctrl+V）后按回车执行。
+    </p>
+    <p v-else-if="canPaste && cliPasteState && !cliPasteState.ok" class="cfg-paste-error" role="alert">
+      {{ cliPasteState.message || '无法打开 PowerShell，请复制上面的命令手动执行。' }}
+    </p>
 
     <h2>先选项目</h2>
     <p>
@@ -197,7 +280,7 @@ function dirText() {
 
 
       <div class="acts">
-        <button class="cfg-btn ghost" type="button" @click="check">重新检测</button>
+        <button class="cfg-btn ghost" type="button" :disabled="checking" @click="check"> {{ checking ? '检测中…' : '重新检测' }}</button>
         <button class="cfg-btn" type="button" :disabled="!!blocker" :title="blocker || '去 05 页装 hook'" @click="goHook">
           {{ hookInstalled ? '去看看已装的 hook' : '下一步：装 hook' }}
         </button>

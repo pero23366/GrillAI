@@ -7,6 +7,7 @@ import BookSheet from '../shell/BookSheet.vue'
 import BookHero from '../shell/BookHero.vue'
 import BookRail from '../shell/BookRail.vue'
 import type { BookChapterKey, BookToolId, BookToolState } from '@/types/book'
+import { hasInstallBridge, pasteInstall } from '@/api/install'
 
 const emit = defineEmits<{
     navigate: [key: BookChapterKey]
@@ -27,7 +28,7 @@ function needCount(id: BookToolId): number {
 }
 
 function isNeeded(tool: BookToolState): boolean {
-    return needCount(tool.id) > 0
+    return needCount(tool.id) > 0 || isCliTool(tool)
 }
 
 function statusText(tool: BookToolState): string {
@@ -47,16 +48,32 @@ function toolWhy(id: BookToolId): string {
         case 'node':
             return `${n} 条启用的判据由它执行，随软件自带。`
         case 'git':
-            return `${n} 条启用的判据查 .env 是否被提交；收工 hook 也由 Git Bash 执行。`
+            return n > 0
+                ? `${n} 条启用的判据查 .env 是否被提交；收工 hook 也由 Git Bash 执行。`
+                : '装 CodeBuddy CLI 和收工 hook（Git Bash）都需要它。'
         case 'npm':
-            return `${n} 条启用的判据查依赖里有没有已知漏洞。`
+            return n > 0
+                ? `${n} 条启用的判据查依赖里有没有已知漏洞。`
+                : '配置页装 CodeBuddy CLI 要用 npm。'
     }
 }
+
+function isCliTool(tool: BookToolState): boolean {
+    return tool.id === 'npm' || tool.id === 'git'
+}
+
+function needText(tool: BookToolState): string {
+    const n = needCount(tool.id)
+    if (n > 0) return `当前 ${n} 条启用的判据需要它`
+    if (isCliTool(tool)) return '配置页安装 CodeBuddy CLI 也需要它'
+    return '当前没有启用的判据需要它'
+}
+
 
 /* ---------- 右页：安装卡 ---------- */
 
 interface InstallCard {
-    id: string
+    id: 'git' | 'npm'
     label: string
     command: string
     check: string
@@ -65,19 +82,27 @@ interface InstallCard {
 }
 
 const installCards = computed<InstallCard[]>(() => {
-    return book.missingTools.flatMap((tool) => {
+    if (!book.toolsReady) return []
+    return book.tools.flatMap((tool) => {
+        if (tool.id !== 'git' && tool.id !== 'npm') return []
         const spec = INSTALL[tool.id]
-        if (!spec) return []
+        if (!spec || tool.installed) return []
+        const need = needCount(tool.id)
+        if (need === 0 && !isCliTool(tool)) return []
         return [{
             id: tool.id,
             label: spec.label,
             command: spec.command,
             check: spec.check,
             note: spec.note,
-            need: needCount(tool.id),
+            need,
         }]
     })
 })
+
+function needLabel(card: InstallCard): string {
+    return card.need > 0 ? `${card.need} 条启用的判据需要` : '配置页安装 CLI 需要'
+}
 
 const rightHead = computed(() => {
     if (!book.toolsReady) {
@@ -107,6 +132,20 @@ function copyLabel(key: string, fallback = '复制'): string {
     if (copied.value?.key !== key) return fallback
     return copied.value.ok ? '已复制' : '复制失败'
 }
+
+const canPaste = hasInstallBridge()
+const pasteBusy = ref<string | null>(null)
+const pasteState = ref<{ id: string; ok: boolean; message?: string } | null>(null)
+
+async function pasteInstallCard(card: InstallCard) {
+    if (pasteBusy.value) return
+    pasteBusy.value = card.id
+    pasteState.value = null
+    const res = await pasteInstall(card.id)
+    pasteBusy.value = null
+    pasteState.value = { id: card.id, ok: res.ok, message: res.message }
+}
+
 
 const recheckOk = ref(false)
 let recheckTimer: ReturnType<typeof setTimeout> | null = null
@@ -150,7 +189,7 @@ onBeforeUnmount(() => {
                     <span>样工具</span>
                 </div>
                 <div>
-                    <b>{{ book.missingTools.length }}</b>
+                    <b>{{ installCards.length }}</b>
                     <span>样还缺</span>
                 </div>
             </div>
@@ -187,18 +226,14 @@ onBeforeUnmount(() => {
                         </div>
                         <p class="qb-tool-why">{{ toolWhy(tool.id) }}</p>
                         <p class="qb-tool-need">
-                            {{
-                                isNeeded(tool)
-                                    ? `当前 ${needCount(tool.id)} 条启用的判据需要它`
-                                    : '当前没有启用的判据需要它'
-                            }}
+                            {{ needText(tool) }}
                         </p>
                     </div>
                 </div>
             </div>
 
             <p class="qb-footnote">
-                还没做一键下载：缺哪样，右页会贴出命令，复制去 PowerShell 跑。
+                缺哪样右页会贴出命令：桌面版点「粘贴安装」自动复制并打开 PowerShell。
             </p>
         </div>
     </BookSheet>
@@ -245,8 +280,8 @@ onBeforeUnmount(() => {
                 </div>
             </div>
             <p class="qb-r-lead">
-                只列「当前有启用的判据需要、而且还没装」的工具。
-                复制命令，去 PowerShell 里跑。
+                只列还缺的工具（包括配置页装 CodeBuddy CLI 要用的 npm 和 Git）。
+                桌面版直接点「粘贴安装」。
             </p>
 
             <div v-for="card in installCards" :key="card.id" class="qb-install-card">
@@ -256,7 +291,7 @@ onBeforeUnmount(() => {
                         <span class="qb-ic-tag">未安装</span>
                     </div>
                     <span class="qb-ic-need">
-                        {{ card.need }} 条启用的判据需要
+                        {{ needLabel(card) }}
                     </span>
                 </div>
 
@@ -270,6 +305,20 @@ onBeforeUnmount(() => {
                         {{ copyLabel(`install:${card.id}`) }}
                     </button>
                 </div>
+                <button v-if="canPaste" type="button" class="qb-paste-btn" :disabled="pasteBusy !== null"
+                    @click="pasteInstallCard(card)">
+                    {{ pasteBusy === card.id ? '正在打开 PowerShell…' : '粘贴安装' }}
+                </button>
+                <p v-if="canPaste && pasteState?.id === card.id && pasteState.ok" class="qb-paste-guide">
+                    已复制命令并打开 PowerShell：<br />
+                    1. 确认弹出小黑屏左上角有“Windows PowerShell”的字样。<br />
+                    2. 点击屏幕。<br />
+                    3. 粘贴（Ctrl+V）后按回车执行。
+                </p>
+                <p v-else-if="canPaste && pasteState?.id === card.id && !pasteState.ok" class="qb-install-msg"
+                    role="alert">
+                    {{ pasteState.message || '无法打开 PowerShell，请复制上面的命令手动执行。' }}
+                </p>
 
                 <p class="qb-ic-meta">
                     装完在 PowerShell 输入
@@ -281,7 +330,7 @@ onBeforeUnmount(() => {
             <div class="qb-deps-result">
                 <p class="qb-deps-say">
                     命令只装全局工具，不进你的项目，也不卸载任何东西。
-                    <b>一键下载</b>这一版还没做。
+                    桌面版点「粘贴安装」只会复制命令并打开 PowerShell，不会替你执行。
                 </p>
                 <button type="button" class="qb-mini-btn" :disabled="book.toolsLoading" @click="recheck">
                     {{
@@ -291,10 +340,6 @@ onBeforeUnmount(() => {
                                 ? '已重新检测'
                                 : '重新检测'
                     }}
-                </button>
-
-                <button type="button" class="qb-mini-btn" disabled title="这一版还没做，先复制上面的命令">
-                    一键下载 · 尚未上线
                 </button>
             </div>
         </div>
@@ -328,9 +373,6 @@ onBeforeUnmount(() => {
                     }}
                 </button>
 
-                <button type="button" class="qb-mini-btn" disabled title="这一版还没做">
-                    一键下载 · 尚未上线
-                </button>
                 <button type="button" class="qb-mini-link" @click="emit('navigate', 'criteria')">
                     回判据页
                 </button>
@@ -687,6 +729,47 @@ onBeforeUnmount(() => {
     white-space: nowrap;
     transition: background-color .15s, color .15s;
 }
+
+.qb-paste-btn {
+    display: block;
+    width: 100%;
+    margin-top: 8px;
+    padding: 7px 12px;
+    border: 1px solid var(--qb-ink);
+    background: var(--qb-ink);
+    color: var(--qb-paper);
+    font-size: 11.5px;
+    letter-spacing: .06em;
+    cursor: pointer;
+    transition: opacity .15s;
+}
+
+.qb-paste-btn:hover:not(:disabled) {
+    opacity: .86;
+}
+
+.qb-paste-btn:disabled {
+    opacity: .5;
+    cursor: default;
+}
+
+.qb-paste-guide {
+    margin: 7px 0 0;
+    padding: 7px 9px;
+    border-left: 2px solid var(--qb-ink);
+    background: rgba(255, 255, 255, .36);
+    font-size: 10.5px;
+    line-height: 1.75;
+    color: var(--qb-ink-2);
+}
+
+.qb-install-msg {
+    margin: 7px 0 0;
+    color: var(--qb-red);
+    font-size: 10.5px;
+    line-height: 1.7;
+}
+
 
 .qb-copy-btn:hover,
 .qb-copy-btn.is-copied {

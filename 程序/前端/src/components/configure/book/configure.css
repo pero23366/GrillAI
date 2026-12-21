@@ -369,6 +369,60 @@
     color: var(--red);
     font-weight: 600;
 }
+/* 配置页 · 安装前缀区 */
+.cfg-prereq {
+    margin: 10px 0 0;
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: var(--ink-2);
+}
+
+.cfg-prereq.miss {
+    color: var(--red);
+}
+
+.cfg-prereq-hint {
+    margin: 4px 0 0;
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--hint);
+}
+
+.cfg-install-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.cfg-doc-link {
+    font-size: 12px;
+    color: var(--ink-3);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.cfg-doc-link:hover {
+    color: var(--ink);
+}
+
+.cfg-paste-guide {
+    margin: 10px 0 0;
+    padding: 9px 12px;
+    border-left: 2px solid var(--ink);
+    background: rgba(28, 27, 25, .035);
+    font-size: 12.5px;
+    line-height: 1.85;
+    color: var(--ink-2);
+}
+
+.cfg-paste-error {
+    margin: 10px 0 0;
+    font-size: 12.5px;
+    line-height: 1.8;
+    color: var(--red);
+}
 
 /* ---------------- 「这一步会动什么」小表 ---------------- */
 
