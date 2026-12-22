@@ -3,12 +3,8 @@ import { DESKTOP_RELEASE } from '@/config/download'
 import logoUrl from '@/assets/logo.svg'
 import reportImg from '@/assets/report-red.png'
 import './hero.css'
-
-// 暂时用 scrollIntoView 滚到翻书区；等翻书逻辑做好后换成统一跳章方法
-function showGuide() {
-  document.querySelector('.hm-home .journey')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-}
 </script>
+
 
 <template>
   <section class="hero" aria-labelledby="hero-title">
@@ -36,16 +32,16 @@ function showGuide() {
             <span class="btn__meta">Windows 10/11 · v{{ DESKTOP_RELEASE.version }}</span>
             <span class="btn__arrow" aria-hidden="true">↓</span>
           </a>
-
-          <button class="link-arrow" type="button" @click="showGuide">
+          <button class="link-arrow" type="button" data-goto="0">
             往下滑，翻开书 <span aria-hidden="true">↓</span>
           </button>
+
         </div>
 
         <p class="hero-boundary">代码不出本机 · 不承诺安全，只承诺知情</p>
 
         <div class="hero-index" aria-label="两条使用路线">
-          <button class="idx-btn" type="button">
+          <button class="idx-btn" type="button" data-goto="2">
             <span class="idx-btn__no">A</span>
             <span class="idx-btn__body">
               <b>手动 · 体检</b>
@@ -54,7 +50,7 @@ function showGuide() {
             <span class="idx-btn__arrow" aria-hidden="true">→</span>
           </button>
 
-          <button class="idx-btn idx-btn--red" type="button">
+          <button class="idx-btn idx-btn--red" type="button" data-goto="3">
             <span class="idx-btn__no">B</span>
             <span class="idx-btn__body">
               <b>自动 · 诘作</b>
@@ -108,9 +104,9 @@ function showGuide() {
         </div>
       </div>
     </div>
-    
+
     <!-- 首屏底部下滑提示：红线上下呼吸，点击同样滚到翻书区 -->
-    <button class="hero-cue" type="button" aria-label="往下滑，进入翻书指引" @click="showGuide">
+    <button class="hero-cue" type="button" aria-label="往下滑，进入翻书指引" data-goto="0">
       <span class="hero-cue__line"></span>
       <span>继续往下滑 · 书会自己翻开</span>
     </button>

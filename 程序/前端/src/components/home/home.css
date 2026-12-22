@@ -12,6 +12,8 @@
   --ink-2: #54514b;
   --ink-3: #777066;
   --red: #b23a2e;
+  --ink-4: #9b9386;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
 
   /* 书封 */
   --cover: #2b2620;
@@ -30,6 +32,10 @@
   --maxw: 1320px;
   --red-2: #932d23;
   --rule: #cfc6b4;
+  --ochre: #8a6d1f;
+  --green: #4f6b47;
+  --paper-hi: #fbf9f4;
+
 
 
   flex: 1 0 auto;
@@ -50,7 +56,7 @@
 }
 
 /* :where() 优先级为 0，后面正常写类选择器就能覆盖 */
-.hm-home :where(h1, h2, h3, p, ol, ul) {
+.hm-home :where(h1, h2, h3, p, ol, ul, figure, blockquote) {
   margin: 0;
 }
 

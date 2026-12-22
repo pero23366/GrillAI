@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import { DESKTOP_RELEASE } from '@/config/download'
 import logoUrl from '@/assets/logo.svg'
+import { activeNav } from '@/composables/useBookScroll'
 import './sidenav.css'
+
+// goto 是章节序号（0–4），点击后由 useBookScroll 的事件委托负责跳转
+const navItems = [
+  { nav: 'exam', goto: 2, name: '体检', desc: '下载后 · 手动检查' },
+  { nav: 'config', goto: 3, name: '配置', desc: '装 Agent 与 Stop Hook' },
+  { nav: 'work', goto: 3, name: '诘作', desc: '派活 · 收工自动查' },
+  { nav: 'book', goto: 1, name: '质疑之书', desc: '10 条判据的源头' },
+]
 </script>
 
 <template>
@@ -20,34 +29,19 @@ import './sidenav.css'
     </p>
 
     <nav class="sidenav__nav" aria-label="产品导航">
-      <button type="button" class="sidenav__link" data-goto="2" data-nav="exam">
+      <button
+        v-for="item in navItems"
+        :key="item.nav"
+        type="button"
+        class="sidenav__link"
+        :class="{ 'is-active': activeNav.includes(item.nav) }"
+        :data-goto="item.goto"
+        :data-nav="item.nav"
+        :aria-current="activeNav.includes(item.nav) ? 'location' : undefined"
+      >
         <span class="sidenav__txt">
-          <b>体检</b>
-          <small>下载后 · 手动检查</small>
-        </span>
-        <span class="sidenav__arrow" aria-hidden="true">→</span>
-      </button>
-
-      <button type="button" class="sidenav__link" data-goto="3" data-nav="config">
-        <span class="sidenav__txt">
-          <b>配置</b>
-          <small>装 Agent 与 Stop Hook</small>
-        </span>
-        <span class="sidenav__arrow" aria-hidden="true">→</span>
-      </button>
-
-      <button type="button" class="sidenav__link" data-goto="3" data-nav="work">
-        <span class="sidenav__txt">
-          <b>诘作</b>
-          <small>派活 · 收工自动查</small>
-        </span>
-        <span class="sidenav__arrow" aria-hidden="true">→</span>
-      </button>
-
-      <button type="button" class="sidenav__link" data-goto="1" data-nav="book">
-        <span class="sidenav__txt">
-          <b>质疑之书</b>
-          <small>10 条判据的源头</small>
+          <b>{{ item.name }}</b>
+          <small>{{ item.desc }}</small>
         </span>
         <span class="sidenav__arrow" aria-hidden="true">→</span>
       </button>
