@@ -642,6 +642,29 @@
   }
 }
 
+@media (max-width: 680px) {
+  .hm-home .journey-bar {
+    padding: 14px 16px 4px;
+  }
+
+  .hm-home .book-area {
+    padding: 4px 0 2px;
+  }
+
+  .hm-home .book {
+    width: 100%;
+    height: min(calc(var(--hm-vh) - 132px), 700px);
+  }
+
+  .hm-home .page--right {
+    padding: 20px 18px 16px 38px;
+  }
+
+  .hm-home .page-inner {
+    font-size: clamp(12px, 3.35vw, 14px);
+  }
+}
+
 /* =========================================================
    降低动态效果
    ========================================================= */

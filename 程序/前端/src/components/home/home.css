@@ -35,6 +35,7 @@
   --ochre: #8a6d1f;
   --green: #4f6b47;
   --paper-hi: #fbf9f4;
+  --cover-mut: #b9ad98;
 
 
 
@@ -175,15 +176,6 @@
 
 .hm-home .link-arrow:hover span {
   transform: translateY(2px);
-}
-
-/* 翻书区 / 引擎室占位 */
-.hm-home .hm-skeleton {
-  padding: 48px 24px;
-  font-family: var(--mono);
-  font-size: 13px;
-  letter-spacing: .08em;
-  color: var(--ink-3);
 }
 
 @media (max-width: 900px) {

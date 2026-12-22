@@ -976,3 +976,177 @@
   letter-spacing: .03em;
   color: var(--ink-3);
 }
+/* =========================================================
+   响应式：≤680 手机书页
+   ========================================================= */
+@media (max-width: 680px) {
+  .hm-home .p-head,
+  .hm-home .p-foot {
+    font-size: 9px;
+    letter-spacing: .06em;
+  }
+
+  .hm-home .p-head {
+    padding-bottom: 6px;
+    margin-bottom: 11px;
+  }
+
+  .hm-home .p-foot {
+    padding-top: 6px;
+  }
+
+  .hm-home .p-title {
+    font-size: 2em;
+  }
+
+  .hm-home .p-title--sm {
+    font-size: 1.8em;
+  }
+
+  .hm-home .p-quote {
+    font-size: 1.38em;
+  }
+
+  .hm-home .six {
+    grid-template-columns: 1fr;
+  }
+
+  .hm-home .six__block {
+    padding: .6em 0;
+  }
+
+  .hm-home .six__block + .six__block {
+    border-left: 0;
+    border-top: 1px solid var(--rule);
+    padding-left: 0;
+    padding-top: .6em;
+  }
+
+  .hm-home .six__chips span {
+    font-size: .78em;
+  }
+
+  .hm-home .fork__cols {
+    grid-template-columns: 1fr;
+    gap: .9em;
+  }
+
+  .hm-home .fork__lines {
+    height: 1.9em;
+  }
+
+  .hm-home .fork-card p {
+    font-size: .82em;
+  }
+
+  .hm-home .crit-list {
+    column-gap: .8em;
+  }
+
+  .hm-home .crit-list li {
+    font-size: .82em;
+    padding: .46em 0;
+  }
+
+  .hm-home .steps li {
+    padding: .48em 0;
+    gap: .7em;
+  }
+
+  .hm-home .steps p {
+    font-size: .82em;
+    line-height: 1.62;
+  }
+
+  .hm-home .steps--tight li {
+    padding: .42em 0;
+  }
+
+  .hm-home .polaroid img {
+    height: clamp(120px, 20vh, 180px);
+  }
+
+  .hm-home .legend {
+    gap: .45em;
+  }
+
+  .hm-home .legend div {
+    font-size: .68em;
+  }
+
+  .hm-home .timeline {
+    gap: .78em;
+  }
+
+  .hm-home .tl p {
+    font-size: .82em;
+    line-height: 1.72;
+  }
+
+  .hm-home .p-callout--push {
+    margin-top: .2em;
+    margin-bottom: .55em;
+  }
+
+  .hm-home .terminal pre {
+    font-size: 9.5px;
+    line-height: 1.7;
+    padding: .6em .7em;
+  }
+
+  .hm-home .compare th,
+  .hm-home .compare td {
+    padding: .42em .35em;
+  }
+
+  .hm-home .compare thead th {
+    font-size: .64em;
+  }
+
+  .hm-home .compare tbody th {
+    font-size: .68em;
+  }
+
+  .hm-home .compare td {
+    font-size: .74em;
+  }
+
+  .hm-home .formula {
+    padding: .6em .7em;
+  }
+
+  .hm-home .formula__eq {
+    font-size: .76em;
+  }
+
+  .hm-home .formula__note {
+    font-size: .72em;
+  }
+
+  .hm-home .p-body--final .p-title {
+    font-size: 1.88em;
+  }
+
+  .hm-home .final-list {
+    gap: .6em;
+  }
+
+  .hm-home .final-card {
+    padding: .62em .7em;
+    gap: .5em;
+  }
+
+  .hm-home .p-meta {
+    font-size: .7em;
+  }
+}
+
+@media (max-width: 380px) {
+  .hm-home .page-inner {
+    font-size: 11.6px;
+  }
+
+  .hm-home .compare td {
+    font-size: .7em;
+  }
+}

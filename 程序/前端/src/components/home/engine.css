@@ -1,0 +1,317 @@
+/* =========================================================
+   引擎室：书封同色的深色收尾板块
+   ========================================================= */
+
+.hm-home .engine {
+  position: relative;
+  overflow: hidden;
+  /* 原型的底部 34px 是给自带页脚的，这里改为应用 FooterNav 上一个正常留白 */
+  padding: clamp(72px, 10vh, 118px) clamp(24px, 4vw, 56px) clamp(56px, 8vh, 96px);
+  background-color: var(--cover);
+  background-image:
+    radial-gradient(80% 60% at 12% 0%, rgba(255, 255, 255, .075), transparent 58%),
+    radial-gradient(60% 70% at 96% 20%, rgba(178, 58, 46, .1), transparent 65%),
+    var(--grain);
+  background-blend-mode: normal, normal, multiply;
+  color: var(--cover-ink);
+}
+
+.hm-home .engine-inner {
+  position: relative;
+  z-index: 1;
+  max-width: var(--maxw);
+  margin: 0 auto;
+}
+
+/* ---------- 标题区 ---------- */
+.hm-home .engine-head {
+  display: grid;
+  grid-template-columns: 1.15fr .85fr;
+  gap: 40px;
+  align-items: end;
+  margin-bottom: 44px;
+}
+
+.hm-home .engine-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  font: 600 11px/1.4 var(--sans);
+  letter-spacing: .18em;
+  color: var(--gold);
+}
+
+.hm-home .engine-kicker-line {
+  display: block;
+  width: 26px;
+  height: 1px;
+  background: currentColor;
+}
+
+.hm-home .engine-head h2 {
+  font: 700 clamp(32px, 3.5vw, 52px)/1.32 var(--serif);
+  letter-spacing: .01em;
+  color: var(--cover-ink);
+  text-wrap: balance;
+}
+
+.hm-home .engine-lead {
+  justify-self: end;
+  max-width: 392px;
+  margin-bottom: 5px;
+  font: 400 15px/1.95 var(--sans);
+  color: var(--cover-mut);
+  text-wrap: pretty;
+}
+
+/* ---------- 请求链路：四节点 + 三连接 ---------- */
+.hm-home .flow {
+  display: flex;
+  align-items: stretch;
+  margin-bottom: 40px;
+  padding: 24px 0;
+  border-top: 1px solid rgba(198, 160, 72, .34);
+  border-bottom: 1px solid rgba(198, 160, 72, .34);
+}
+
+.hm-home .flow-node {
+  flex: 1;
+  min-width: 0;
+  padding: 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.hm-home .flow-node:first-child {
+  padding-left: 0;
+}
+
+.hm-home .flow-idx {
+  font: 600 10px/1 var(--mono);
+  letter-spacing: .1em;
+  color: var(--gold);
+}
+
+.hm-home .flow-node b {
+  font: 700 clamp(17px, 1.55vw, 22px)/1.35 var(--serif);
+  color: #f3ead8;
+}
+
+.hm-home .flow-node small {
+  font: 400 11.5px/1.5 var(--sans);
+  color: #a99e8a;
+}
+
+.hm-home .flow-node--hot b {
+  color: #e9a294;
+}
+
+/* 连接线：浅金渐隐蔽，右端画一个小三角箭头 */
+.hm-home .flow-link {
+  flex: none;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 64px;
+  color: #8f8574;
+}
+
+.hm-home .flow-link i {
+  position: relative;
+  display: block;
+  width: 50px;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(198, 160, 72, .2), var(--gold));
+}
+
+
+
+.hm-home .flow-link em {
+  font: 500 9.5px/1.4 var(--sans);
+  font-style: normal;
+  letter-spacing: .12em;
+}
+
+/* ---------- 三张说明卡 ---------- */
+.hm-home .engine-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-top: 1px solid rgba(198, 160, 72, .26);
+}
+
+.hm-home .engine-card {
+  min-width: 0;
+  padding: 26px 30px 26px 0;
+}
+
+.hm-home .engine-card + .engine-card {
+  padding-left: 30px;
+  border-left: 1px solid rgba(198, 160, 72, .2);
+}
+
+.hm-home .engine-card-no {
+  display: block;
+  margin-bottom: 16px;
+  font: 600 11px/1 var(--mono);
+  letter-spacing: .1em;
+  color: var(--gold);
+}
+
+.hm-home .engine-card h3 {
+  margin: 0 0 14px;
+  font: 700 clamp(19px, 1.62vw, 24px)/1.48 var(--serif);
+  color: #f3ead8;
+}
+
+.hm-home .engine-card p {
+  margin: 0 0 20px;
+  font: 400 13px/1.96 var(--sans);
+  color: #b9ad98;
+  text-wrap: pretty;
+}
+
+.hm-home .engine-card code {
+  padding: .1em .4em;
+  background: rgba(255, 255, 255, .075);
+  color: #e4d4b2;
+}
+
+.hm-home .engine-card-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hm-home .engine-card-chips span {
+  padding: 3px 8px;
+  border: 1px solid rgba(198, 160, 72, .3);
+  border-radius: 2px;
+  font: 500 10.5px/1.5 var(--mono);
+  color: #c9b78f;
+  white-space: nowrap;
+}
+
+/* ---------- 底部引用句 ---------- */
+.hm-home .engine-quote {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 8px;
+  padding: 44px 0 40px;
+  border-top: 1px solid rgba(198, 160, 72, .26);
+  text-align: center;
+}
+
+.hm-home .engine-quote p {
+  font: 700 clamp(24px, 2.7vw, 38px)/1.4 var(--serif);
+  letter-spacing: .02em;
+  color: var(--cover-ink);
+}
+
+.hm-home .engine-quote span {
+  font: 400 12px/1.6 var(--sans);
+  letter-spacing: .06em;
+  color: #9e937f;
+}
+
+/* ---------- 滚动入场 ---------- */
+.hm-home .engine .reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity .85s var(--ease), transform .85s var(--ease);
+}
+
+.hm-home .engine .reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+.hm-home .engine .engine-card:nth-child(2) {
+  transition-delay: .09s;
+}
+
+.hm-home .engine .engine-card:nth-child(3) {
+  transition-delay: .18s;
+}
+
+/* ---------- 响应式：≤980 折成一列 ---------- */
+@media (max-width: 980px) {
+  .hm-home .engine-head {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    margin-bottom: 34px;
+  }
+
+  .hm-home .engine-lead {
+    justify-self: start;
+  }
+
+  .hm-home .flow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px 18px;
+    padding: 22px 0;
+  }
+
+  .hm-home .flow-node {
+    padding: 0;
+  }
+
+  .hm-home .flow-link {
+    display: none;
+  }
+
+  .hm-home .engine-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hm-home .engine-card {
+    padding: 24px 0 26px;
+  }
+
+  .hm-home .engine-card + .engine-card {
+    padding-left: 0;
+    border-left: 0;
+    border-top: 1px solid rgba(198, 160, 72, .2);
+  }
+
+  .hm-home .engine-quote {
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 36px 0 32px;
+  }
+}
+
+/* ---------- 响应式：≤680 手机 ---------- */
+@media (max-width: 680px) {
+  .hm-home .engine {
+    padding: 64px 20px 48px;
+  }
+
+  .hm-home .engine-head h2 {
+    font-size: 30px;
+  }
+
+  .hm-home .engine-lead {
+    font-size: 14px;
+  }
+
+  .hm-home .engine-card h3 {
+    font-size: 20px;
+  }
+}
+
+/* ---------- 降低动态效果 ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .hm-home .engine .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
