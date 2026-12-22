@@ -71,7 +71,7 @@ const pad = (n: number) => String(n).padStart(2, '0')
       <!-- 标签和按钮同一行：标签在左，「复制」推到右端 -->
       <div class="ask-head">
         <span>你可以这样问</span>
-        <button class="btn-copy" type="button" @click="copyAsk">
+        <button v-if="item.status !== 'yellow'" class="btn-copy" type="button" @click="copyAsk">
           {{ copyState === 'ok' ? '已复制' : copyState === 'fail' ? '复制失败' : '复制' }}
         </button>
       </div>

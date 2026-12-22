@@ -32,10 +32,13 @@
   align-items: center;
   /* 两者水平居中（按钮条比纸窄，不居中会贴左边） */
   gap: 14px;
+  flex: 1;
+  /* 吃掉 page-content 的剩余高度 */
+  min-height: 0;
   /* 纸和按钮之间的距离，取自原型 .desk 的 gap */
   --desk: #dcd5c5;
   /* 桌面色。孔里"透"出来的就是这个颜色 —— 必须和外面 PageLayout 的底色一致 */
-
+  justify-content: center;
 }
 
 
@@ -44,15 +47,9 @@
 
   position: relative;
   width: min(684px, 100%);
-  height: min(724px, 70vh);
-  height: min(724px, 70dvh);
-  /*70vh 就是当前浏览器窗口高度的 70%*/
-  /*min的意思是再大也不能超过684px的意思*/
-  /*dvh（dynamic viewport height）是跟着地址栏伸缩的“当前可视高度” */
-  /*iOS Safari 里地址栏占掉的那几十像素 */
-
-
-
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 724px;
 
   box-shadow: 0 26px 60px -34px rgba(72, 58, 34, 0.55);
   /*水平偏移 x 垂直偏移 y 模糊半径 扩展半径 颜色*/

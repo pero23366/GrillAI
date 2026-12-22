@@ -95,7 +95,7 @@
 .qb-book {
     position: relative;
     min-width: 0;
-    height: clamp(470px, calc(100vh - 238px), 650px);
+    height: clamp(420px, calc(100vh - 238px - var(--titlebar-h, 0px)), 650px);
 }
 
 /* 露在纸外的红书壳 */
@@ -234,30 +234,6 @@
             rgba(255, 255, 255, .08), transparent 58%);
 }
 
-/* 桌面端固定页眉页脚：给滚动内容一层纸色遮挡 */
-@media (min-width: 981px) {
-    .qb-page-head {
-        background:
-            linear-gradient(180deg,
-                #f7f4ee 0%,
-                #f6f3ec 100%);
-    }
-
-    .qb-page-foot {
-        background:
-            linear-gradient(180deg,
-                rgba(243, 238, 226, .96) 0%,
-                #efe9dc 100%);
-    }
-
-    /* 封面深色环衬：左右页都不能露出浅色条 */
-    .qb-page-dark .qb-page-head,
-    .qb-page-dark .qb-page-foot {
-        background: var(--qb-cover);
-    }
-}
-
-
 /* 覆盖左页默认的书脊背光，深色纸上要更暗 */
 .qb-page-dark::after {
     background: linear-gradient(270deg,
@@ -343,14 +319,20 @@
                 rgba(243, 238, 226, .96) 0%,
                 #efe9dc 100%);
     }
-
-    /* 封面深色环衬：左右页都不能露出浅色条 */
-    .qb-page-dark .qb-page-head,
-    .qb-page-dark .qb-page-foot {
-        background: var(--qb-cover);
-    }
 }
 
+.qb-page-dark .qb-page-head,
+.qb-page-dark .qb-page-foot {
+    background: transparent;   /* 露出环衬自己的布纹与左上角高光 */
+}
+
+/* 深色页正文区避开页眉页脚，滚动时不会钻到透明页眉下面 */
+.qb-page-dark .qb-page-scroll {
+    top: var(--qb-head-h);
+    bottom: var(--qb-foot-h);
+    padding-top: 14px;
+    padding-bottom: 8px;
+}
 
 .qb-page-right .qb-page-foot {
     left: 36px;

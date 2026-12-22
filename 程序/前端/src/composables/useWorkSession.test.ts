@@ -15,6 +15,18 @@ const mockedPlanHook = vi.mocked(planHook)
 // 和 composable 里同名常量：它是页面行为的一部分，不是实现细节
 const STOP_RESET_MS = 2400
 
+// Node 测试环境没有 sessionStorage，装一个内存版，顺便验证"存了能读回来"
+function makeMemoryStorage() {
+    let data: Record<string, string> = {}
+    return {
+        getItem: (k: string) => (k in data ? data[k] : null),
+        setItem: (k: string, v: string) => { data[k] = String(v) },
+        removeItem: (k: string) => { delete data[k] },
+        clear: () => { data = {} },
+    }
+}
+
+
 let s: ReturnType<typeof useWorkSession>
 let listeners: ((e: AgentEvent) => void)[] = []
 let startMock: ReturnType<typeof vi.fn>
@@ -26,6 +38,7 @@ function send(e: AgentEvent) {
 
 
 beforeEach(() => {
+    vi.stubGlobal('sessionStorage', makeMemoryStorage())  // 每条用例独立的内存存储
     vi.useFakeTimers()
     vi.spyOn(console, 'warn').mockImplementation(() => { })
 
@@ -59,6 +72,7 @@ beforeEach(() => {
 afterEach(() => {
     s?.dispose()            // 每条之后都收干净，否则假定时器会串到下一条
     delete (globalThis as any).__DESKTOP_AGENT__
+    vi.unstubAllGlobals()   // 恢复 sessionStorage，别漏到别的测试文件
     vi.useRealTimers()
     vi.restoreAllMocks()
 })
@@ -76,7 +90,7 @@ describe('诘作会话状态机', () => {
         })
         send({ type: 'exit', sessionId: 'test-1', code: 0 })
 
-        expect(s.lines.value).toHaveLength(1)
+        expect(s.lines.value).toHaveLength(2)
         expect(s.status.value).toBe('exited')
         expect(s.exitCode.value).toBe(0)
         expect(s.exitLabel.value).toBe('0')
@@ -276,6 +290,106 @@ describe('诘作会话状态机', () => {
             expect(s.formError.value).toBeNull()
         })
     })
+})
+describe('界面快照（sessionStorage）', () => {
+    const SNAP_KEY = 'grill.workSession'
 
+    it('没有快照时是初始空白页', () => {
+        expect(s.hasSnapshot).toBe(false)
+        expect(s.status.value).toBe('idle')
+    })
 
+    it('跑完 exited 后切走再回来：状态、账目、退出码、草稿都恢复', async () => {
+        await s.start()
+        send({
+            type: 'stdout', sessionId: 'test-1',
+            line: JSON.stringify({ type: 'assistant', message: { content: [{ type: 'text', text: '做完了' }] } }),
+        })
+        send({ type: 'exit', sessionId: 'test-1', code: 0 })
+        expect(s.status.value).toBe('exited')
+
+        s.dispose()                 // 相当于切走路由 / 关页面前落快照
+        s = useWorkSession()        // 同一份 sessionStorage，相当于回来 / 刷新
+
+        expect(s.hasSnapshot).toBe(true)
+        expect(s.status.value).toBe('exited')
+        expect(s.exitCode.value).toBe(0)
+        expect(s.lines.value).toHaveLength(2)
+        expect(s.draft.task).toBe('写一个测试文件')
+        expect(s.draft.projectPath).toBe('D:\\code\\my-app')
+    })
+
+    it('快照是 running：恢复为停止态并说明已中断，不跳秒也不重启 Agent', async () => {
+        await s.start()
+        vi.advanceTimersByTime(1100)
+        expect(s.status.value).toBe('running')
+        const elapsedBefore = s.elapsed.value
+        const linesBefore = s.lines.value.length
+
+        s.dispose()
+        s = useWorkSession()
+
+        expect(s.status.value).toBe('stopped')
+        expect(s.exitCode.value).toBeNull()
+        expect(s.reportReady.value).toBe(false)
+        expect(s.elapsed.value).toBe(elapsedBefore)
+        expect(s.lines.value).toHaveLength(linesBefore + 1)
+        expect(JSON.stringify(s.lines.value.at(-1))).toContain('上次会话已中断')
+
+        const n = s.lines.value.length
+        vi.advanceTimersByTime(TICK_MS * 5)
+        expect(s.elapsed.value).toBe(elapsedBefore)   // 不继续跳秒
+        expect(s.lines.value).toHaveLength(n)         // 不恢复假输出
+        expect(startMock).toHaveBeenCalledTimes(1)    // 只有原来那一次，没有自动重开
+    })
+
+    it('已打开 report 后刷新：仍停在报告视图，back 能回到 exited', async () => {
+        await s.start()
+        send({ type: 'exit', sessionId: 'test-1', code: 0 })
+        s.openReport()
+        expect(s.status.value).toBe('report')
+
+        s.dispose()
+        s = useWorkSession()
+
+        expect(s.status.value).toBe('report')
+        expect(s.reportReady.value).toBe(true)
+        s.back()
+        expect(s.status.value).toBe('exited')
+    })
+
+    it('返回（again）清掉运行痕迹但保留草稿，并覆盖旧快照', async () => {
+        await s.start()
+        s.dispose()
+        s = useWorkSession()
+        expect(s.status.value).toBe('stopped')       // running 快照恢复成中断态
+
+        s.again()
+        expect(s.status.value).toBe('idle')
+        expect(s.lines.value).toHaveLength(0)
+        expect(s.draft.task).toBe('写一个测试文件')
+
+        s.dispose()
+        s = useWorkSession()
+        expect(s.status.value).toBe('idle')
+        expect(s.lines.value).toHaveLength(0)
+    })
+
+    it('损坏/旧版本快照直接忽略，回到初始空白页', () => {
+        s.dispose()
+        sessionStorage.setItem(SNAP_KEY, '{broken')
+        s = useWorkSession()
+        expect(s.hasSnapshot).toBe(false)
+        expect(s.status.value).toBe('idle')
+        expect(s.lines.value).toHaveLength(0)
+
+        s.dispose()
+        sessionStorage.setItem(
+            SNAP_KEY,
+            JSON.stringify({ v: 0, draft: { task: 'x', projectPath: 'D:\\code\\my-app' } }),
+        )
+        s = useWorkSession()
+        expect(s.hasSnapshot).toBe(false)
+        expect(s.status.value).toBe('idle')
+    })
 })
