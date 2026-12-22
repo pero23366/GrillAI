@@ -108,5 +108,12 @@ function showGuide() {
         </div>
       </div>
     </div>
+    
+    <!-- 首屏底部下滑提示：红线上下呼吸，点击同样滚到翻书区 -->
+    <button class="hero-cue" type="button" aria-label="往下滑，进入翻书指引" @click="showGuide">
+      <span class="hero-cue__line"></span>
+      <span>继续往下滑 · 书会自己翻开</span>
+    </button>
+
   </section>
 </template>

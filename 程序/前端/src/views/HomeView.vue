@@ -1,10 +1,35 @@
 <script setup lang="ts">
 // 首页外壳：左侧书脊栏 + 右侧三块内容
+import { onMounted, onBeforeUnmount } from 'vue'
 import HomeSideNav from '@/components/home/HomeSideNav.vue'
 import HomeHero from '@/components/home/HomeHero.vue'
 import HomeJourney from '@/components/home/HomeJourney.vue'
 import HomeEngine from '@/components/home/HomeEngine.vue'
 import '@/components/home/home.css'
+
+// 首页的可见高度 = .main-content 的高度（已扣掉 TitleBar / SiteNav / FooterNav）
+let ro: ResizeObserver | null = null
+
+function syncShellHeight() {
+  const scroller = document.querySelector<HTMLElement>('.main-content')
+  const home = document.querySelector<HTMLElement>('.hm-home')
+  if (!scroller || !home) return
+  home.style.setProperty('--hm-vh', `${scroller.clientHeight}px`)
+}
+
+onMounted(() => {
+  syncShellHeight()
+  const scroller = document.querySelector<HTMLElement>('.main-content')
+  if (scroller && 'ResizeObserver' in window) {
+    ro = new ResizeObserver(syncShellHeight)
+    ro.observe(scroller)
+  }
+})
+
+onBeforeUnmount(() => {
+  ro?.disconnect()
+  ro = null
+})
 </script>
 
 <template>
