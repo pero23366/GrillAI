@@ -46,18 +46,23 @@ export function playScript(
   // 空脚本也得有一条出路，否则 onDone 永远不来，页面卡在 running
   if (lines.length === 0) {
     onDone()
-    return () => {} // 返回空取消函数，调用方不用判空
+    return () => { } // 返回空取消函数，调用方不用判空
   }
 
   let i = 0 // 当前吐到第几行
-  const timer = setInterval(() => {
-    onLine(lines[i], i) // 先交这一行
+  let timer: ReturnType<typeof setTimeout> | null = null
+  function emitNext() {
+    onLine(lines[i], i)
     i += 1
-    if (i >= lines.length) { // 最后一行交完就收工
-      clearInterval(timer)
+    if (i >= lines.length) {
       onDone()
+      return
     }
-  }, tick)
+    timer = setTimeout(emitNext, tick)
+  }
 
-  return () => clearInterval(timer) // 关掉定时器就是"停止"
+  emitNext()   // 第一行立刻出（首帧），之后每隔 tick 出下一行
+  return () => {
+    if (timer) { clearTimeout(timer); timer = null }
+  }
 }

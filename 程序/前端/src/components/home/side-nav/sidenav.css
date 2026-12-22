@@ -1,0 +1,298 @@
+/* =========================================================
+   左侧书脊栏
+   材质与《质疑之书》书封一致：深棕布面 + 金色书脊线 + 红色选中条
+   ========================================================= */
+
+.hm-home .sidenav {
+  position: sticky;
+  top: 0;
+  z-index: 90;
+  flex: none;
+  width: var(--side-w);
+  /* 暂用 --hm-vh 兜底；第 7 步由 JS 写入 .main-content 实际高度 */
+  height: var(--hm-vh);
+  display: flex;
+  flex-direction: column;
+  padding: 24px 18px 20px;
+  overflow: hidden auto;
+  scrollbar-width: none;
+  color: var(--cover-ink);
+  background-color: var(--cover);
+  /* 三层：左上受光 + 横向布纹 + 纵向布纹 */
+  background-image:
+    radial-gradient(120% 55% at 10% 0%, rgba(255, 255, 255, .09), transparent 58%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .026) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, .15) 0 1px, transparent 1px 3px);
+  border-right: 1px solid rgba(198, 160, 72, .34);
+  box-shadow: 16px 0 36px -30px rgba(26, 18, 8, .75);
+}
+
+.hm-home .sidenav::-webkit-scrollbar {
+  display: none;
+}
+
+/* 靠内容的右边缘压一道暗部，像书脊背面背光 */
+.hm-home .sidenav::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 14px;
+  pointer-events: none;
+  background: linear-gradient(to right, transparent, rgba(0, 0, 0, .26));
+}
+
+/* ---------- 品牌 ---------- */
+.hm-home .sidenav__brand {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  align-self: flex-start;
+  color: var(--cover-ink);
+}
+
+.hm-home .sidenav__logo {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  filter: drop-shadow(0 5px 10px rgba(0, 0, 0, .32));
+}
+
+.hm-home .sidenav__name {
+  font: 700 22px/1 var(--serif);
+  letter-spacing: .08em;
+  color: #f6eddc;
+}
+
+.hm-home .sidenav__en {
+  font: 600 9.5px/1 var(--sans);
+  letter-spacing: .15em;
+  color: #b8ab93;
+  padding-left: 8px;
+  margin-left: 1px;
+  border-left: 1px solid rgba(198, 160, 72, .42);
+  transform: translateY(1px);
+  white-space: nowrap;
+}
+
+/* ---------- 金色书脊线 + 小标题 ---------- */
+.hm-home .sidenav__rule {
+  position: relative;
+  z-index: 1;
+  height: 1px;
+  margin: 18px 0 15px;
+  background: linear-gradient(90deg, rgba(198, 160, 72, .58), rgba(198, 160, 72, .04));
+}
+
+.hm-home .sidenav__eyebrow {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 9px;
+  font: 600 9.5px/1.4 var(--sans);
+  letter-spacing: .17em;
+  color: #a99d87;
+}
+
+.hm-home .sidenav__eyebrow-dot {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--red-bright);
+  box-shadow: 0 0 0 2px rgba(208, 86, 70, .2);
+}
+
+/* ---------- 四项导航 ---------- */
+.hm-home .sidenav__nav {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 -2px;
+}
+
+.hm-home .sidenav__link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 9px 8px 9px 12px;
+  text-align: left;
+  border-radius: 2px;
+  color: #c2b59e;
+  transition: background-color .22s, color .22s;
+}
+
+/* 选中条：一根 2px 红条，靠高度伸缩表示当前/悬停，不占布局 */
+.hm-home .sidenav__link::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 2px;
+  height: 0;
+  background: var(--red-bright);
+  transform: translateY(-50%);
+  border-radius: 0 1px 1px 0;
+  transition: height .26s var(--ease);
+}
+
+.hm-home .sidenav__link:hover {
+  background: rgba(255, 255, 255, .055);
+  color: #f2e8d5;
+}
+
+.hm-home .sidenav__link:hover::before {
+  height: 20px;
+}
+
+.hm-home .sidenav__link.is-active {
+  background: rgba(255, 255, 255, .065);
+  color: #fbf3e4;
+}
+
+.hm-home .sidenav__link.is-active::before {
+  height: 30px;
+}
+
+.hm-home .sidenav__txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hm-home .sidenav__txt b {
+  font: 600 15px/1.35 var(--serif);
+  letter-spacing: .07em;
+  color: inherit;
+}
+
+.hm-home .sidenav__txt small {
+  font: 400 10.5px/1.5 var(--sans);
+  letter-spacing: .02em;
+  color: #958974;
+  transition: color .22s;
+}
+
+.hm-home .sidenav__link:hover .sidenav__txt small,
+.hm-home .sidenav__link.is-active .sidenav__txt small {
+  color: #b9ab92;
+}
+
+.hm-home .sidenav__arrow {
+  flex: none;
+  font-size: 12px;
+  color: #7f7462;
+  opacity: .45;
+  transform: translateX(-2px);
+  transition: transform .24s var(--ease), color .2s, opacity .2s;
+}
+
+.hm-home .sidenav__link:hover .sidenav__arrow,
+.hm-home .sidenav__link.is-active .sidenav__arrow {
+  opacity: 1;
+  transform: translateX(0);
+  color: var(--gold);
+}
+
+/* ---------- 底部下载区 ---------- */
+/* spacer 吃掉中间剩余高度，把下载区顶到侧栏底部 */
+.hm-home .sidenav__spacer {
+  flex: 1 1 20px;
+  min-height: 16px;
+}
+
+.hm-home .sidenav__foot {
+  position: relative;
+  z-index: 1;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(198, 160, 72, .25);
+}
+
+.hm-home .sidenav__cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 11px 10px 13px;
+  border-radius: 2px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 600 13px/1.3 var(--sans);
+  letter-spacing: .03em;
+  box-shadow: 0 12px 22px -14px rgba(0, 0, 0, .7);
+  transition: transform .22s var(--ease), background-color .2s;
+}
+
+.hm-home .sidenav__cta:hover {
+  transform: translateY(-2px);
+  background: #fffdf8;
+}
+
+.hm-home .sidenav__cta small {
+  font: 600 10px/1 var(--mono);
+  color: var(--red);
+  white-space: nowrap;
+}
+
+.hm-home .sidenav__cta small i {
+  font-style: normal;
+  display: inline-block;
+  margin-left: 2px;
+  transition: transform .22s;
+}
+
+.hm-home .sidenav__cta:hover small i {
+  transform: translateY(2px);
+}
+
+.hm-home .sidenav__meta {
+  margin-top: 9px;
+  font: 400 10px/1.5 var(--sans);
+  letter-spacing: .03em;
+  color: #9b8f7b;
+}
+
+.hm-home .sidenav__note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1px 8px;
+  margin-top: 11px;
+  font: 400 10.5px/1.65 var(--sans);
+  color: #b7aa93;
+}
+
+.hm-home .sidenav__note span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #d2c4ab;
+}
+
+.hm-home .sidenav__note span::before {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--red-bright);
+}
+
+/* ---------- ≤900：手机上交给产品自己的 SiteNav，侧栏退场 ---------- */
+@media (max-width: 900px) {
+  .hm-home .sidenav {
+    display: none;
+  }
+}

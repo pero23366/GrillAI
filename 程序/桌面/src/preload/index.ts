@@ -35,3 +35,13 @@ contextBridge.exposeInMainWorld('__DESKTOP_AGENT__', {
     return () => ipcRenderer.removeListener('agent:event', listener)
   },
 })
+
+// 安装入口：页面只拿得到 openTerminal(id)，拿不到剪贴板与终端
+contextBridge.exposeInMainWorld('__DESKTOP_INSTALL__', {
+  openTerminal: (id: string) => ipcRenderer.invoke('install:open-terminal', id),
+})
+
+// 选文件夹：页面只拿得到 pick(defaultPath?)，拿不到 dialog / fs
+contextBridge.exposeInMainWorld('__DESKTOP_FOLDER__', {
+  pick: (defaultPath?: string) => ipcRenderer.invoke('folder:pick', defaultPath ?? ''),
+})

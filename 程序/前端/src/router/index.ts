@@ -1,5 +1,6 @@
 import { createRouter, createWebHashHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
+import { readTestReport, readTestStage } from '@/utils/testSession'
 
 const routes: RouteRecordRaw[] = [
   {
@@ -11,6 +12,13 @@ const routes: RouteRecordRaw[] = [
     path: '/test',
     name: 'test-setup',
     component: () => import('@/views/TestSetupView.vue'),
+    beforeEnter: () => {
+      if (readTestStage() !== 'report') return true
+      const saved = readTestReport()
+      if (!saved) return true
+      // 上次已经出了报告：点“体检”回来直接回到那份报告（同报告同页）
+      return { name: 'report', params: { runId: saved.report.runId } }
+    },
   },
   {
     path: '/report/:runId',

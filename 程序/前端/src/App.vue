@@ -7,7 +7,8 @@ const isDesktop = Boolean((window as any).__IS_DESKTOP__)
 
 <template>
 
-  <div class="app-warrper">
+  <div class="app-warrper" :style="{ '--titlebar-h': isDesktop ? '32px' : '0px' }">
+
     <TitleBar v-if="isDesktop" />
     <SiteNav />
     <main class="main-content">
@@ -18,21 +19,27 @@ const isDesktop = Boolean((window as any).__IS_DESKTOP__)
 </template>
 
 <style scoped>
-body {
-  margin: 0;
-  padding: 0;
-}
 
 .app-warrper {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  padding-top: env(titlebar-area-height, 0px);
+  height: 100%;
+  overflow: hidden;
+  /* padding-top 交给 style.css 的 #app，避免双份 env() */
+}
+
+/* 顶栏、导航、页脚不参与 flex 压缩，始终留在壳里 */
+.app-warrper> :deep(header),
+.app-warrper> :deep(footer) {
+  flex: none;
 }
 
 .main-content {
   display: flex;
   flex-direction: column;
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 </style>

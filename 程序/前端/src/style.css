@@ -38,6 +38,12 @@
 
 }
 
+html,
+body,
+#app {
+  height: 100%;
+}
+
 #app {
   padding-top: env(titlebar-area-height, 0px);
 }
@@ -56,6 +62,26 @@ body {
   color: #1f2328;
   background: #fff;
 }
+
+/* 选中文字：用书里的纸面红压淡，取代系统刺眼蓝 */
+::selection {
+  background: rgba(178, 58, 46, .28);   /* --c-paper-danger #b23a2e 的淡色，在纸面上约 #deb6a9 */
+  color: inherit;                        /* 保留原文字颜色，不要变白字 */
+}
+
+/* Firefox 兼容（Electron 用 Chromium，加着无害） */
+::-moz-selection {
+  background: rgba(178, 58, 46, .28);
+  color: inherit;
+}
+
+/* 深色书壳/环衬上用浅墨色高亮，别拿红底压浅色字 */
+.bk-cover ::selection,
+.qb-page-dark ::selection {
+  background: rgba(207, 198, 180, .28);
+  color: inherit;
+}
+
 
 h1,
 h2,
@@ -77,67 +103,4 @@ img {
   导致图片底部会莫名其妙多出 3~4 像素的空白缝隙*/
   max-width: 100%;
   /*多端适配：防止图片撑破容器，超出部分自动缩小*/
-}
-
-/* ---------- 纸面排版：所有内容页共用，改这里全站跟着变 ---------- */
-.paper-title {
-  font-size: 28px;
-  font-weight: 500;
-  color: var(--c-paper-ink);
-  margin-bottom: 12px;
-}
-
-/* 中文正文 1.7 比全局的 1.6 耐读 */
-.paper-lead {
-  font-size: 16px;
-  line-height: 1.7;
-  color: var(--c-paper-mute);
-  margin-bottom: 28px;
-}
-
-.paper-text {
-  font-size: 15px;
-  line-height: 1.8;
-  color: var(--c-paper-mute);
-  margin-bottom: 20px;
-}
-
-/* 页脚性质的说明：更小、更淡，读起来像注脚而不是第二段正文 */
-.paper-note {
-  font-size: 13px;
-  line-height: 1.7;
-  color: var(--c-paper-note);
-  margin-top: 24px;
-}
-
-/* 主操作 + 次操作：首页在用，以后别处也用得上 */
-.paper-actions {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-bottom: 8px;
-}
-
-.paper-button {
-  padding: 10px 20px;
-  border: 1px solid var(--c-paper-ink);
-  background: var(--c-paper-ink);
-  color: #f6f4ef;
-  font-family: inherit;
-  /* 按钮默认不继承字体，不写会变成系统默认字 */
-  font-size: 15px;
-  cursor: pointer;
-}
-
-.paper-button:hover {
-  background: #33302a;
-  /* 比主字稍浅一档，不要用蓝色，那是品牌色不属于纸面 */
-}
-
-/* 次操作：只是一行带下划线的字，不做成按钮 */
-.paper-link {
-  font-size: 14px;
-  color: var(--c-paper-ink);
-  border-bottom: 1px solid var(--c-paper-line);
-  padding-bottom: 2px;
 }

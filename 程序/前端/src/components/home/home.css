@@ -1,0 +1,185 @@
+/* =========================================================
+   首页 · 公共底座
+   约定：所有选择器都写在 .hm-home 下面，只影响首页
+   各区块样式放同目录各自文件：sidenav.css / hero.css / journey.css / engine.css
+   ========================================================= */
+
+.hm-home {
+  /* 纸与墨 */
+  --desk: #dcd5c5;
+  --paper: #f6f4ef;
+  --ink: #1c1b19;
+  --ink-2: #54514b;
+  --ink-3: #777066;
+  --red: #b23a2e;
+  --ink-4: #9b9386;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");
+
+  /* 书封 */
+  --cover: #2b2620;
+  --cover-ink: #f3ead8;
+  --gold: #c6a048;
+
+  --serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", SimSun, serif;
+  --sans: "Noto Sans SC", "Microsoft YaHei UI", "PingFang SC", "Segoe UI", sans-serif;
+  --mono: "Cascadia Mono", Consolas, "SFMono-Regular", monospace;
+
+  --ease: cubic-bezier(.22, 1, .36, 1);
+  --side-w: 212px;
+  /* 可见区域高度：先兜底，第 7 步由 JS 写入 .main-content 的真实高度 */
+  --hm-vh: 100dvh;
+  --red-bright: #d05646;
+  --maxw: 1320px;
+  --red-2: #932d23;
+  --rule: #cfc6b4;
+  --ochre: #8a6d1f;
+  --green: #4f6b47;
+  --paper-hi: #fbf9f4;
+  --cover-mut: #b9ad98;
+
+
+
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--desk);
+  color: var(--ink);
+  font-family: var(--sans);
+  line-height: 1.6;
+}
+
+/* 只作用于首页内部的盒模型重置，不写全局 * */
+.hm-home,
+.hm-home *,
+.hm-home *::before,
+.hm-home *::after {
+  box-sizing: border-box;
+}
+
+/* :where() 优先级为 0，后面正常写类选择器就能覆盖 */
+.hm-home :where(h1, h2, h3, p, ol, ul, figure, blockquote) {
+  margin: 0;
+}
+
+.hm-home :where(ol, ul) {
+  padding: 0;
+  list-style: none;
+}
+
+.hm-home :where(button) {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.hm-home :where(a) {
+  color: inherit;
+  text-decoration: none;
+}
+
+.hm-home code {
+  font-family: var(--mono);
+  font-size: .88em;
+  padding: .06em .34em;
+  border-radius: 2px;
+  background: rgba(28, 27, 25, .065);
+}
+
+/* ---------- 壳布局：左侧书脊栏 + 右侧内容 ---------- */
+.hm-home .site-frame {
+  position: relative;
+  flex: 1 0 auto;
+  display: flex;
+  align-items: flex-start;
+}
+
+.hm-home .site-content {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---------- 通用件：主按钮 + 文字链接（首屏和后面书页共用） ---------- */
+.hm-home .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 16px/1.2 var(--sans);
+  transition: transform .25s var(--ease), box-shadow .25s, background-color .25s;
+}
+
+.hm-home .btn--lg {
+  padding: 15px 18px 15px 24px;
+}
+
+.hm-home .btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 28px -20px rgba(28, 27, 25, .78);
+}
+
+.hm-home .btn:active {
+  transform: translateY(0);
+}
+
+.hm-home .btn__meta {
+  font: 400 11px/1.3 var(--sans);
+  letter-spacing: .02em;
+  color: rgba(246, 244, 239, .62);
+  border-left: 1px solid rgba(246, 244, 239, .24);
+  padding-left: 12px;
+  white-space: nowrap;
+}
+
+.hm-home .btn__arrow {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-left: 2px;
+  background: var(--red);
+  color: #fff;
+  font-size: 13px;
+  transition: transform .25s var(--ease);
+}
+
+.hm-home .btn:hover .btn__arrow {
+  transform: translateY(2px);
+}
+
+.hm-home .link-arrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid rgba(28, 27, 25, .55);
+  font: 500 14px/1.2 var(--sans);
+  color: var(--ink);
+  transition: color .2s, border-color .2s;
+}
+
+.hm-home .link-arrow span {
+  font-size: 12px;
+  transition: transform .25s var(--ease);
+}
+
+.hm-home .link-arrow:hover {
+  color: var(--red);
+  border-color: var(--red);
+}
+
+.hm-home .link-arrow:hover span {
+  transform: translateY(2px);
+}
+
+@media (max-width: 900px) {
+  .hm-home .site-frame {
+    display: block;
+  }
+}
