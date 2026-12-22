@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useBookScroll } from '@/composables/useBookScroll'
 import './journey.css'
-import BookPage from './page/BookPage.vue'
+import BookPage from './book/BookPage.vue'
 
 const journeyEl = ref<HTMLElement | null>(null)
 const bookEl = ref<HTMLElement | null>(null)

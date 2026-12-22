@@ -8,6 +8,9 @@ import './hero.css'
 
 <template>
   <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-rules" aria-hidden="true"></div>
+    <div class="hero-watermark" aria-hidden="true">问</div>
+
     <div class="hero-inner">
       <div class="hero-copy">
         <p class="hero-kicker">质疑之书 · 使用指引</p>
