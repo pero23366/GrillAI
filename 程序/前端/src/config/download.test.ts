@@ -92,3 +92,73 @@ describe('常量', () => {
     expect(RELEASE_MANIFEST_URL).toBe(`${R2}/latest.json`)
   })
 })
+describe('备用下载链接 alternatives', () => {
+  const base = { version: '1.4.0', url: `${R2}/GrillAI-Setup-1.4.0.exe` }
+  const alt = { type: 'netdisk', url: 'https://pan.quark.cn/s/AbC123', code: 'ab12' }
+
+  it('解析夸克分享链接与提取码', () => {
+    expect(parseReleaseManifest({ ...base, alternatives: [alt] })).toEqual({
+      ...base,
+      alternatives: [alt],
+    })
+  })
+
+  it('丢弃非法备用项但不影响主清单', () => {
+    const parsed = parseReleaseManifest({
+      ...base,
+      alternatives: [
+        null,
+        'text',
+        { type: 'other', url: 'https://pan.quark.cn/s/ok' },
+        { type: 'netdisk', url: 'http://pan.quark.cn/s/ok' },
+        { type: 'netdisk', url: 'https://pan.baidu.com/s/ok' },
+        { type: 'netdisk', url: 'https://pan.quark.cn/notshare/ok' },
+        { type: 'netdisk', url: 'https://pan.quark.cn/s/' },
+      ],
+    })
+    expect(parsed).toEqual(base)
+  })
+
+  it('提取码不合法只去掉 code，保留链接', () => {
+    expect(
+      parseReleaseManifest({ ...base, alternatives: [{ ...alt, code: 'bad code!' }] }),
+    ).toEqual({ ...base, alternatives: [{ type: 'netdisk', url: alt.url }] })
+  })
+
+  it('最多保留 3 条', () => {
+    const many = Array.from({ length: 4 }, (_, i) => ({
+      type: 'netdisk',
+      url: `https://pan.quark.cn/s/L${i}`,
+    }))
+    const parsed = parseReleaseManifest({ ...base, alternatives: many })
+    expect(parsed?.alternatives?.map((a) => a.url)).toEqual([
+      'https://pan.quark.cn/s/L0',
+      'https://pan.quark.cn/s/L1',
+      'https://pan.quark.cn/s/L2',
+    ])
+  })
+
+  it('远端更新或一致时带出备用链接；旧清单或失败时不带', () => {
+    const raw = { ...base, alternatives: [alt] }
+    expect(resolveRelease('1.3.0', raw)).toEqual({
+      ...base,
+      status: 'newer',
+      alternatives: [alt],
+    })
+    expect(resolveRelease('1.4.0', raw)).toEqual({
+      ...base,
+      status: 'same',
+      alternatives: [alt],
+    })
+    expect(resolveRelease('1.5.0', raw)).toEqual({
+      version: '1.5.0',
+      url: buildDownloadUrl('1.5.0'),
+      status: 'older-manifest',
+    })
+    expect(resolveRelease('1.3.0', null)).toEqual({
+      version: '1.3.0',
+      url: buildDownloadUrl('1.3.0'),
+      status: 'unavailable',
+    })
+  })
+})

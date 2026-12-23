@@ -87,9 +87,52 @@ const mb = (statSync(installer).size / 1024 / 1024).toFixed(1)
 console.log(`\n✓ ${installer}（${mb} MB）`)
 console.log('✓ resources/server/server.mjs 存在，未发现 .NET 残留')
 
-const bucket = process.env.R2_BUCKET || '<BUCKET>'
-const r2Base = process.env.R2_PUBLIC_BASE || 'https://pub-xxx.r2.dev'
-const pages = process.env.PAGES_PROJECT || '<你的项目名>'
+const bucket = process.env.R2_BUCKET || 'grillai-dl'
+const r2Base = process.env.R2_PUBLIC_BASE || 'https://pub-006d1d0b195a48f193b6a69b98d67d23.r2.dev'
+const pages = process.env.PAGES_PROJECT || 'grillai'
+
+// 夸克网盘备用链接：发布前用环境变量传入；不传则清单不含 alternatives
+const quarkUrl = (process.env.QUARK_SHARE_URL || '').trim()
+const quarkCode = (process.env.QUARK_CODE || '').trim()
+if (quarkUrl) {
+  let share
+  try {
+    share = new URL(quarkUrl)
+  } catch {
+    fail(`QUARK_SHARE_URL 不是合法地址：${quarkUrl}`)
+  }
+  if (
+    share.protocol !== 'https:' ||
+    share.hostname !== 'pan.quark.cn' ||
+    !/^\/s\/[A-Za-z0-9_-]+\/?$/.test(share.pathname)
+  ) {
+    fail('QUARK_SHARE_URL 必须是 https://pan.quark.cn/s/<分享ID>')
+  }
+  if (quarkCode && !/^[A-Za-z0-9]{1,12}$/.test(quarkCode)) {
+    fail('QUARK_CODE 需为 1–12 位字母数字')
+  }
+}
+
+// 最新版本清单：出包时按 package.json 的 version 生成；运行时由前端读取
+const manifestPath = path.join(desktop, 'release', 'latest.json')
+const manifest = {
+  version,
+  url: `${r2Base}/releases/GrillAI-Setup-${version}.exe`,
+  ...(quarkUrl
+    ? {
+        alternatives: [
+          {
+            type: 'netdisk',
+            url: quarkUrl,
+            ...(quarkCode ? { code: quarkCode } : {}),
+          },
+        ],
+      }
+    : {}),
+}
+writeFileSync(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8')
+console.log(`✓ 已生成 ${manifestPath}`)
+if (!quarkUrl) console.warn('⚠ 未设置 QUARK_SHARE_URL，latest.json 不含网盘备用链接')
 
 console.log(`
 下一步：先手动运行解包版冒烟，通过后再执行：
@@ -111,6 +154,15 @@ console.log(`
 
   curl -sI "${r2Base}/releases/GrillAI-Setup-${version}.exe" | head -6
 
+  # 先确认安装包 200，再覆盖清单；顺序反了会指向不存在的文件
+  npx wrangler r2 object put "${bucket}/releases/latest.json" \\
+    --file "程序/桌面/release/latest.json" \\
+    --content-type application/json \\
+    --cache-control "public, max-age=60" --remote
+
+  curl -s "${r2Base}/releases/latest.json"
+
   cd 程序/前端 && npm run build:demo
   npx wrangler pages deploy dist --project-name ${pages}
 `)
+

@@ -3,6 +3,7 @@ import { computed, onMounted } from 'vue'
 import { DESKTOP_RELEASE } from '@/config/download'
 import { useReleaseStore } from '@/stores/release'
 import logoUrl from '@/assets/logo.svg'
+import qrUrl from '@/assets/download-qr.png'
 
 const release = useReleaseStore()
 
@@ -16,6 +17,10 @@ const versionLabel = computed(() =>
     ? '最新版本'
     : '当前版本',
 )
+
+// 清单成功读取且版本不旧时才有备用链接；旧版或降级时不显示
+const alternatives = computed(() => release.result.alternatives ?? [])
+
 </script>
 
 
@@ -65,6 +70,29 @@ const versionLabel = computed(() =>
           <p v-if="release.showFallbackNote" class="dl-fallback" role="status">
             暂时查不到最新版本，以上为页面内置版本。
           </p>
+          <details class="dl-slow">
+            <summary class="dl-slow__sum">下载很慢？</summary>
+            <div class="dl-slow__body">
+              <div class="dl-slow__item dl-slow__item--qr">
+                <p class="dl-slow__title">用手机下载，再传回电脑</p>
+                <p class="dl-slow__desc">
+                  如果电脑下得很慢，可以扫码（最好用相机扫码）打开下载页，在手机上下好安装包，再用「微信文件传输助手」或 USB 线传回电脑。
+                </p>
+                <img class="dl-slow__qr" :src="qrUrl" alt="扫码打开下载页" width="110" height="110" />
+              </div>
+
+              <div v-if="alternatives.length" class="dl-slow__item">
+                <p class="dl-slow__title">夸克网盘下载</p>
+                <ul class="dl-slow__alts">
+                  <li v-for="alt in alternatives" :key="alt.url">
+                    <a :href="alt.url" target="_blank" rel="noopener noreferrer">打开网盘分享</a>
+                    <span v-if="alt.code" class="dl-slow__code">提取码：<b>{{ alt.code }}</b></span>
+                  </li>
+                </ul>
+                <p class="dl-slow__desc">网盘可能需要登录或使用客户端；主按钮能下时优先用主按钮。</p>
+              </div>
+            </div>
+          </details>
 
           <div class="dl-note" role="note">
             <span class="note-mark" aria-hidden="true">!</span>
@@ -369,6 +397,113 @@ const versionLabel = computed(() =>
   font-size: 12.5px;
   line-height: 1.7;
 }
+
+/* ---------- 下载很慢？备用方式 ---------- */
+.dl-slow {
+  margin-top: clamp(14px, 2.2vh, 18px);
+  border: 1px solid #c3baa8;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.34);
+  color: var(--ink-3);
+  font-size: 12.5px;
+  line-height: 1.8;
+}
+
+.dl-slow__sum {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px;
+  color: var(--ink-2);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.dl-slow__sum::-webkit-details-marker {
+  display: none;
+}
+
+.dl-slow__sum::after {
+  content: "+";
+  color: var(--ink-4);
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.dl-slow[open] .dl-slow__sum::after {
+  content: "−";
+}
+
+.dl-slow__body {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 4px 12px 12px;
+  border-top: 1px dashed rgba(184, 175, 157, 0.7);
+}
+
+.dl-slow__item {
+  flex: 1 1 250px;
+  min-width: 0;
+}
+
+.dl-slow__title {
+  margin: 6px 0 0;
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.dl-slow__desc {
+  margin: 2px 0 0;
+  font-size: 12px;
+}
+
+.dl-slow__qr {
+  display: block;
+  width: 110px;
+  height: 110px;
+  margin-top: 8px;
+  border: 1px solid #c3baa8;
+  border-radius: 2px;
+  background: #fff;
+  image-rendering: pixelated;
+}
+
+.dl-slow__alts {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dl-slow__alts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.dl-slow__alts a {
+  color: #7a5a1e;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.dl-slow__code {
+  color: var(--ink-2);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+@media (max-width: 720px) {
+  /* 手机上扫自己屏幕没意义，只留网盘入口 */
+  .dl-slow__item--qr {
+    display: none;
+  }
+}
+
 
 .meta-dot {
   color: var(--rule-firm);
