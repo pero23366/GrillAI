@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { DESKTOP_RELEASE } from '@/config/download'
+import { useReleaseStore } from '@/stores/release'
 import logoUrl from '@/assets/logo.svg'
 import reportImg from '@/assets/report-red.png'
 import './hero.css'
+
+const release = useReleaseStore()
+
 </script>
 
 
@@ -30,9 +33,9 @@ import './hero.css'
         </p>
 
         <div class="hero-cta">
-          <a class="btn btn--lg" :href="DESKTOP_RELEASE.url" target="_blank" rel="noopener">
+         <a class="btn btn--lg" :href="release.url" target="_blank" rel="noopener">
             <span class="btn__main">下载桌面版</span>
-            <span class="btn__meta">Windows 10/11 · v{{ DESKTOP_RELEASE.version }}</span>
+            <span class="btn__meta">Windows 10/11 · v{{ release.version }}</span>
             <span class="btn__arrow" aria-hidden="true">↓</span>
           </a>
           <button class="link-arrow" type="button" data-goto="0">

@@ -1,7 +1,23 @@
 <script setup lang="ts">
+import { computed, onMounted } from 'vue'
 import { DESKTOP_RELEASE } from '@/config/download'
+import { useReleaseStore } from '@/stores/release'
 import logoUrl from '@/assets/logo.svg'
+
+const release = useReleaseStore()
+
+onMounted(() => {
+  void release.ensureLoaded()
+})
+
+// 只有真的读到远端清单（且不低于本页版本）才敢叫「最新版本」
+const versionLabel = computed(() =>
+  release.checked && (release.result.status === 'same' || release.result.status === 'newer')
+    ? '最新版本'
+    : '当前版本',
+)
 </script>
+
 
 <template>
   <div class="dl-page">
@@ -24,18 +40,12 @@ import logoUrl from '@/assets/logo.svg'
 
           <div class="dl-action">
             <!-- 有地址时是真链接，没地址时是禁用按钮：不给一个会 404 的入口 -->
-            <a
-              v-if="DESKTOP_RELEASE.ready"
-              class="dl-btn"
-              :href="DESKTOP_RELEASE.url"
-              target="_blank"
-              rel="noopener"
-            >
+            <a v-if="DESKTOP_RELEASE.ready" class="dl-btn" :href="release.url" target="_blank" rel="noopener">
               <svg class="dl-btn-icon" viewBox="0 0 20 20" width="17" height="17" aria-hidden="true">
                 <path d="M10 3v9m0 0 3.4-3.4M10 12 6.6 8.6M4 14.5v1.2c0 .7.6 1.3 1.3 1.3h9.4c.7 0 1.3-.6 1.3-1.3v-1.2"
                   fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
-              <span>下载 v{{ DESKTOP_RELEASE.version }}</span>
+              <span>下载 v{{ release.version }}</span>
             </a>
             <button v-else class="dl-btn" type="button" disabled>
               <svg class="dl-btn-icon" viewBox="0 0 20 20" width="17" height="17" aria-hidden="true">
@@ -51,6 +61,10 @@ import logoUrl from '@/assets/logo.svg'
               <span>约 100 MB</span>
             </p>
           </div>
+
+          <p v-if="release.showFallbackNote" class="dl-fallback" role="status">
+            暂时查不到最新版本，以上为页面内置版本。
+          </p>
 
           <div class="dl-note" role="note">
             <span class="note-mark" aria-hidden="true">!</span>
@@ -72,8 +86,8 @@ import logoUrl from '@/assets/logo.svg'
           </div>
 
           <div class="ticket-ver">
-            <span class="ver-label">当前版本</span>
-            <span class="ver-num">v{{ DESKTOP_RELEASE.version }}</span>
+            <span class="ver-label">{{ versionLabel }}</span>
+            <span class="ver-num">v{{ release.version }}</span>
           </div>
 
           <dl class="ticket-rows">
@@ -349,6 +363,13 @@ import logoUrl from '@/assets/logo.svg'
   white-space: nowrap;
 }
 
+.dl-fallback {
+  margin-top: 10px;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
 .meta-dot {
   color: var(--rule-firm);
 }
@@ -575,17 +596,15 @@ import logoUrl from '@/assets/logo.svg'
 .barcode {
   display: block;
   height: 24px;
-  background: repeating-linear-gradient(
-    90deg,
-    #1c1b19 0 2px,
-    transparent 2px 4px,
-    #1c1b19 4px 5px,
-    transparent 5px 8px,
-    #1c1b19 8px 11px,
-    transparent 11px 13px,
-    #1c1b19 13px 14px,
-    transparent 14px 18px
-  );
+  background: repeating-linear-gradient(90deg,
+      #1c1b19 0 2px,
+      transparent 2px 4px,
+      #1c1b19 4px 5px,
+      transparent 5px 8px,
+      #1c1b19 8px 11px,
+      transparent 11px 13px,
+      #1c1b19 13px 14px,
+      transparent 14px 18px);
   opacity: 0.72;
 }
 
@@ -671,6 +690,7 @@ import logoUrl from '@/assets/logo.svg'
     opacity: 0;
     transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -782,6 +802,7 @@ import logoUrl from '@/assets/logo.svg'
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .dl-card,
   .fact,
   .dl-btn,
@@ -792,5 +813,4 @@ import logoUrl from '@/assets/logo.svg'
     transition-duration: 0.001ms !important;
   }
 }
-
 </style>
