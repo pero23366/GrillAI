@@ -2,9 +2,12 @@
 import './pages.css'
 import logoW from '@/assets/logo-w.svg'
 import reportImg from '@/assets/report-red.png'
-import { DESKTOP_RELEASE } from '@/config/download'
+import { useReleaseStore } from '@/stores/release'
 
 defineProps<{ page: number }>()
+
+const release = useReleaseStore()
+
 </script>
 
 <template>
@@ -409,9 +412,9 @@ defineProps<{ page: number }>()
                         <span class="badge">A</span>
                         <div><b>手动 · 先查一次</b><small>下载桌面版 → 选文件夹 → 体检</small></div>
                     </div>
-                    <a class="btn btn--ink btn--sm" :href="DESKTOP_RELEASE.url" target="_blank" rel="noopener">
+                    <a class="btn btn--ink btn--sm" :href="release.url" target="_blank" rel="noopener">
                         <span>下载桌面版</span>
-                        <small>v{{ DESKTOP_RELEASE.version }} · Windows ↓</small>
+                        <small>v{{ release.version }} · Windows ↓</small>
                     </a>
                 </div>
 

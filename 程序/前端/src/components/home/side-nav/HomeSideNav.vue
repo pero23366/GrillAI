@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { DESKTOP_RELEASE } from '@/config/download'
+import { useReleaseStore } from '@/stores/release'
 import logoUrl from '@/assets/logo.svg'
 import { activeNav } from '@/composables/useBookScroll'
 import './sidenav.css'
@@ -11,6 +11,8 @@ const navItems = [
   { nav: 'work', goto: 3, name: '诘作', desc: '派活 · 收工自动查' },
   { nav: 'book', goto: 1, name: '质疑之书', desc: '10 条判据的源头' },
 ]
+
+const release = useReleaseStore()
 </script>
 
 <template>
@@ -29,16 +31,9 @@ const navItems = [
     </p>
 
     <nav class="sidenav__nav" aria-label="产品导航">
-      <button
-        v-for="item in navItems"
-        :key="item.nav"
-        type="button"
-        class="sidenav__link"
-        :class="{ 'is-active': activeNav.includes(item.nav) }"
-        :data-goto="item.goto"
-        :data-nav="item.nav"
-        :aria-current="activeNav.includes(item.nav) ? 'location' : undefined"
-      >
+      <button v-for="item in navItems" :key="item.nav" type="button" class="sidenav__link"
+        :class="{ 'is-active': activeNav.includes(item.nav) }" :data-goto="item.goto" :data-nav="item.nav"
+        :aria-current="activeNav.includes(item.nav) ? 'location' : undefined">
         <span class="sidenav__txt">
           <b>{{ item.name }}</b>
           <small>{{ item.desc }}</small>
@@ -50,14 +45,9 @@ const navItems = [
     <div class="sidenav__spacer" aria-hidden="true"></div>
 
     <div class="sidenav__foot">
-      <a
-        class="sidenav__cta"
-        :href="DESKTOP_RELEASE.url"
-        target="_blank"
-        rel="noopener"
-      >
+      <a class="sidenav__cta" :href="release.url" target="_blank" rel="noopener">
         <span>下载桌面版</span>
-        <small>v{{ DESKTOP_RELEASE.version }} <i aria-hidden="true">↓</i></small>
+        <small>v{{ release.version }} <i aria-hidden="true">↓</i></small>
       </a>
       <p class="sidenav__meta">Windows 10/11 · 约 100 MB</p>
       <p class="sidenav__note"><span>代码不出本机</span>不承诺安全，只承诺知情</p>

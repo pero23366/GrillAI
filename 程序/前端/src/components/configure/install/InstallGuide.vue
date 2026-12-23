@@ -41,21 +41,28 @@ async function copy() {
     <div v-show="open" :id="panel" class="igu-card">
       <ol>
         <li>同时按 <kbd>Win</kbd> + <kbd>R</kbd>，在「运行」里输入 <code>powershell</code>，点「确定」或按回车。</li>
-        <li>在打开的蓝色窗口里按 <kbd>Ctrl</kbd> + <kbd>V</kbd> 粘贴命令，回车；等到再次出现 <code>PS C:\...&gt;</code> 提示符。</li>
         <li>
-          输入 <code>{{ check }}</code> 回车，能看到版本号。
+          在打开的蓝色窗口里按 <kbd>Ctrl</kbd> + <kbd>V</kbd> 粘贴命令，回车。命令会自动下载并安装，可能要等一两分钟；
+          如果弹出「用户账户控制」，点「是」。等到再次出现 <code>PS C:\...&gt;</code> 提示符。
+        </li>
+
+        <li>
+          安装完成后关闭这个 PowerShell 窗口，重新打开一个（PATH 才会刷新），输入
+          <code>{{ check }}</code> 回车，能看到版本号。
           {{ after ?? '回到这一页点「重新检测」，状态会从「未安装」变成「已安装」。' }}
           <br />
           如果状态没变，先完全退出并重新打开诘问——它用的是启动时的 PATH。
         </li>
 
+
       </ol>
       <p v-if="note" class="igu-note">{{ note }}</p>
       <p class="igu-note">
-        如果提示 <code>winget</code> 不是内部或外部命令，说明系统没有应用安装程序，改用官网安装包；
+        如果命令红字提示「下载失败」，或被安全软件/公司策略拦截，改用对应工具的官网安装包；
         如果报「因为在此系统上禁止运行脚本」，先运行
         <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code> 再重试。
       </p>
+
     </div>
   </div>
 </template>

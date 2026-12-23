@@ -294,7 +294,7 @@ function dirText() {
       <dl>
         <div>
           <dt>命令</dt>
-          <dd><code>npm install -g @tencent-ai/codebuddy-code</code></dd>
+          <dd><code>npm install -g @tencent-ai/codebuddy-code --registry=https://registry.npmmirror.com</code></dd>
         </div>
         <div>
           <dt>目录</dt>

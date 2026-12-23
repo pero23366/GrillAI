@@ -705,12 +705,13 @@
 .igu-cmd {
     flex: 1;
     min-width: 0;
-    overflow-x: auto;
-    white-space: nowrap;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     font-family: var(--mono);
     font-size: 12.5px;
     color: #33302a;
 }
+
 
 .igu-copy {
     flex: none;

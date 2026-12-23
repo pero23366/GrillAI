@@ -5,11 +5,16 @@ import { clipboard } from 'electron'
 
 export type InstallId = 'git' | 'npm' | 'codebuddy'
 
+const GIT_INSTALL = `$u='https://registry.npmmirror.com/-/binary/git-for-windows/v2.56.1.windows.2/Git-2.56.1.2-64-bit.exe'; $f=Join-Path $env:TEMP 'Git-2.56.1.2-64-bit.exe'; curl.exe -fsSL -o "$f" $u; if ($LASTEXITCODE -eq 0) { Start-Process $f -ArgumentList '/VERYSILENT','/NORESTART','/NOCANCEL','/SP-' -Verb RunAs -Wait } else { Write-Host '下载失败，请检查网络后重试' -ForegroundColor Red }`
+
+const NPM_INSTALL = `$u='https://registry.npmmirror.com/-/binary/node/v22.20.0/node-v22.20.0-x64.msi'; $f=Join-Path $env:TEMP 'node-v22.20.0-x64.msi'; curl.exe -fsSL -o "$f" $u; if ($LASTEXITCODE -eq 0) { Start-Process msiexec.exe -ArgumentList ('/i "' + $f + '" /qn /norestart') -Verb RunAs -Wait } else { Write-Host '下载失败，请检查网络后重试' -ForegroundColor Red }`
+
+
 // 命令固定在主进程里；页面只能传 id，不能传命令字符串
 const COMMANDS: Record<InstallId, string> = {
-  git: 'winget install --id Git.Git -e --accept-source-agreements --accept-package-agreements',
-  npm: 'winget install --id OpenJS.NodeJS.22 -e --accept-source-agreements --accept-package-agreements',
-  codebuddy: 'npm install -g @tencent-ai/codebuddy-code',
+  git: GIT_INSTALL,
+  npm: NPM_INSTALL,
+  codebuddy: 'Set-ExecutionPolicy Bypass -Scope Process -Force; if ($?) { npm install -g @tencent-ai/codebuddy-code --registry=https://registry.npmmirror.com }',
 }
 
 function isInstallId(v: unknown): v is InstallId {
