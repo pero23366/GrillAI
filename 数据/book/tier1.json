@@ -11,7 +11,7 @@
     "verdict": {
       "type": "regex",
       "spec": "(sk-[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----)",
-      "scope": "src/**/*.{ts,tsx,js,jsx,vue}",
+      "scope": "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,vue,svelte,astro,html,htm,css,scss,sass,less,py,json,jsonc,yml,yaml,toml,ini,properties,conf}",
       "passOn": "no-match"
     },
     "tools": [],
@@ -70,7 +70,7 @@
     "verdict": {
       "type": "regex",
       "spec": "v-html\\s*=",
-      "scope": "src/**/*.vue",
+      "scope": "**/*.vue",
       "passOn": "no-match"
     },
     "tools": [],
@@ -89,7 +89,7 @@
       "type": "regex",
       "spec": "\\.setItem\\([^)]*(token|jwt|secret|passw|auth|credential)",
       "flags": "i",
-      "scope": "src/**/*.{ts,tsx,js,jsx,vue}",
+      "scope": "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,vue,svelte,astro,html,htm}",
       "passOn": "no-match"
     },
     "tools": [],
@@ -107,7 +107,7 @@
     "verdict": {
       "type": "regex",
       "spec": "http://(?!localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0|www\\.w3\\.org|schemas\\.)[A-Za-z0-9]",
-      "scope": "src/**/*.{ts,tsx,js,jsx,vue,json}",
+      "scope": "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,vue,svelte,astro,html,htm,css,scss,sass,less,py}",
       "passOn": "no-match"
     },
     "tools": [],
@@ -126,7 +126,7 @@
       "type": "regex",
       "spec": "(role\\s*===?\\s*['\\x22]admin|isAdmin|permissions?\\.includes)",
       "flags": "i",
-      "scope": "src/**/*.{ts,tsx,js,jsx,vue}",
+      "scope": "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,vue,svelte,astro,html,htm}",
       "passOn": "no-match"
     },
     "tools": [],
@@ -145,7 +145,7 @@
       "type": "regex",
       "spec": "console\\.(log|info|debug|warn)\\([^)]*(token|password|passwd|secret|session|credential)",
       "flags": "i",
-      "scope": "src/**/*.{ts,tsx,js,jsx,vue}",
+      "scope": "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,vue,svelte,astro,html,htm}",
       "passOn": "no-match"
     },
     "tools": [],
@@ -164,7 +164,7 @@
       "type": "regex",
       "spec": "^\\s*VITE_[A-Z0-9_]*(SECRET|TOKEN|PASSWORD|PRIVATE)",
       "flags": "im",
-      "scope": ".env*",
+      "scope": "**/.env*",
       "passOn": "no-match"
     },
     "tools": [],
@@ -182,7 +182,7 @@
     "verdict": {
       "type": "regex",
       "spec": "\\b(eval|new\\s+Function)\\s*\\(",
-      "scope": "src/**/*.{ts,tsx,js,jsx,vue}",
+      "scope": "**/*.{ts,tsx,mts,cts,js,jsx,mjs,cjs,vue,svelte,astro,html,htm,py}",
       "passOn": "no-match"
     },
     "tools": [],
