@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { adaptLine } from './adapt'
+import { adaptLine,isAuthError  } from './adapt'
 
 // 样本取自 D:\tmp\redtest\out.jsonl，字段名原样保留，只删掉了无关的大字段
 const init = JSON.stringify({
@@ -85,5 +85,29 @@ describe('adaptLine', () => {
     expect(v.length).toBe(600)  // 2000 个汉字，每个汉字占 2 个 JS 字符
     expect(v.endsWith('…')).toBe(true)
   })
+
+  const authResult = JSON.stringify({
+  type: 'result',
+  subtype: 'error_during_execution',
+  is_error: true,
+  errors: ['401 Authentication required. Please use /login command to sign in to your account'],
+  errors_info: [{ status: 401, code: 401, category: 'auth' }],
+})
+
+it('401 显示登录失效，而不是 error_during_execution', () => {
+  expect(isAuthError(authResult)).toBe(true)
+  const [line] = adaptLine(authResult)
+  expect(line.tone).toBe('need')
+  const text = line.parts.map(p => p.v).join('')
+  expect(text).toContain('登录失效')
+  expect(text).not.toContain('error_during_execution')
+})
+
+it('普通失败仍显示 subtype，并附上 errors[0]', () => {
+  const raw = JSON.stringify({ type: 'result', subtype: 'error_max_turns', is_error: true, errors: ['hit max turns'] })
+  expect(isAuthError(raw)).toBe(false)
+  expect(adaptLine(raw)[0].parts.map(p => p.v).join('')).toContain('hit max turns')
+})
+
 
 })

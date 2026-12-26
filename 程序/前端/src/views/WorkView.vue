@@ -18,6 +18,8 @@ import { useRouter } from 'vue-router'
 import { writeProject } from '@/utils/projectPath'
 import { hasFolderBridge, pickFolder } from '@/api/folder'
 import { DEMO } from '@/mock/work/script'
+import { hasInstallBridge, pasteInstall } from '@/api/install'
+
 
 const beforeView = ref<ReportView | null>(null)
 const router = useRouter()
@@ -81,10 +83,16 @@ async function loadAutoCheckSummary() {
   }
 }
 
+const canOpenAuth = hasInstallBridge()
+
+async function openAuthTerminal() {
+  const res = await pasteInstall('codebuddy-auth')
+  if (!res.ok) formError.value = res.message || '无法打开 PowerShell'
+}
 
 const {
-  draft, status, steps, folio, say: sayBase, note: noteBase, session, lines, exitLabel, clockText,
-  editable, formError, hookSetupRequired, reportLabel, hasSnapshot,
+   draft, status, steps, folio, say: sayBase, note: noteBase, session, lines, exitLabel, clockText,
+  editable, formError, hookSetupRequired, cliMissing, authRequired, reportLabel, hasSnapshot,
   start, stop, again, openReport, back,
 } = useWorkSession()
 
@@ -236,10 +244,11 @@ function onPick(key: (typeof WORK_STEPS)[number]['key']) {
         <WorkPaper v-if="status !== 'report'" :status="status" :session-id="session.sessionId" v-model:task="draft.task"
           v-model:path="draft.projectPath" :started-at="session.startedAt" :editable="editable" :lines="lines"
           :form-error="formError" :report-label="reportLabel" :note="note" :summary="summary"
+          :auth-required="authRequired" :can-open-auth="canOpenAuth" @open-auth="openAuthTerminal"
           :auto-check-count="autoCheckCount" :auto-check-loading="autoCheckLoading" :auto-check-error="autoCheckError"
-          :hook-setup-required="hookSetupRequired" :can-pick="canPick" :demo="!desktop" :demo-path="DEMO.projectPath"
-          @pick="chooseFolder" @demo-start="startDemo" @setup-hook="goHookSetup" @start="start" @stop="stop"
-          @again="again" @report="openReport" />
+          :hook-setup-required="hookSetupRequired" :cli-missing="cliMissing" :can-pick="canPick" :demo="!desktop"
+          :demo-path="DEMO.projectPath" @pick="chooseFolder" @demo-start="startDemo" @setup-hook="goHookSetup"
+          @start="start" @stop="stop" @again="again" @report="openReport" />
 
         <WorkReport v-else-if="beforeView" :before="beforeView" :after="afterView" :comparison="comparison"
           @back="back" />

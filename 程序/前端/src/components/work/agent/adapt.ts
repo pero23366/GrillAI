@@ -20,7 +20,7 @@ function toolLine(name: string, input: any): AgentLine {
         case 'Grep':
             return { mark: '·', parts: [{ v: '搜索 ' }, { mono: true, v: clip(String(input?.pattern ?? ''), LEN.arg) }] }
         case 'Glob':
-            return { mark: '·', parts: [{ v: '列出 ' }, { mono: true, v: clip(String(input?.pattern ?? ''), LEN.arg ) }] }
+            return { mark: '·', parts: [{ v: '列出 ' }, { mono: true, v: clip(String(input?.pattern ?? ''), LEN.arg) }] }
         case 'Edit':
         case 'Write':
             return { mark: '·', parts: [{ mono: true, v: clip(String(input?.file_path ?? ''), LEN.path) }, { v: ' 写入' }] }
@@ -30,6 +30,21 @@ function toolLine(name: string, input: any): AgentLine {
             // 没见过的工具不隐藏：显示名字，用户至少知道它动过手
             return { mark: '·', parts: [{ v: clip(name, LEN.arg) }] }
     }
+}
+
+// 401 / 登录态失效：result 的 errors_info 或 errors 里带认证失败
+function isAuthFailureField(o: any): boolean {
+    const info = Array.isArray(o.errors_info) ? o.errors_info : []
+    if (info.some((e: any) => e?.status === 401 || e?.category === 'auth')) return true
+    const errors = Array.isArray(o.errors) ? o.errors : []
+    return errors.some((e: unknown) => typeof e === 'string' && /401|authentication required|\/login/i.test(e))
+}
+
+/** 供状态层判断：这一行 raw stdout 是不是认证失败结果 */
+export function isAuthError(raw: string): boolean {
+    let o: any
+    try { o = JSON.parse(raw) } catch { return false }
+    return !!o && o.type === 'result' && !(o.subtype === 'success' && o.is_error !== true) && isAuthFailureField(o)
 }
 
 
@@ -57,7 +72,7 @@ export function adaptLine(raw: string): AgentLine[] {
             if (c?.type === 'tool_use') {
                 out.push(toolLine(String(c.name ?? '工具'), c.input))
             } else if (c?.type === 'text' && typeof c.text === 'string' && c.text.trim()) {
-                out.push({ mark: '›', parts: [{ v: clip(oneLine(c.text),LEN.text) }] })
+                out.push({ mark: '›', parts: [{ v: clip(oneLine(c.text), LEN.text) }] })
             }
             // thinking 不显示：它是过程，不是账目，而且可能会欺骗用户
         }
@@ -67,13 +82,34 @@ export function adaptLine(raw: string): AgentLine[] {
     if (o.type === 'result') {
         const ok = o.subtype === 'success' && o.is_error !== true
         const secs = typeof o.duration_ms === 'number' ? (o.duration_ms / 1000).toFixed(1) + 's' : undefined
+        if (ok) {
+            return [{
+                mark: '✓',
+                parts: [{ v: '收工 · 轮次 ' }, { mono: true, v: String(o.num_turns ?? '?') }],
+                note: secs,
+                tone: 'ok',
+            }]
+        }
+        if (isAuthFailureField(o)) {
+            return [{
+                mark: '!',
+                parts: [{ v: '登录失效 · ' }, { mono: true, v: '401' }, { v: ' · 需要重新登录' }],
+                note: secs,
+                tone: 'need',
+            }]
+        }
+        const first = Array.isArray(o.errors) && typeof o.errors[0] === 'string'
+            ? oneLine(clip(o.errors[0], LEN.text))
+            : ''
         return [{
-            mark: ok ? '✓' : '!',
-            parts: ok
-                ? [{ v: '收工 · 轮次 ' }, { mono: true, v: String(o.num_turns ?? '?') }]
-                : [{ v: '没收成 · ' }, { mono: true, v: clip(String(o.subtype ?? 'error'), LEN.arg) }],
+            mark: '!',
+            parts: [
+                { v: '没收成 · ' },
+                { mono: true, v: clip(String(o.subtype ?? 'error'), LEN.arg) },
+                ...(first ? [{ v: ' · ' }, { v: first }] : []),
+            ],
             note: secs,
-            tone: ok ? 'ok' : 'need',
+            tone: 'need',
         }]
     }
     return []   // tool_result / usage_update / 其它：不进账

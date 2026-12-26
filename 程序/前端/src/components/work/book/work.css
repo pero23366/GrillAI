@@ -231,6 +231,34 @@
     filter: drop-shadow(0 16px 20px rgba(0, 0, 0, .42));
 }
 
+/* 401 登录态失效处理指引 */
+.wk-auth-guide {
+    margin-top: 10px;
+    padding: 9px 11px;
+    border-left: 2px solid var(--red);
+    background: rgba(178, 58, 46, .055);
+    font-size: 12px;
+    line-height: 1.75;
+    color: var(--ink-2);
+}
+
+.wk-auth-title {
+    margin: 0 0 3px;
+    color: var(--red);
+    font-weight: 600;
+}
+
+.wk-auth-steps {
+    margin: 0 0 6px;
+    padding-left: 18px;
+}
+
+.wk-auth-steps code {
+    font-family: var(--mono);
+    font-size: 11px;
+}
+
+
 /* 放不下一整只桌宠（232 高 + 气泡约 70～90）时：只留对话框 */
 @container wk-petzone (max-height: 180px) {
     .wk-pet {

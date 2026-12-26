@@ -5,7 +5,7 @@ import { fetchDoctor } from '@/api/doctor'
 import { planHook } from '@/api/hook'
 import { checkProjectPath, readProject, writeProject } from '@/utils/projectPath'
 import InstallGuide from '@/components/configure/install/InstallGuide.vue'
-import { CODEBUDDY } from '@/utils/installCommands'
+import { CODEBUDDY, CODEBUDDY_AUTH } from '@/utils/installCommands'
 import { hasInstallBridge, pasteInstall } from '@/api/install'
 import { hasFolderBridge, pickFolder } from '@/api/folder'
 
@@ -180,6 +180,18 @@ async function pasteCli() {
   cliPasteBusy.value = false
   cliPasteState.value = res
 }
+// 首次注册 / 重新登录：复制 codebuddy 并打开 PowerShell，由用户自己按 Ctrl+V 回车
+const authPasteBusy = ref(false)
+const authPasteState = ref<{ ok: boolean; message?: string } | null>(null)
+
+async function pasteAuth() {
+  if (authPasteBusy.value) return
+  authPasteBusy.value = true
+  authPasteState.value = null
+  const res = await pasteInstall('codebuddy-auth')
+  authPasteBusy.value = false
+  authPasteState.value = res
+}
 
 
 
@@ -240,7 +252,42 @@ async function pasteCli() {
     <p v-else-if="canPaste && cliPasteState && !cliPasteState.ok" class="cfg-paste-error" role="alert">
       {{ cliPasteState.message || '无法打开 PowerShell，请复制上面的命令手动执行。' }}
     </p>
+    <h2>第一次使用：注册一次</h2>
+    <p>
+      装好 CodeBuddy CLI 后，第一次在诘作里用之前要先注册一次。
+      桌面版点下面的按钮会复制命令并打开 PowerShell；网页版请自己在命令行里输入
+      <code>{{ CODEBUDDY_AUTH.command }}</code>。
+    </p>
 
+    <div class="cfg-install-row">
+      <button v-if="canPaste" class="cfg-btn" type="button" :disabled="authPasteBusy" @click="pasteAuth">
+        {{ authPasteBusy ? '正在打开 PowerShell…' : '打开命令行做首次注册' }}
+      </button>
+    </div>
+
+    <ol class="cfg-steps">
+      <li>
+        在打开的 PowerShell 里按 <kbd>Ctrl</kbd> + <kbd>V</kbd> 粘贴
+        <code>{{ CODEBUDDY_AUTH.command }}</code>，回车启动。
+      </li>
+      <li>
+        按界面提示用 <kbd>↑</kbd> <kbd>↓</kbd> 选择：先选 <b>3.Trust folder and all subdirectories.（信任该文件夹及其子文件夹）</b>，
+        再选 <b>Log in Via Chinese site.（中国站）</b>。/model可以换模型（模型用默认的也行）
+      </li>
+      <li>
+        按提示完成登录（浏览器打开或手机扫码）。完成后回到诘作页重新点「开始」。
+      </li>
+    </ol>
+
+    <p v-if="canPaste && authPasteState?.ok" class="cfg-paste-guide">
+      已复制命令并打开 PowerShell：<br />
+      1. 确认弹出小黑屏左上角有“Windows PowerShell”的字样。<br />
+      2. 点击窗口，按 Ctrl+V 粘贴后回车。<br />
+      3. 完成后回到诘作页重新点「开始」。
+    </p>
+    <p v-else-if="canPaste && authPasteState && !authPasteState.ok" class="cfg-paste-error" role="alert">
+      {{ authPasteState.message || '无法打开 PowerShell，请手动打开命令行执行 codebuddy。' }}
+    </p>
     <h2>先选项目</h2>
     <p>
       hook 是写进项目里的，所以得先知道是哪个项目。

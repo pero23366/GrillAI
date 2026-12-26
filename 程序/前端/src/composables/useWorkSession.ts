@@ -3,7 +3,7 @@ import type { AgentLine, WorkSession, WorkStatus } from '@/types/work'
 import { DEMO, buildScript, playScript } from '@/mock/work/script'
 import { FOLIO, NOTE, SAY, SAY_ERROR, stepStates } from '@/mock/work/work'
 import { startAgent, stopAgent, onAgentEvent, hasAgent, type AgentEvent } from '@/api/agent'
-import { adaptLine } from '@/components/work/agent/adapt'
+import { adaptLine, isAuthError } from '@/components/work/agent/adapt'
 import { checkProjectPath, readProject } from '@/utils/projectPath'
 import { checkWorkTask } from '@/utils/workTask'
 import { planHook } from '@/api/hook'
@@ -144,7 +144,10 @@ export function useWorkSession() {
 
     // 页眉右上那串时间。空白页不显示 00:00，那会像"已经在跑"
     const clockText = computed(() => (status.value === 'idle' ? '--:--' : fmt(elapsed.value)))
-
+    // 点「开始」时找不到 CodeBuddy CLI（未安装 / 没配好），页面据此给配置页入口
+    const cliMissing = ref(false)
+    // 本轮 CLI 返回过 401 / 登录态失效；页面据此显示处理步骤
+    const authRequired = ref(false)
     // 收工条上那颗按钮：出过一次就变成"翻到 05"
     const reportLabel = computed(() => (reportReady.value ? '翻到 05' : '出体检报告'))
 
@@ -224,9 +227,10 @@ export function useWorkSession() {
 
     async function start() {
         if (status.value === 'running' || checkingStart) return
-
+        authRequired.value = false
         formError.value = null
         hookSetupRequired.value = false
+        cliMissing.value = false
         // 和体检页同一套：先校验，不合法就不进 running。
         // 前端只判"形状"：空值、像不像盘符、非法字符、长度。
         // 存在性不在这里判——浏览器没有 fs，那是桌面版主进程的事
@@ -297,6 +301,7 @@ export function useWorkSession() {
             stopTimers()
             status.value = 'idle'
             formError.value = res.message
+            cliMissing.value = res.message.includes('CodeBuddy CLI')
             return
         }
         sessionId.value = res.sessionId
@@ -390,6 +395,8 @@ export function useWorkSession() {
         if (!liveId.value || e.sessionId !== liveId.value) return
 
         if (e.type === 'stdout') {
+            if (isAuthError(e.line)) authRequired.value = true
+
             // "建立"行已在 start() 立即写入，CLI 的 system/init 不再重复印
             if (isInitLine(e.line)) return
             for (const line of adaptLine(e.line)) lines.value.push(line)
@@ -418,6 +425,6 @@ export function useWorkSession() {
     return {
         exitCode, draft, status, session, lines, elapsed, reportReady, formError,
         steps, folio, say, note, editable, exitLabel, clockText, reportLabel,
-        start, stop, again, openReport, back, dispose, hookSetupRequired, hasSnapshot
+        start, stop, again, openReport, back, dispose, hookSetupRequired, hasSnapshot, cliMissing,authRequired
     }
 }
