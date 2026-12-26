@@ -20,9 +20,12 @@ const props = defineProps<{
   autoCheckLoading: boolean
   autoCheckError: string | null
   hookSetupRequired: boolean
+  cliMissing: boolean
   canPick: boolean
   demo?: boolean        // 网页演示模式才显示示例路径
   demoPath?: string     // 示例路径文本，由 WorkView 传进来
+  authRequired: boolean
+  canOpenAuth: boolean
 }>()
 
 const emit = defineEmits<{
@@ -35,6 +38,7 @@ const emit = defineEmits<{
   (e: 'report'): void
   (e: 'pick'): void
   (e: 'demoStart'): void
+  (e: 'openAuth'): void
 }>()
 
 const logEl = ref<HTMLElement | null>(null)
@@ -82,7 +86,7 @@ function onEnter(e: KeyboardEvent) {
     <p v-if="demo && editable" class="wk-demo">
       示例路径：
       <button type="button" class="wk-demo-link" title="点击用演示路径和任务直接开始" @click="emit('demoStart')">{{ demoPath
-        }}</button>
+      }}</button>
       · 点击直接开始
     </p>
 
@@ -112,7 +116,11 @@ function onEnter(e: KeyboardEvent) {
 
 
     <p v-if="formError" class="wk-err">{{ formError }}</p>
-
+    <div v-if="cliMissing" class="wk-hook-setup-row">
+      <RouterLink class="wk-link wk-hook-setup" to="/configure/agent">
+        去配置页安装并注册 CodeBuddy CLI →
+      </RouterLink>
+    </div>
     <div v-if="hookSetupRequired" class="wk-hook-setup-row">
       <button class="wk-link wk-hook-setup" type="button" @click="emit('setupHook')">
         去配置页安装收工 Hook →
@@ -162,6 +170,25 @@ function onEnter(e: KeyboardEvent) {
         <span class="n">{{ l.note }}</span>
       </p>
     </div>
+    <section v-if="authRequired" class="wk-auth-guide" role="status">
+      <p class="wk-auth-title">登录失效（401）· 按下面顺序处理</p>
+      <ol class="wk-auth-steps">
+        <li>
+          先检测并关掉<strong>其他电脑</strong>上同时占线的 CodeBuddy / WorkBuddy（包括托盘和后台进程）；
+          这台电脑上的 CodeBuddy、WorkBuddy 可以一起开，不用关。
+        </li>
+        <li>
+          在命令行里先输入 <code>/logout</code>，再输入 <code>/login</code>。<code>/logout</code>后可能自动登入一次，不要点免扫码的「上次登录」；
+          点界面下面的「用其他账号登录 / 其他登录方式」，再用手机扫码；也可以自动登录后再手动输入一次 <code>/login</code>
+        </li>
+        <li>
+          扫码成功后回到这一页重新点「开始」。还不行就再试一遍。
+        </li>
+      </ol>
+      <button v-if="canOpenAuth" type="button" class="wk-link" @click="emit('openAuth')">
+        打开命令行重新登录
+      </button>
+    </section>
 
     <div class="wk-strip">
       <div>

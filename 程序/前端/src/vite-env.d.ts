@@ -22,7 +22,7 @@ declare module '*.vue' {
 interface Window {
   /** 桌面版才有：复制安装命令并打开 PowerShell；网页版是 undefined */
   __DESKTOP_INSTALL__?: {
-    openTerminal: (id: 'git' | 'npm' | 'codebuddy') => Promise<{ ok: boolean; message?: string }>
+    openTerminal: (id: 'git' | 'npm' | 'codebuddy'| 'codebuddy-auth') => Promise<{ ok: boolean; message?: string }>
   }
   /** 桌面版才有：打开系统选文件夹对话框，取消或失败返回 null */
   __DESKTOP_FOLDER__?: {

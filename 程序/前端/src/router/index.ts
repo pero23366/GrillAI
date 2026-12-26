@@ -8,6 +8,8 @@ const loadConfigure = () => import('@/views/ConfigureView.vue')
 const loadWork = () => import('@/views/WorkView.vue')
 const loadBook = () => import('@/views/BookView.vue')
 const loadDownload = () => import('@/views/DownloadView.vue')
+const loadAbout = () => import('@/views/AboutView.vue')
+const loadContact = () => import('@/views/ContactView.vue')
 
 
 const routes: RouteRecordRaw[] = [
@@ -36,7 +38,7 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/configure/:tab?',
     name: 'configure',
-    component:loadConfigure,
+    component: loadConfigure,
   },
   {
     path: '/work',
@@ -52,6 +54,16 @@ const routes: RouteRecordRaw[] = [
     path: '/download',
     name: 'download',
     component: loadDownload,
+  },
+  {
+    path: '/about',
+    name: 'about',
+    component: loadAbout,
+  },
+  {
+    path: '/contact',
+    name: 'contact',
+    component: loadContact,
   },
   {
     path: '/:pathMatch(.*)*',
@@ -78,6 +90,6 @@ export function prefetchViews() {
     loadBook,
     loadDownload,
   ]) {
-    void load().catch(() => {})
+    void load().catch(() => { })
   }
 }
