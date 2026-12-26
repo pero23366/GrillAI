@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref, onMounted, watch } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRoute } from 'vue-router'
 import { applyHook, planHook, removeHook } from '@/api/hook'
 import { readProject } from '@/utils/projectPath'
 import type { HookPlan } from '@/types/hook'
@@ -9,7 +9,6 @@ import type { HookPlan } from '@/types/hook'
 
 
 const route = useRoute()
-const router = useRouter()
 
 // 目标项目来自 04 页存进 sessionStorage 的值。
 // 切章是 v-if 重新挂载，所以这里读一次就是最新的，不需要监听变化
@@ -20,30 +19,13 @@ const plan = ref<HookPlan | null>(null)
 const loading = ref(false)
 const error = ref('')
 
-const planCopied = ref(false)
-const planCopyFailed = ref(false)
-
-async function copyPlan() {
-  if (!plan.value) return
-  try {
-    await navigator.clipboard.writeText(plan.value.after)
-    planCopied.value = true
-    planCopyFailed.value = false
-    setTimeout(() => { planCopied.value = false }, 1600)
-  } catch {
-    planCopied.value = false
-    planCopyFailed.value = true   // 不假装成功
-  }
-}
-
 async function showPlan() {
   if (!projectPath.value) return
 
   loading.value = true
   error.value = ''
   plan.value = null          // 先把上一次的结果清掉，避免旧 diff 配新路径
-  planCopied.value = false
-  planCopyFailed.value = false
+
   try {
     plan.value = await planHook(projectPath.value)
   } catch (e) {
@@ -160,29 +142,11 @@ async function doRemove() {
     </p>
 
 
-    <h2 id="configMethod">两种装法</h2>
-    <div class="cfg-tbl">
-      <div class="tr hd">
-        <div class="th"></div>
-        <div class="cell">一键装（推荐）</div>
-        <div class="cell">手动复制</div>
-      </div>
-      <div class="tr">
-        <div class="th">你要做什么</div>
-        <div class="cell">选一个项目文件夹</div>
-        <div class="cell">把「改完之后」的内容复制走，粘进 CodeBuddy</div>
-      </div>
-      <div class="tr">
-        <div class="th">你会看到</div>
-        <div class="cell">改之前 / 改完之后对照，你点确认才写</div>
-        <div class="cell">自己粘，这一页不替你写</div>
-      </div>
-      <div class="tr">
-        <div class="th">从哪开始</div>
-        <a class="jump" href="#" @click.prevent="router.push({ hash: '#inject' })">↓ 跳到下面动手（推荐）</a>
-        <div class="cell"><a class="jump" href="#" @click.prevent="router.push({ hash: '#manual' })">↓ 看手动步骤</a></div>
-      </div>
-    </div>
+    <p class="cfg-footnote">
+      这一页只做一件事：把收工检查的入口装进项目。
+      哪些判据参与、收工时机怎么定，在质疑之书里选。
+    </p>
+
 
 
     <h2>要注入的内容</h2>
@@ -192,18 +156,8 @@ async function doRemove() {
       它会合并进你原有的配置，原有 hook 一条不动。
     </p>
     <p class="cfg-footnote">
-      这里不再放模板：安装路径和你已有的 hooks 都要参与合并。
-      点下面的「先看要改什么」，在「改完之后」那一栏复制真实结果。
+      点下面的「先看要改什么」会先展示改动，确认之后才写入。
     </p>
-
-
-    <h2 id="manual">手动怎么粘</h2>
-    <ol class="cfg-steps">
-      <li><b>点「先看要改什么」</b>，在「改完之后」那一栏点「复制」。</li>
-      <li>打开<b>诘作</b>页，点桌宠旁边的输入栏。</li>
-      <li>粘贴，然后选项目文件夹。</li>
-      <li>它会先显示改动，你确认之后才写。</li>
-    </ol>
 
     <h2>这一步会动什么</h2>
     <div class="cfg-mv">
@@ -303,12 +257,7 @@ async function doRemove() {
 
 
           <div class="col">
-            <div class="k">
-              改完之后
-              <button class="copy-plan" type="button" title="复制合并后的完整 JSON" @click="copyPlan">
-                {{ planCopied ? '已复制' : planCopyFailed ? '复制失败' : '复制' }}
-              </button>
-            </div>
+            <div class="k">改完之后</div>
             <pre>{{ plan.after }}</pre>
           </div>
         </div>
@@ -319,21 +268,11 @@ async function doRemove() {
     </template>
 
 
-    <h2>删除</h2>
-    <p>两种删除，作用不同：</p>
-    <dl class="cfg-list">
-      <div>
-        <dt>只删 hook入口</dt>
-        <dd>
-          把项目的启动入口拿掉，收工不再自动跑。
-          书里的判据和 Hook 选择还在，手动体检也照常可用；以后重新装回 Hook 即可恢复。
-        </dd>
-      </div>
-      <div>
-        <dt>去书里关判据</dt>
-        <dd>连手动扫也不再问这一条。等于承认这件事你不想知道。</dd>
-      </div>
-    </dl>
+    <h2>移除</h2>
+    <p>
+      这一页的「移除」只把项目的收工入口拿掉，收工不再自动跑。
+      书里的判据和 Hook 选择还在，手动体检照常可用；以后重新装回即可恢复。
+    </p>
 
     <p class="cfg-footnote">
       建议先只删 hook，观察一周再决定要不要去书里关判据 ——
