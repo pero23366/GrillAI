@@ -7,6 +7,7 @@ import { checkProjectPath, readProject, writeProject } from '@/utils/projectPath
 import InstallGuide from '@/components/configure/install/InstallGuide.vue'
 import { CODEBUDDY } from '@/utils/installCommands'
 import { hasInstallBridge, pasteInstall } from '@/api/install'
+import { hasFolderBridge, pickFolder } from '@/api/folder'
 
 const saveError = ref('')
 
@@ -108,6 +109,23 @@ function saveProject() {
   check()
 }
 
+const canPick = hasFolderBridge()
+const pickingFolder = ref(false)
+
+async function chooseFolder() {
+  if (pickingFolder.value) return
+  pickingFolder.value = true
+  try {
+    const picked = await pickFolder(projectInput.value || undefined)
+    if (!picked) return              // 取消 / 无桥 / 失败：保留原输入
+    projectInput.value = picked
+    saveProject()                    // 选中即校验、保存、重新检测
+  } finally {
+    pickingFolder.value = false
+  }
+}
+
+
 function clearProject() {
   projectInput.value = ''
   projectPath.value = ''
@@ -154,14 +172,14 @@ function dirText() {
   if (!projectPath.value) return '未选项目'
   return dir.value === 'ok' ? '已就绪' : dir.value === 'missing' ? '将由 05 页创建' : '未检测'
 }
-  async function pasteCli() {
-    if (!prereqReady.value || cliPasteBusy.value || cli.value === 'ok') return
-    cliPasteBusy.value = true
-    cliPasteState.value = null
-    const res = await pasteInstall('codebuddy')
-    cliPasteBusy.value = false
-    cliPasteState.value = res
-  }
+async function pasteCli() {
+  if (!prereqReady.value || cliPasteBusy.value || cli.value === 'ok') return
+  cliPasteBusy.value = true
+  cliPasteState.value = null
+  const res = await pasteInstall('codebuddy')
+  cliPasteBusy.value = false
+  cliPasteState.value = res
+}
 
 
 
@@ -229,9 +247,14 @@ function dirText() {
       这里选的路径，05 页会接着用，不用再填一次。
     </p>
 
+
+
     <div class="cfg-pick">
       <input v-model="projectInput" class="cfg-pick-in" type="text" aria-label="项目路径" placeholder="D:\你的项目"
         spellcheck="false" @input="saveError = ''" @keyup.enter="saveProject" />
+      <button v-if="canPick" class="cfg-btn ghost" type="button" :disabled="pickingFolder" @click="chooseFolder">
+        {{ pickingFolder ? '选择中…' : '选择文件夹' }}
+      </button>
       <button class="cfg-btn" type="button" @click="saveProject">用这个项目</button>
     </div>
 
@@ -280,7 +303,8 @@ function dirText() {
 
 
       <div class="acts">
-        <button class="cfg-btn ghost" type="button" :disabled="checking" @click="check"> {{ checking ? '检测中…' : '重新检测' }}</button>
+        <button class="cfg-btn ghost" type="button" :disabled="checking" @click="check"> {{ checking ? '检测中…' : '重新检测'
+        }}</button>
         <button class="cfg-btn" type="button" :disabled="!!blocker" :title="blocker || '去 05 页装 hook'" @click="goHook">
           {{ hookInstalled ? '去看看已装的 hook' : '下一步：装 hook' }}
         </button>
