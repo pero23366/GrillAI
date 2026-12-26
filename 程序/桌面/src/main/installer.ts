@@ -3,7 +3,7 @@ import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { clipboard } from 'electron'
 
-export type InstallId = 'git' | 'npm' | 'codebuddy'
+export type InstallId = 'git' | 'npm' | 'codebuddy' | 'codebuddy-auth'
 
 const GIT_INSTALL = `$u='https://registry.npmmirror.com/-/binary/git-for-windows/v2.56.1.windows.2/Git-2.56.1.2-64-bit.exe'; $f=Join-Path $env:TEMP 'Git-2.56.1.2-64-bit.exe'; curl.exe -fsSL -o "$f" $u; if ($LASTEXITCODE -eq 0) { Start-Process $f -ArgumentList '/VERYSILENT','/NORESTART','/NOCANCEL','/SP-' -Verb RunAs -Wait } else { Write-Host '下载失败，请检查网络后重试' -ForegroundColor Red }`
 
@@ -15,6 +15,7 @@ const COMMANDS: Record<InstallId, string> = {
   git: GIT_INSTALL,
   npm: NPM_INSTALL,
   codebuddy: 'Set-ExecutionPolicy Bypass -Scope Process -Force; if ($?) { npm install -g @tencent-ai/codebuddy-code --registry=https://registry.npmmirror.com }',
+  'codebuddy-auth': 'Set-ExecutionPolicy Bypass -Scope Process -Force; if ($?) { codebuddy }',
 }
 
 function isInstallId(v: unknown): v is InstallId {
@@ -43,7 +44,7 @@ export function openInstallTerminal(input: unknown): { ok: boolean; message?: st
     return { ok: false, message: '找不到 Windows PowerShell' }
   }
 
-    try {
+  try {
     // Electron 主进程是 GUI 进程，直接 spawn(detached) 不一定分配可见控制台；
     // 交给 cmd 的 start 新开一个 PowerShell 窗口，窗口名就是 "Windows PowerShell"
     const child = spawn(
@@ -56,7 +57,7 @@ export function openInstallTerminal(input: unknown): { ok: boolean; message?: st
         cwd: process.env.USERPROFILE || undefined,
       },
     )
-    child.on('error', () => {})
+    child.on('error', () => { })
     child.unref()
   } catch (e) {
     return { ok: false, message: e instanceof Error ? e.message : String(e) }

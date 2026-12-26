@@ -1,4 +1,4 @@
-export type InstallId = 'git' | 'npm' | 'codebuddy'
+export type InstallId = 'git' | 'npm' | 'codebuddy'| 'codebuddy-auth'
 
 export interface InstallResult {
   ok: boolean

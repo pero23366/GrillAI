@@ -31,3 +31,10 @@ export const CODEBUDDY: InstallSpec = {
   check: 'codebuddy --version',
   note: '第一次运行 codebuddy 会让你选登录方式，按 ↑↓ 选中文站、回车，在浏览器完成登录。进入项目后输入 /init 建上下文；这一步可选，hook 不依赖它。',
 }
+// 与桌面/src/main/installer.ts 的 COMMANDS['codebuddy-auth'] 保持一致
+export const CODEBUDDY_AUTH: InstallSpec = {
+  label: 'CodeBuddy CLI 首次注册',
+  command: 'Set-ExecutionPolicy Bypass -Scope Process -Force; if ($?) { codebuddy }',
+  check: 'codebuddy --version',
+  note: '',
+}
