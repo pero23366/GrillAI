@@ -1071,6 +1071,47 @@
     letter-spacing: .02em;
 }
 
+/* 日志 + 401 指引共用一个滚动框 */
+.wk-out-scroll {
+    display: none;
+    flex: 1;
+    min-height: 0;
+    margin-top: 10px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+}
+
+.wk-out-scroll::-webkit-scrollbar {
+    display: none;
+}
+
+.wk-out-scroll.is-scrolled {
+    mask-image: linear-gradient(to bottom, transparent 0, #000 20px);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 20px);
+}
+
+.wk-body:not(.st-idle) .wk-out-scroll {
+    display: block;
+}
+
+.wk-log {
+    display: block;
+    margin-top: 0;
+    overflow: visible;
+    flex: none;
+}
+
+/* 短屏/手机：固定块可能把日志区挤到 0，整张纸允许滚动兜底 */
+.wk-body.has-auth {
+    overflow-y: auto;
+}
+
+.wk-body.has-auth .wk-out-scroll {
+    flex: 1 0 150px;
+}
+
 
 /* ===== 721–1080：壳已经由 book.css 收窄（210 / gutter 66），
    这里只补这一页的封面留白和字号，别重复写宽度 ===== */
@@ -1313,4 +1354,11 @@
         word-break: break-all;
     }
 
+    .wk-body:not(.st-idle) {
+        overflow-y: auto;
+    }
+
+    .wk-out-scroll {
+        flex: 1 0 180px;
+    }
 }

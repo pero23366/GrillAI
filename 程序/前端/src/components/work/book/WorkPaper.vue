@@ -64,12 +64,22 @@ function onEnter(e: KeyboardEvent) {
   e.preventDefault()
   emit('start')
 }
+const authEl = ref<HTMLElement | null>(null)
+
+watch(() => props.authRequired, async (v) => {
+  if (!v) return
+  await nextTick()
+  const box = logEl.value
+  const g = authEl.value
+  if (!box || !g) return
+  box.scrollTop += g.getBoundingClientRect().top - box.getBoundingClientRect().top - 6
+})
 
 </script>
 
 <template>
   <!-- 双类名：bk-body 给位置和滚动，wk-body 给这一页的排法 -->
-  <section class="bk-body wk-body" :class="`st-${status}`">
+  <section class="bk-body wk-body" :class="[`st-${status}`, { 'has-auth': authRequired }]">
     <p class="wk-eyebrow">WORK · 会话 {{ sessionId }}</p>
 
     <!-- 先选项目：确定在哪做 -->
@@ -156,40 +166,42 @@ function onEnter(e: KeyboardEvent) {
       </div>
     </div>
 
-    <div ref="logEl" class="wk-log" :class="{ 'is-scrolled': scrolled }" @scroll="onScroll">
-      <p v-if="!lines.length" class="wk-log-empty">这一页还是空的。</p>
+    <div ref="logEl" class="wk-out-scroll" :class="{ 'is-scrolled': scrolled }" @scroll="onScroll">
 
-      <!-- 每一行是结构，不是 HTML 字符串：日志将来是子进程的真实输出，
+      <div class="wk-log">
+        <p v-if="!lines.length" class="wk-log-empty">这一页还是空的。</p>
+
+        <!-- 每一行是结构，不是 HTML 字符串：日志将来是子进程的真实输出，
            用 v-html 等于把它当代码执行 -->
-      <p v-for="(l, i) in lines" :key="i" class="wk-line"
-        :class="{ 'is-need': l.tone === 'need', 'is-ok': l.tone === 'ok', 'is-last': i === lines.length - 1 }">
-        <span class="m">{{ l.mark }}</span>
-        <span class="t">
-          <span v-for="(p, j) in l.parts" :key="j" :class="{ mono: p.mono }">{{ p.v }}</span>
-        </span>
-        <span class="n">{{ l.note }}</span>
-      </p>
+        <p v-for="(l, i) in lines" :key="i" class="wk-line"
+          :class="{ 'is-need': l.tone === 'need', 'is-ok': l.tone === 'ok', 'is-last': i === lines.length - 1 }">
+          <span class="m">{{ l.mark }}</span>
+          <span class="t">
+            <span v-for="(p, j) in l.parts" :key="j" :class="{ mono: p.mono }">{{ p.v }}</span>
+          </span>
+          <span class="n">{{ l.note }}</span>
+        </p>
+      </div>
+      <section v-if="authRequired" ref="authEl" class="wk-auth-guide" role="status">
+        <p class="wk-auth-title">登录失效（401）· 按下面顺序处理</p>
+        <ol class="wk-auth-steps">
+          <li>
+            先检测并关掉<strong>其他电脑</strong>上同时占线的 CodeBuddy / WorkBuddy（包括托盘和后台进程）；
+            这台电脑上的 CodeBuddy、WorkBuddy 可以一起开，不用关。
+          </li>
+          <li>
+            在命令行里先输入 <code>/logout</code>，再输入 <code>/login</code>。<code>/logout</code>后可能自动登入一次，不要点免扫码的「上次登录」；
+            点界面下面的「用其他账号登录 / 其他登录方式」，再用手机扫码；也可以自动登录后再手动输入一次 <code>/login</code>
+          </li>
+          <li>
+            扫码成功后回到这一页重新点「开始」。还不行就再试一遍。
+          </li>
+        </ol>
+        <button v-if="canOpenAuth" type="button" class="wk-link" @click="emit('openAuth')">
+          打开命令行重新登录
+        </button>
+      </section>
     </div>
-    <section v-if="authRequired" class="wk-auth-guide" role="status">
-      <p class="wk-auth-title">登录失效（401）· 按下面顺序处理</p>
-      <ol class="wk-auth-steps">
-        <li>
-          先检测并关掉<strong>其他电脑</strong>上同时占线的 CodeBuddy / WorkBuddy（包括托盘和后台进程）；
-          这台电脑上的 CodeBuddy、WorkBuddy 可以一起开，不用关。
-        </li>
-        <li>
-          在命令行里先输入 <code>/logout</code>，再输入 <code>/login</code>。<code>/logout</code>后可能自动登入一次，不要点免扫码的「上次登录」；
-          点界面下面的「用其他账号登录 / 其他登录方式」，再用手机扫码；也可以自动登录后再手动输入一次 <code>/login</code>
-        </li>
-        <li>
-          扫码成功后回到这一页重新点「开始」。还不行就再试一遍。
-        </li>
-      </ol>
-      <button v-if="canOpenAuth" type="button" class="wk-link" @click="emit('openAuth')">
-        打开命令行重新登录
-      </button>
-    </section>
-
     <div class="wk-strip">
       <div>
         <p class="wk-strip-k">收工体检 · {{ summary.total }} 条判据</p>
